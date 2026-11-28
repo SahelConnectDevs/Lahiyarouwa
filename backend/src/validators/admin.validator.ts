@@ -2,6 +2,7 @@ import { body, query, type ValidationChain } from 'express-validator';
 
 import { ALERT_STATUSES } from '../models/Alert';
 import { CONSEIL_CATEGORIES, LANGUES } from '../models/Conseil';
+import { NUTRITION_PERIODES } from '../models/NutritionFiche';
 import { ROLES } from '../models/User';
 import { VACCINE_TARGETS } from '../models/Vaccine';
 import { nullable, optionalText, paginationQuery, phoneField } from './common';
@@ -132,6 +133,41 @@ export const conseilValidator = (partial: boolean) => [
   optionalText('icone', 60),
   body('ordre').optional().isInt().toInt(),
   body('publie').optional().isBoolean({ strict: true }).withMessage('publie doit valoir true ou false.'),
+];
+
+const ages = (field: string) =>
+  body(field)
+    .optional({ values: 'null' })
+    .isInt({ min: 0, max: 60 })
+    .withMessage('Âge invalide (0 à 60 mois).')
+    .toInt();
+
+export const nutritionValidator = (partial: boolean) => [
+  req(body('code'), partial)
+    .isString()
+    .trim()
+    .toLowerCase()
+    .matches(/^[a-z0-9-]{2,60}$/)
+    .withMessage('Code invalide (minuscules, chiffres et tirets).'),
+  text('titre', 200, 'Titre', partial),
+  text('contenu', 10000, 'Contenu', partial),
+  req(body('periode'), partial).isIn(NUTRITION_PERIODES).withMessage('Période invalide.'),
+  week('semaineMin'),
+  week('semaineMax'),
+  ages('ageMinMois'),
+  ages('ageMaxMois'),
+  ...stringList('aliments'),
+  ...stringList('aEviter'),
+  body('langue').optional().isIn(LANGUES).withMessage('Langue invalide.'),
+  optionalText('icone', 60),
+  body('ordre').optional().isInt().toInt(),
+  body('publie').optional().isBoolean({ strict: true }).withMessage('publie doit valoir true ou false.'),
+];
+
+export const nutritionListValidator = [
+  ...paginationQuery,
+  query('periode').optional().isIn(NUTRITION_PERIODES),
+  query('langue').optional().isIn(LANGUES),
 ];
 
 export const conseilListValidator = [

@@ -4,6 +4,7 @@ import adminRoutes from './admin.routes';
 import alerteRoutes from './alerte.routes';
 import authRoutes from './auth.routes';
 import conseilRoutes from './conseil.routes';
+import nutritionRoutes from './nutrition.routes';
 import contractionRoutes from './contraction.routes';
 import enfantRoutes from './enfant.routes';
 import grossesseRoutes from './grossesse.routes';
@@ -22,13 +23,14 @@ router.use('/vaccinations', vaccinationRoutes);
 router.use('/contractions', contractionRoutes);
 router.use('/alertes', alerteRoutes);
 router.use('/conseils', conseilRoutes);
+router.use('/nutrition', nutritionRoutes);
 router.use('/planification', planificationRoutes);
 router.use('/rappels', rappelRoutes);
 router.use('/relais', relaisRoutes);
 router.use('/admin', adminRoutes);
 
 // Restent à brancher sur le même modèle (un router dédié, des validators,
-// un controller fin, un service) : nutrition, assistant_ia, messages vocaux
+// un controller fin, un service) : assistant_ia, messages vocaux
 // et serveur vocal (SVI).
 
 export default router;

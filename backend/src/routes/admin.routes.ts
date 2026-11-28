@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import { conseilAdmin, cpnStepAdmin, methodeAdmin, vaccinAdmin } from '../services/conseil.service';
 import type { ContentService } from '../services/content.service';
+import { nutritionAdmin } from '../services/nutrition.service';
 import {
   conseilListValidator,
   conseilValidator,
@@ -13,6 +14,8 @@ import {
   indicatorsQueryValidator,
   listAlertsValidator,
   listUsersValidator,
+  nutritionListValidator,
+  nutritionValidator,
   updateAlertValidator,
   updateUserValidator,
   vaccinListValidator,
@@ -63,5 +66,6 @@ mountContent('conseils', conseilAdmin, { list: conseilListValidator, body: conse
 mountContent('vaccins', vaccinAdmin, { list: vaccinListValidator, body: vaccinValidator });
 mountContent('cpn-etapes', cpnStepAdmin, { list: paginationQuery, body: cpnStepValidator });
 mountContent('methodes-pf', methodeAdmin, { list: methodListValidator, body: methodValidator });
+mountContent('nutrition', nutritionAdmin, { list: nutritionListValidator, body: nutritionValidator });
 
 export default router;

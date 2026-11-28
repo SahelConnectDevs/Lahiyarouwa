@@ -439,3 +439,142 @@ export const PF_METHODS = [
     ordre: 8,
   },
 ] as const;
+
+/**
+ * Fiches nutrition de départ (recommandations générales OMS/UNICEF, aliments
+ * courants au Niger). À faire relire par un nutritionniste avant diffusion
+ * large ; l'admin-web peut ensuite les modifier ou les dépublier.
+ */
+export const NUTRITION_FICHES = [
+  {
+    code: 'grossesse-manger-varie',
+    titre: 'Enceinte : mangez varié et un repas de plus',
+    contenu:
+      'Pendant la grossesse, ajoutez un petit repas ou une collation par jour. Chaque jour, essayez de manger une céréale, une légumineuse, un légume à feuilles, un fruit et, si possible, un aliment d’origine animale.',
+    periode: 'grossesse',
+    aliments: [
+      'Mil, sorgho, riz',
+      'Niébé, arachide',
+      'Feuilles de moringa, d’oseille',
+      'Poisson séché, œufs, lait caillé',
+      'Mangue, goyave, pastèque',
+    ],
+    aEviter: ['Alcool', 'Viande, poisson ou œufs mal cuits', 'Lait non bouilli', 'Eau non traitée'],
+    icone: 'restaurant',
+    ordre: 1,
+    publie: true,
+  },
+  {
+    code: 'grossesse-fer-acide-folique',
+    titre: 'Fer et acide folique tous les jours',
+    contenu:
+      'Prenez chaque jour les comprimés de fer et d’acide folique donnés à la CPN, jusqu’à la fin de la grossesse. Ils évitent l’anémie qui fatigue la maman et met le bébé en danger. Le thé et le café gênent l’absorption du fer : prenez-les loin des repas.',
+    periode: 'grossesse',
+    aliments: [
+      'Feuilles vertes (moringa, oseille, épinards)',
+      'Foie, viande rouge',
+      'Haricots, niébé',
+      'Orange, citron, goyave (aident à absorber le fer)',
+    ],
+    aEviter: ['Thé ou café pendant les repas'],
+    icone: 'medication',
+    ordre: 2,
+    publie: true,
+  },
+  {
+    code: 'allaitement-maman',
+    titre: 'Maman qui allaite : mangez et buvez plus',
+    contenu:
+      'L’allaitement demande de l’énergie : mangez un repas de plus par jour et buvez de l’eau potable à chaque tétée. Continuez une alimentation variée ; demandez à la CPN ou au centre de santé si vous devez prendre des suppléments.',
+    periode: 'allaitement',
+    aliments: [
+      'Bouillie de mil enrichie à l’arachide',
+      'Niébé, poisson, œufs',
+      'Légumes à feuilles',
+      'Eau potable en abondance',
+    ],
+    aEviter: ['Alcool', 'Médicaments sans avis d’un agent de santé'],
+    icone: 'local_drink',
+    ordre: 1,
+    publie: true,
+  },
+  {
+    code: 'enfant-0-6-mois',
+    titre: '0 à 6 mois : uniquement le lait maternel',
+    contenu:
+      'Mettez le bébé au sein dans l’heure qui suit la naissance, puis à la demande, jour et nuit. Jusqu’à 6 mois, le lait maternel suffit : pas d’eau, de tisane ni de bouillie, même quand il fait chaud.',
+    periode: 'enfant',
+    ageMinMois: 0,
+    ageMaxMois: 5,
+    aliments: ['Lait maternel uniquement, à la demande'],
+    aEviter: ['Eau, tisanes, jus', 'Bouillie ou autre aliment avant 6 mois', 'Biberon'],
+    icone: 'child_care',
+    ordre: 1,
+    publie: true,
+  },
+  {
+    code: 'enfant-6-8-mois',
+    titre: '6 à 8 mois : premières bouillies enrichies',
+    contenu:
+      'À 6 mois, continuez le sein et commencez une bouillie épaisse 2 à 3 fois par jour. Enrichissez-la : pâte d’arachide, farine de niébé, œuf écrasé, poisson émietté. Lavez-vous les mains et utilisez une cuillère et un bol propres.',
+    periode: 'enfant',
+    ageMinMois: 6,
+    ageMaxMois: 8,
+    aliments: [
+      'Bouillie épaisse de mil ou de riz',
+      'Pâte d’arachide, farine de niébé',
+      'Œuf écrasé, poisson émietté',
+      'Purée de patate douce, de courge',
+    ],
+    aEviter: ['Bouillie trop liquide', 'Sucre et bonbons'],
+    icone: 'restaurant',
+    ordre: 2,
+    publie: true,
+  },
+  {
+    code: 'enfant-9-11-mois',
+    titre: '9 à 11 mois : 3 à 4 petits repas',
+    contenu:
+      'Continuez le sein et donnez 3 à 4 repas par jour, écrasés ou en petits morceaux, plus une collation. Ajoutez chaque jour un aliment d’origine animale et un fruit ou légume.',
+    periode: 'enfant',
+    ageMinMois: 9,
+    ageMaxMois: 11,
+    aliments: [
+      'Plat familial écrasé',
+      'Œufs, poisson, viande hachée',
+      'Fruits mûrs (mangue, banane, papaye)',
+    ],
+    aEviter: ['Thé (gêne l’absorption du fer)', 'Boissons sucrées'],
+    icone: 'restaurant',
+    ordre: 3,
+    publie: true,
+  },
+  {
+    code: 'enfant-12-23-mois',
+    titre: '12 à 23 mois : le plat familial, et le sein jusqu’à 2 ans',
+    contenu:
+      'L’enfant mange le plat familial 3 à 4 fois par jour dans sa propre assiette, plus 1 à 2 collations. Aidez-le et encouragez-le à manger. Continuez l’allaitement jusqu’à 2 ans ou plus.',
+    periode: 'enfant',
+    ageMinMois: 12,
+    ageMaxMois: 23,
+    aliments: ['Plat familial varié', 'Lait, lait caillé', 'Arachide, niébé', 'Fruits et légumes de saison'],
+    aEviter: ['Thé et café', 'Boissons sucrées, bonbons'],
+    icone: 'restaurant',
+    ordre: 4,
+    publie: true,
+  },
+  {
+    code: 'enfant-2-5-ans',
+    titre: '2 à 5 ans : 3 repas et 2 collations',
+    contenu:
+      'Donnez 3 repas variés et 2 collations par jour. Lavez les mains de l’enfant au savon avant de manger. Si l’enfant maigrit, a les pieds gonflés ou refuse de manger, consultez rapidement le centre de santé.',
+    periode: 'enfant',
+    ageMinMois: 24,
+    ageMaxMois: 60,
+    aliments: ['Céréales et légumineuses', 'Poisson, œufs, viande', 'Fruits et légumes de saison'],
+    aEviter: ['Grignotage sucré', 'Eau non traitée'],
+    icone: 'restaurant',
+    ordre: 5,
+    publie: true,
+  },
+];

@@ -39,6 +39,7 @@ const NAV: NavGroup[] = [
     links: [
       { to: '/contenus/conseils', label: 'Conseils santé', icon: '✎' },
       { to: '/contenus/methodes-pf', label: 'Méthodes PF', icon: '◎' },
+      { to: '/contenus/nutrition', label: 'Fiches nutrition', icon: '❀' },
       { to: '/contenus/vaccins', label: 'Calendrier vaccinal', icon: '✚' },
       { to: '/contenus/cpn-etapes', label: 'Étapes CPN', icon: '◷' },
     ],

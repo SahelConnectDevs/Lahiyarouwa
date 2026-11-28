@@ -30,6 +30,7 @@ const CATEGORIES_CONSEIL = {
   general: 'Général',
 };
 const LANGUES = { fr: 'Français', ha: 'Hausa', dje: 'Zarma' };
+const NUTRITION_PERIODES = { grossesse: 'Grossesse', allaitement: 'Allaitement', enfant: 'Enfant' };
 const CIBLES = { maman: 'Maman', enfant: 'Enfant' };
 const PF_CATEGORIES = { longue: 'Longue durée', courte: 'Courte durée', urgence: 'Urgence' };
 const PF_EFFICACITES = { tres_efficace: 'Très efficace', efficace: 'Efficace', depend_usage: 'Dépend de l’usage' };
@@ -84,6 +85,62 @@ export const CONTENT_CONFIGS: Record<string, ContentConfig> = {
     ],
     filters: [
       { name: 'categorie', label: 'Toutes les catégories', options: opts(CATEGORIES_CONSEIL) },
+      { name: 'langue', label: 'Toutes les langues', options: opts(LANGUES) },
+    ],
+  },
+
+  nutrition: {
+    path: 'nutrition',
+    title: 'Fiches nutrition',
+    subtitle:
+      'Conseils alimentaires pendant la grossesse, l’allaitement et selon l’âge de l’enfant, avec des aliments locaux.',
+    singular: 'fiche',
+    thisOne: 'cette fiche',
+    titleField: 'titre',
+    fields: [
+      { name: 'titre', label: 'Titre', type: 'text', required: true, max: 200, wide: true },
+      { name: 'code', label: 'Code', type: 'text', required: true, pattern: '[a-z0-9\\-]{2,60}', hint: CODE_HINT },
+      { name: 'periode', label: 'Pour', type: 'select', required: true, options: opts(NUTRITION_PERIODES) },
+      { name: 'contenu', label: 'Contenu', type: 'textarea', required: true, max: 10000, rows: 5, wide: true },
+      { name: 'aliments', label: 'Aliments conseillés', type: 'list', hint: 'Un aliment par ligne.', wide: true },
+      { name: 'aEviter', label: 'À éviter', type: 'list', hint: 'Un élément par ligne.', wide: true },
+      { name: 'semaineMin', label: 'Grossesse : à partir de la semaine', type: 'number', min: 0, max: 45, nullable: true },
+      { name: 'semaineMax', label: 'Grossesse : jusqu’à la semaine', type: 'number', min: 0, max: 45, nullable: true },
+      {
+        name: 'ageMinMois',
+        label: 'Enfant : à partir de (mois)',
+        type: 'number',
+        min: 0,
+        max: 60,
+        nullable: true,
+        hint: 'Âge de l’enfant en mois (facultatif).',
+      },
+      { name: 'ageMaxMois', label: 'Enfant : jusqu’à (mois)', type: 'number', min: 0, max: 60, nullable: true },
+      { name: 'langue', label: 'Langue', type: 'select', options: opts(LANGUES), defaultValue: 'fr' },
+      { name: 'icone', label: 'Icône', type: 'text', max: 60, placeholder: 'restaurant', hint: 'Nom d’icône Material.' },
+      { name: 'ordre', label: 'Ordre d’affichage', type: 'number' },
+      { name: 'publie', label: 'Publiée dans l’application', type: 'checkbox', defaultValue: false, wide: true },
+    ],
+    columns: [
+      { label: 'Titre', render: (f) => <strong>{String(f.titre)}</strong> },
+      { label: 'Pour', render: (f) => label(NUTRITION_PERIODES, f.periode) },
+      {
+        label: 'Fenêtre',
+        render: (f) =>
+          f.periode === 'enfant'
+            ? f.ageMinMois == null && f.ageMaxMois == null
+              ? <span className="muted">Tous âges</span>
+              : `${f.ageMinMois ?? 0} – ${f.ageMaxMois ?? '…'} mois`
+            : f.periode === 'grossesse'
+              ? weeks(f.semaineMin, f.semaineMax)
+              : <span className="muted">—</span>,
+        className: 'nowrap',
+      },
+      { label: 'Langue', render: (f) => label(LANGUES, f.langue) },
+      { label: 'État', render: (f) => yesNo(f.publie, 'Publiée', 'Brouillon') },
+    ],
+    filters: [
+      { name: 'periode', label: 'Toutes les périodes', options: opts(NUTRITION_PERIODES) },
       { name: 'langue', label: 'Toutes les langues', options: opts(LANGUES) },
     ],
   },

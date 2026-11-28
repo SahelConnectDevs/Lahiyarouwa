@@ -3,8 +3,9 @@ import { connectDatabase, disconnectDatabase } from '../config/db';
 import { Conseil } from '../models/Conseil';
 import { ContraceptiveMethod } from '../models/ContraceptiveMethod';
 import { CpnStep } from '../models/CpnStep';
+import { NutritionFiche } from '../models/NutritionFiche';
 import { Vaccine } from '../models/Vaccine';
-import { CONSEILS, CPN_STEPS, PF_METHODS, VACCINES } from './seedData';
+import { CONSEILS, CPN_STEPS, NUTRITION_FICHES, PF_METHODS, VACCINES } from './seedData';
 
 /**
  * Insère les contenus de départ manquants. Idempotent : relancer le script
@@ -17,6 +18,7 @@ export async function seedContent(): Promise<{
   vaccins: number;
   conseils: number;
   methodes: number;
+  nutrition: number;
 }> {
   let cpn = 0;
   for (const step of CPN_STEPS) {
@@ -46,7 +48,17 @@ export async function seedContent(): Promise<{
     methodes += res.upsertedCount;
   }
 
-  return { cpn, vaccins, conseils, methodes };
+  let nutrition = 0;
+  for (const fiche of NUTRITION_FICHES) {
+    const res = await NutritionFiche.updateOne(
+      { code: fiche.code },
+      { $setOnInsert: fiche },
+      { upsert: true },
+    );
+    nutrition += res.upsertedCount;
+  }
+
+  return { cpn, vaccins, conseils, methodes, nutrition };
 }
 
 if (require.main === module) {
@@ -55,7 +67,7 @@ if (require.main === module) {
     const added = await seedContent();
     console.log(
       `Seed terminé : ${added.cpn} étape(s) CPN, ${added.vaccins} vaccin(s), ${added.conseils} conseil(s), ` +
-        `${added.methodes} méthode(s) de PF ajouté(s).`,
+        `${added.methodes} méthode(s) de PF, ${added.nutrition} fiche(s) nutrition ajouté(s).`,
     );
     await disconnectDatabase();
   })().catch(async (error: unknown) => {

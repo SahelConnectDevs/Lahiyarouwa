@@ -33,6 +33,7 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 | **Planification familiale** | `planning_familial` | ✅ Branché (écran « Planification familiale ») |
 | **Rappels** | `rappels` | ✅ Branché (carte de l'accueil, écran « Mes rappels ») |
 | Conseils | `conseils` | ✅ Branché |
+| **Nutrition** | `nutrition` | ⏳ API prête, écran à faire |
 | Alertes (signes de danger) | `alertes` | ✅ Création. ⏳ Liste « Mes alertes » |
 | Contractions | `contractions` | ✅ Enregistrement. ⏳ Historique, suppression |
 
@@ -176,6 +177,22 @@ Méthode suivie : `{ id, statut: "en_cours"|"arretee", methode, dateDebut, dateF
 |---|---|---|---|
 | GET | `/conseils` | `?semaine=0..45`, `?categorie=`, `?langue=fr\|ha\|dje` | conseils publiés (accessibles sans compte) |
 
+## 7 bis. Nutrition — `/nutrition` ⏳
+
+| Méthode | Route | Paramètres | Réponse |
+|---|---|---|---|
+| GET | `/nutrition` | `?periode=grossesse\|allaitement\|enfant`, `?semaine=0..45`, `?ageMois=0..60`, `?langue=fr\|ha\|dje` (accessible sans compte) | fiches publiées |
+| GET 🔒 | `/nutrition/pour-moi` | `?langue=` | `{ grossesse: { semaine, fiches[] } \| null, allaitement: fiches[], enfants: [{ enfant: { id, prenom, ageMois }, fiches[] }] }` |
+
+Une fiche contient `{ id, code, titre, contenu, periode, semaineMin?, semaineMax?, ageMinMois?, ageMaxMois?, aliments[], aEviter[], langue, icone? }`.
+
+`/pour-moi` regroupe 3 blocs :
+- les fiches de la semaine de grossesse en cours ;
+- les fiches « allaitement », si un enfant a moins de 2 ans ;
+- pour chaque enfant, les fiches de son âge en mois.
+
+À brancher côté Flutter : une feature `nutrition` (repository, provider) et un écran, par exemple un onglet « Nutrition » dans « Mon suivi », qui appelle `/nutrition/pour-moi`.
+
 ## 8. Alertes (signes de danger) — `/alertes` 🔒
 
 | Méthode | Route | Corps | Réponse | Mobile |
@@ -207,7 +224,6 @@ Une alerte contient `{ id, signe, details, statut, noteSuivi, createdAt }`. `sta
 ## 10. À venir
 
 Routes en cours de développement côté API. Ce fichier sera complété à mesure qu'elles seront livrées :
-- **Nutrition** : conseils alimentaires par période (grossesse, allaitement, âge de l'enfant).
 - **Notifications push** : enregistrement du jeton de l'appareil, préférences de rappel.
 - **Assistant IA** : questions-réponses encadrées.
 - **Messages vocaux et SVI** : contenus audio en langues locales.

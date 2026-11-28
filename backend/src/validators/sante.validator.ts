@@ -3,6 +3,7 @@ import { body, param, query } from 'express-validator';
 import { ALERT_SIGNS } from '../models/Alert';
 import { SEXES } from '../models/Child';
 import { CONSEIL_CATEGORIES, LANGUES } from '../models/Conseil';
+import { NUTRITION_PERIODES } from '../models/NutritionFiche';
 import { VACCINE_TARGETS } from '../models/Vaccine';
 import { dateField, notInFuture, optionalText } from './common';
 
@@ -87,4 +88,17 @@ export const listConseilsValidator = [
   query('categorie').optional().isIn(CONSEIL_CATEGORIES).withMessage('Catégorie invalide.'),
   query('langue').optional().isIn(LANGUES).withMessage('Langue invalide.'),
   query('semaine').optional().isInt({ min: 0, max: 45 }).withMessage('Semaine invalide.').toInt(),
+];
+
+// --- Nutrition (lecture côté app) ------------------------------------------
+
+export const listNutritionValidator = [
+  query('periode').optional().isIn(NUTRITION_PERIODES).withMessage('Période invalide.'),
+  query('semaine').optional().isInt({ min: 0, max: 45 }).withMessage('Semaine invalide.').toInt(),
+  query('ageMois').optional().isInt({ min: 0, max: 60 }).withMessage('Âge invalide (en mois).').toInt(),
+  query('langue').optional().isIn(LANGUES).withMessage('Langue invalide.'),
+];
+
+export const nutritionForMeValidator = [
+  query('langue').optional().isIn(LANGUES).withMessage('Langue invalide.'),
 ];
