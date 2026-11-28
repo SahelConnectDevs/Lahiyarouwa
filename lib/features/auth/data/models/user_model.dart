@@ -14,6 +14,7 @@ class UserModel {
     this.role = 'user',
     this.partageRelais = false,
     this.mustChangePassword = false,
+    this.notificationsActives = true,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -25,6 +26,7 @@ class UserModel {
     role: (json['role'] as String?) ?? 'user',
     partageRelais: json['partageRelais'] == true,
     mustChangePassword: json['mustChangePassword'] == true,
+    notificationsActives: json['notificationsActives'] != false,
   );
 
   final String id;
@@ -45,6 +47,9 @@ class UserModel {
   /// Mot de passe provisoire (donné par un agent ou un admin) à remplacer
   /// avant d'utiliser l'app.
   final bool mustChangePassword;
+
+  /// Rappels envoyés sur le téléphone (CPN, vaccins, PF).
+  final bool notificationsActives;
 }
 
 /// Agent communautaire qui suit l'utilisatrice (`GET /auth/me/agent`).

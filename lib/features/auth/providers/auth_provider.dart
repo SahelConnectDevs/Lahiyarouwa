@@ -127,6 +127,13 @@ class AuthProvider extends ChangeNotifier {
     currentUser = await _authRepository.updateProfile(partageRelais: value);
   });
 
+  /// Active ou coupe les rappels sur le téléphone.
+  Future<bool> setNotificationsActives(bool value) => _saveAccount(() async {
+    currentUser = await _authRepository.updateProfile(
+      notificationsActives: value,
+    );
+  });
+
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,

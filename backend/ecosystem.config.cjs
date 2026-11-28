@@ -41,5 +41,19 @@ module.exports = {
       },
       time: true,
     },
+    {
+      // Notifications de rappel (CPN, vaccins, PF) : chaque matin à 07:00 et
+      // à 17:00, heure du serveur. Idempotent : une même notification n'est
+      // jamais créée deux fois. L'app les récupère via GET /api/notifications.
+      name: 'lahiyarouwa-notifications',
+      cwd: '/var/www/api.lahiyarouwadayaro.com/current',
+      script: 'dist/scripts/notifications.js',
+      exec_mode: 'fork',
+      instances: 1,
+      cron_restart: '0 7,17 * * *',
+      autorestart: false,
+      env: { NODE_ENV: 'production' },
+      time: true,
+    },
   ],
 };

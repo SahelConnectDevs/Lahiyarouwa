@@ -4,6 +4,7 @@ import adminRoutes from './admin.routes';
 import alerteRoutes from './alerte.routes';
 import authRoutes from './auth.routes';
 import conseilRoutes from './conseil.routes';
+import notificationRoutes from './notification.routes';
 import nutritionRoutes from './nutrition.routes';
 import contractionRoutes from './contraction.routes';
 import enfantRoutes from './enfant.routes';
@@ -26,6 +27,7 @@ router.use('/conseils', conseilRoutes);
 router.use('/nutrition', nutritionRoutes);
 router.use('/planification', planificationRoutes);
 router.use('/rappels', rappelRoutes);
+router.use('/notifications', notificationRoutes);
 router.use('/relais', relaisRoutes);
 router.use('/admin', adminRoutes);
 

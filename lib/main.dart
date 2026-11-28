@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,12 @@ import 'features/enfant/data/enfant_repository.dart';
 import 'features/enfant/providers/enfant_provider.dart';
 import 'features/grossesse/data/grossesse_repository.dart';
 import 'features/grossesse/providers/grossesse_provider.dart';
+import 'features/notifications/data/notification_repository.dart';
+import 'features/notifications/data/notification_sync.dart';
+import 'features/notifications/providers/notification_provider.dart';
+import 'features/notifications/screens/notifications_page.dart';
+import 'features/notifications/services/background_sync.dart';
+import 'features/notifications/services/phone_notifier.dart';
 import 'features/nutrition/data/nutrition_repository.dart';
 import 'features/nutrition/providers/nutrition_provider.dart';
 import 'features/planning_familial/data/planning_familial_repository.dart';
@@ -28,9 +36,21 @@ import 'onboarding/welcome_page.dart';
 import 'view/ddr_page.dart';
 import 'view/home_page.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Notifications sur le téléphone (sans Firebase) : affichage local et
+  // synchronisation de fond Android. Une panne ici ne doit pas bloquer l'app.
+  try {
+    await PhoneNotifier.instance.init(onTap: _openNotifications);
+    await BackgroundSync.initialize();
+  } catch (_) {}
   runApp(const LahiyarouwaApp());
 }
+
+/// Toucher une notification du téléphone ouvre le centre de notifications.
+void _openNotifications() => _navigatorKey.currentState?.push(
+  MaterialPageRoute(builder: (_) => const NotificationsPage()),
+);
 
 /// Navigator racine : vidé à chaque connexion/déconnexion pour que les
 /// écrans empilés (connexion, inscription, paramètres...) ne restent pas
@@ -72,6 +92,9 @@ class LahiyarouwaApp extends StatelessWidget {
         ),
         ProxyProvider<ApiClient, RappelRepository>(
           update: (_, api, _) => RappelRepository(api),
+        ),
+        ProxyProvider<ApiClient, NotificationRepository>(
+          update: (_, api, _) => NotificationRepository(api),
         ),
         ProxyProvider<ApiClient, NutritionRepository>(
           update: (_, api, _) => NutritionRepository(api),
@@ -130,6 +153,23 @@ class LahiyarouwaApp extends StatelessWidget {
           update: (_, repository, previous) =>
               previous ?? RappelProvider(repository),
         ),
+        ChangeNotifierProxyProvider<
+          NotificationRepository,
+          NotificationProvider
+        >(
+          create: (context) {
+            final repository = context.read<NotificationRepository>();
+            return NotificationProvider(
+              repository,
+              NotificationSync(
+                repository,
+                PhoneNotifier.instance,
+                const SecureLastShownStore(),
+              ),
+            );
+          },
+          update: (_, _, previous) => previous!,
+        ),
         ChangeNotifierProxyProvider<NutritionRepository, NutritionProvider>(
           create: (context) =>
               NutritionProvider(context.read<NutritionRepository>()),
@@ -159,9 +199,13 @@ class _AppRoot extends StatefulWidget {
   State<_AppRoot> createState() => _AppRootState();
 }
 
-class _AppRootState extends State<_AppRoot> {
+class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
   late final AuthProvider _auth;
   AuthStatus _lastStatus = AuthStatus.unknown;
+
+  /// Vérifie les nouvelles notifications tant que l'app est ouverte.
+  static const _pollInterval = Duration(minutes: 5);
+  Timer? _poll;
 
   @override
   void initState() {
@@ -169,13 +213,47 @@ class _AppRootState extends State<_AppRoot> {
     _auth = context.read<AuthProvider>();
     context.read<ApiClient>().onUnauthorized = _auth.forceLogout;
     _auth.addListener(_onAuthChanged);
+    WidgetsBinding.instance.addObserver(this);
     _auth.restoreSession();
   }
 
   @override
   void dispose() {
     _auth.removeListener(_onAuthChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Retour dans l'app : nouvelles notifications et rappels à jour.
+    if (state == AppLifecycleState.resumed &&
+        _auth.status == AuthStatus.authenticated) {
+      context.read<NotificationProvider>().sync();
+      context.read<RappelProvider>().load();
+    }
+  }
+
+  Future<void> _startNotifications() async {
+    final notifications = context.read<NotificationProvider>();
+    _poll?.cancel();
+    _poll = Timer.periodic(_pollInterval, (_) => notifications.sync());
+    try {
+      await PhoneNotifier.instance.requestPermission();
+      await BackgroundSync.start();
+    } catch (_) {}
+    await notifications.sync();
+  }
+
+  Future<void> _stopNotifications() async {
+    _poll?.cancel();
+    _poll = null;
+    context.read<NotificationProvider>().reset();
+    try {
+      await BackgroundSync.stop();
+      await const SecureLastShownStore().clear();
+    } catch (_) {}
   }
 
   void _onAuthChanged() {
@@ -187,7 +265,9 @@ class _AppRootState extends State<_AppRoot> {
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     if (status == AuthStatus.authenticated) {
       _loadUserData();
+      _startNotifications();
     } else if (wasAuthenticated) {
+      _stopNotifications();
       // Rien de la session précédente ne doit rester en mémoire.
       context.read<GrossesseProvider>().reset();
       context.read<VaccinationProvider>().reset();

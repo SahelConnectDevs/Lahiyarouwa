@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 
 import * as admin from '../controllers/admin.controller';
+import * as notification from '../controllers/notification.controller';
 import { audit } from '../middlewares/audit.middleware';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
@@ -25,6 +26,7 @@ import {
   zoneValidator,
 } from '../validators/admin.validator';
 import { objectIdParam, paginationQuery } from '../validators/common';
+import { broadcastValidator } from '../validators/notification.validator';
 import { methodListValidator, methodValidator } from '../validators/pf.validator';
 
 // API du back-office (admin-web) : tout est réservé au rôle admin.
@@ -95,6 +97,9 @@ router.patch(
   audit('alerte.update', 'alerte'),
   admin.updateAlert,
 );
+
+router.get('/messages', notification.broadcastHistory);
+router.post('/messages', broadcastValidator, validate, audit('message.envoi'), notification.broadcast);
 
 router.get('/zones', admin.listZones);
 router.post('/zones', zoneValidator(false), validate, audit('zone.create', 'zone'), admin.createZone);

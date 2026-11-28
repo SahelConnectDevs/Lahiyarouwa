@@ -37,6 +37,8 @@ export interface PublicUser {
   partageRelais: boolean;
   /** Mot de passe provisoire (donné par un admin) à changer avant de continuer. */
   mustChangePassword: boolean;
+  /** Rappels envoyés sur le téléphone. */
+  notificationsActives: boolean;
 }
 
 export interface AuthResult {
@@ -54,6 +56,7 @@ export function toPublicUser(user: UserDocument): PublicUser {
     role: user.role,
     partageRelais: user.partageRelais,
     mustChangePassword: user.mustChangePassword,
+    notificationsActives: user.notificationsActives,
   };
 }
 
@@ -141,7 +144,13 @@ export async function verifyLoginCode(input: { challengeToken: string; code: str
 
 export async function updateProfile(
   user: UserDocument,
-  input: { name?: string; email?: string | null; birthDate?: Date | null; partageRelais?: boolean },
+  input: {
+    name?: string;
+    email?: string | null;
+    birthDate?: Date | null;
+    partageRelais?: boolean;
+    notificationsActives?: boolean;
+  },
 ): Promise<PublicUser> {
   if (input.email && input.email !== user.email && (await User.exists({ email: input.email }))) {
     throw AppError.conflict('Un compte existe déjà avec cet e-mail.');
@@ -151,6 +160,7 @@ export async function updateProfile(
   const unset: Record<string, ''> = {};
   if (input.name !== undefined) update.name = input.name;
   if (input.partageRelais !== undefined) update.partageRelais = input.partageRelais;
+  if (input.notificationsActives !== undefined) update.notificationsActives = input.notificationsActives;
   for (const key of ['email', 'birthDate'] as const) {
     if (input[key] === null || input[key] === '') unset[key] = '';
     else if (input[key] !== undefined) update[key] = input[key];

@@ -6,6 +6,7 @@ import '../features/auth/providers/auth_provider.dart';
 import '../features/conseils/providers/conseil_provider.dart';
 import '../features/grossesse/data/models/cpn_visit_model.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
+import '../features/notifications/screens/notifications_page.dart';
 import '../features/rappels/providers/rappel_provider.dart';
 import '../features/rappels/screens/rappels_page.dart';
 import '../features/vaccination/providers/vaccination_provider.dart';
@@ -97,13 +98,7 @@ class _AccueilPageState extends State<AccueilPage> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.notifications_rounded),
-            color: Colors.yellow,
-          ),
-        ],
+        actions: [const NotificationBell(color: Color(0xFFD81B60))],
       ),
 
       drawer: DrawerWidget(),

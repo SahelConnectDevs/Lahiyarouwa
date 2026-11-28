@@ -25,6 +25,7 @@ const NAV: NavGroup[] = [
       { to: '/', label: 'Tableau de bord', icon: '▦' },
       { to: '/indicateurs', label: 'Indicateurs et exports', icon: '▤' },
       { to: '/alertes', label: 'Alertes', icon: '!' },
+      { to: '/messages', label: 'Messages', icon: '✉' },
     ],
   },
   {

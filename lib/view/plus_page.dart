@@ -6,6 +6,7 @@ import '../features/auth/screens/change_password_page.dart';
 import '../features/auth/screens/privacy_page.dart';
 import '../features/auth/screens/profile_page.dart';
 import '../features/enfant/screens/enfants_page.dart';
+import '../features/notifications/screens/notifications_page.dart';
 import '../features/nutrition/screens/nutrition_page.dart';
 import '../features/planning_familial/screens/planning_familial_page.dart';
 import '../features/rappels/providers/rappel_provider.dart';
@@ -48,6 +49,20 @@ class _PlusPageState extends State<PlusPage> {
     if (confirmed == true) await auth.logout();
   }
 
+  Future<void> _setNotifications(bool value) async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await auth.setNotificationsActives(value);
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(auth.errorMessage ?? 'Modification impossible.'),
+        ),
+      );
+    }
+  }
+
   void _push(Widget page) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
@@ -65,7 +80,6 @@ class _PlusPageState extends State<PlusPage> {
   static const Color textDark = Color(0xFF25242A);
   static const Color textMuted = Color(0xFF777780);
 
-  bool notificationsEnabled = true;
   String selectedLanguage = 'Français';
   String selectedTheme = 'Clair';
 
@@ -234,6 +248,8 @@ class _PlusPageState extends State<PlusPage> {
 
   @override
   Widget build(BuildContext context) {
+    final notificationsActives =
+        context.watch<AuthProvider>().currentUser?.notificationsActives ?? true;
     return Scaffold(
       backgroundColor: background,
 
@@ -298,17 +314,7 @@ class _PlusPageState extends State<PlusPage> {
                       ),
                     ),
 
-                    _HeaderButton(
-                      icon: Icons.notifications_none_rounded,
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Aucune nouvelle notification'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                    ),
+                    const NotificationBell(),
                   ],
                 ),
               ),
@@ -363,24 +369,16 @@ class _PlusPageState extends State<PlusPage> {
                     icon: Icons.notifications_none_rounded,
                     iconBackground: const Color(0xFFFFF0E3),
                     iconColor: const Color(0xFFE58A2B),
-                    title: 'Notifications',
-                    subtitle: notificationsEnabled
-                        ? 'Rappels et alertes activés'
-                        : 'Notifications désactivées',
+                    title: 'Rappels sur le téléphone',
+                    subtitle: notificationsActives
+                        ? 'CPN, vaccins et planification familiale'
+                        : 'Rappels désactivés (les messages restent visibles)',
                     trailing: Switch(
-                      value: notificationsEnabled,
-                      onChanged: (value) {
-                        setState(() {
-                          notificationsEnabled = value;
-                        });
-                      },
+                      value: notificationsActives,
+                      onChanged: _setNotifications,
                       activeThumbColor: primary,
                     ),
-                    onTap: () {
-                      setState(() {
-                        notificationsEnabled = !notificationsEnabled;
-                      });
-                    },
+                    onTap: () => _setNotifications(!notificationsActives),
                   ),
                 ],
               ),
@@ -665,38 +663,6 @@ class _PlusPageState extends State<PlusPage> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ================================================================
-// HEADER BUTTON
-// ================================================================
-
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(15),
-        onTap: onTap,
-        child: Container(
-          width: 45,
-          height: 45,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFFF1E7EA)),
-          ),
-          child: Icon(icon, color: _PlusPageState.textDark, size: 22),
         ),
       ),
     );

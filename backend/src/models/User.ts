@@ -54,6 +54,8 @@ const userSchema = new Schema(
     // agent ne voit que son identité et les alertes qu'elle a elle-même
     // envoyées — jamais son suivi (grossesse, méthode de PF, rappels).
     partageRelais: { type: Boolean, default: false },
+    /** Notifications de rappel sur le téléphone (désactivables dans l'app). */
+    notificationsActives: { type: Boolean, default: true },
     /** Agent qui a inscrit cette bénéficiaire (inscription sur le terrain), sinon absent. */
     inscritPar: { type: Schema.Types.ObjectId, ref: 'User' },
     // Journal des consentements, jamais réécrit : qui a donné quel accord,

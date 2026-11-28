@@ -83,6 +83,10 @@ export const updateProfileValidator = [
     .optional()
     .isBoolean({ strict: true })
     .withMessage('partageRelais doit valoir true ou false.'),
+  body('notificationsActives')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('notificationsActives doit valoir true ou false.'),
 ];
 
 export const changePasswordValidator = [

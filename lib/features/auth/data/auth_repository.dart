@@ -84,6 +84,7 @@ class AuthRepository {
     DateTime? birthDate,
     bool clearBirthDate = false,
     bool? partageRelais,
+    bool? notificationsActives,
   }) async {
     final response = await _apiClient.patch(
       ApiEndpoints.auth.me,
@@ -95,6 +96,7 @@ class AuthRepository {
         else if (birthDate != null)
           'birthDate': Dates.toApiDate(birthDate),
         'partageRelais': ?partageRelais,
+        'notificationsActives': ?notificationsActives,
       },
     );
     return UserModel.fromJson(response.data as Map<String, dynamic>);

@@ -14,6 +14,7 @@ class ApiEndpoints {
   static const PlanificationEndpoints planification = PlanificationEndpoints();
   static const RappelEndpoints rappels = RappelEndpoints();
   static const NutritionEndpoints nutrition = NutritionEndpoints();
+  static const NotificationEndpoints notifications = NotificationEndpoints();
 }
 
 class AuthEndpoints {
@@ -106,4 +107,14 @@ class NutritionEndpoints {
 
   /// Fiches de la grossesse en cours, de l'allaitement et de chaque enfant.
   String get pourMoi => '/nutrition/pour-moi';
+}
+
+class NotificationEndpoints {
+  const NotificationEndpoints();
+
+  /// `{ items, nonLues }` : les 50 plus récentes.
+  String get list => '/notifications';
+
+  /// POST `{ ids? }` : marque comme lues (toutes sans `ids`).
+  String get lues => '/notifications/lues';
 }

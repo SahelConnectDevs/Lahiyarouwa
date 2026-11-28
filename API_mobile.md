@@ -221,9 +221,35 @@ Une alerte contient `{ id, signe, details, statut, noteSuivi, createdAt }`. `sta
 | GET | `/contractions` | — | sessions | ⏳ |
 | DELETE | `/contractions/:id` | — | 204 | ⏳ |
 
+## 9 bis. Notifications — `/notifications` 🔒 ✅
+
+Sans Firebase : l'API produit les notifications, l'app les récupère et les affiche comme notifications du téléphone (`flutter_local_notifications`).
+
+| Méthode | Route | Corps / paramètres | Réponse |
+|---|---|---|---|
+| GET | `/notifications` | `?limit=1..100` (50 par défaut) | `{ items: [{ id, type, titre, corps, date, lu, lien?: { ecran, ref } }], nonLues }`, les plus récentes d'abord |
+| POST | `/notifications/lues` | `{ ids?: [id] }` (toutes sans `ids`) | `{ marquees }` |
+
+D'où viennent les notifications :
+- **`rappel`** : la tâche PM2 `lahiyarouwa-notifications` (7 h et 17 h) crée les rappels de la veille, du jour J et les retards (CPN, PF). Les vaccins d'un même enfant prévus le même jour, ou en retard, sont regroupés en une seule notification. Une même notification n'est jamais créée deux fois.
+- **`alerte`** : quand l'agent prend en charge puis traite une alerte de la femme.
+- **`message`** : message de l'équipe envoyé depuis l'admin-web (« Messages »), à toutes les bénéficiaires, celles d'une zone ou celles d'un agent.
+
+Préférence : `PATCH /auth/me { notificationsActives: false }` coupe les rappels ; les messages restent visibles. Champ `notificationsActives` dans `user`.
+
+`lien.ecran` vaut `enfant` (`ref` = id de l'enfant), `planification`, `cpn` ou `alertes`.
+
+**Flutter** : `features/notifications/` contient :
+- `NotificationRepository` ;
+- `NotificationSync`, la logique partagée : n'afficher que les nouvelles non lues, jamais deux fois, au plus 3 à la fois ;
+- `NotificationProvider` (cloche et centre de notifications) ;
+- `PhoneNotifier` (affichage) ;
+- `BackgroundSync` (workmanager, Android, toutes les ~15 min même app fermée).
+
+L'app synchronise aussi à la connexion, au retour dans l'app et toutes les 5 minutes quand elle est ouverte. Sur iOS, il n'y a pas de synchronisation de fond pour l'instant : les notifications apparaissent à l'ouverture de l'app.
+
 ## 10. À venir
 
 Routes en cours de développement côté API. Ce fichier sera complété à mesure qu'elles seront livrées :
-- **Notifications push** : enregistrement du jeton de l'appareil, préférences de rappel.
 - **Assistant IA** : questions-réponses encadrées.
 - **Messages vocaux et SVI** : contenus audio en langues locales.
