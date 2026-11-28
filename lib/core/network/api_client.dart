@@ -69,8 +69,10 @@ class ApiClient {
   Future<Response<dynamic>> patch(String path, {dynamic data}) =>
       _request(() => _dio.patch(path, data: data));
 
-  Future<Response<dynamic>> delete(String path) =>
-      _request(() => _dio.delete(path));
+  /// [data] : corps facultatif (ex. mot de passe de confirmation pour
+  /// supprimer le compte).
+  Future<Response<dynamic>> delete(String path, {dynamic data}) =>
+      _request(() => _dio.delete(path, data: data));
 
   Future<Response<dynamic>> _request(
     Future<Response<dynamic>> Function() call,

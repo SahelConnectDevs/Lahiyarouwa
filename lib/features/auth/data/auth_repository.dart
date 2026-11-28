@@ -73,4 +73,57 @@ class AuthRepository {
   }
 
   Future<void> logout() => _apiClient.clearToken();
+
+  /// Modifie le profil. Un champ absent (null) n'est pas touché ; pour
+  /// effacer l'e-mail ou la date de naissance, passer [clearEmail] /
+  /// [clearBirthDate].
+  Future<UserModel> updateProfile({
+    String? name,
+    String? email,
+    bool clearEmail = false,
+    DateTime? birthDate,
+    bool clearBirthDate = false,
+    bool? partageRelais,
+  }) async {
+    final response = await _apiClient.patch(
+      ApiEndpoints.auth.me,
+      data: {
+        'name': ?name,
+        if (clearEmail) 'email': null else 'email': ?email,
+        if (clearBirthDate)
+          'birthDate': null
+        else if (birthDate != null)
+          'birthDate': Dates.toApiDate(birthDate),
+        'partageRelais': ?partageRelais,
+      },
+    );
+    return UserModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Change le mot de passe : l'API invalide toutes les autres sessions et
+  /// renvoie un nouveau token, enregistré ici pour la session en cours.
+  Future<UserModel> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _apiClient.post(
+      ApiEndpoints.auth.password,
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    );
+    return _storeSession(response.data);
+  }
+
+  /// Supprime définitivement le compte et toutes ses données (grossesse,
+  /// enfants, vaccins, alertes...), puis efface le token local.
+  Future<void> deleteAccount(String password) async {
+    await _apiClient.delete(ApiEndpoints.auth.me, data: {'password': password});
+    await _apiClient.clearToken();
+  }
+
+  /// Agent communautaire qui suit l'utilisatrice, ou null.
+  Future<AgentContact?> fetchAgent() async {
+    final response = await _apiClient.get(ApiEndpoints.auth.agent);
+    final data = response.data;
+    return data is Map<String, dynamic> ? AgentContact.fromJson(data) : null;
+  }
 }

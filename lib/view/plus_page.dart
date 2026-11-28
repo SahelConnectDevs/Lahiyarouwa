@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/auth/providers/auth_provider.dart';
+import '../features/auth/screens/change_password_page.dart';
+import '../features/auth/screens/privacy_page.dart';
+import '../features/auth/screens/profile_page.dart';
 import '../features/enfant/screens/enfants_page.dart';
+import '../features/nutrition/screens/nutrition_page.dart';
 import '../features/planning_familial/screens/planning_familial_page.dart';
 import '../features/rappels/providers/rappel_provider.dart';
 import '../features/rappels/screens/rappels_page.dart';
@@ -222,14 +226,7 @@ class _PlusPageState extends State<PlusPage> {
   // PROFIL
   // ============================================================
 
-  void _openProfile() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Page profil bientôt disponible'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+  void _openProfile() => _push(const ProfilePage());
 
   // ============================================================
   // BUILD
@@ -352,6 +349,17 @@ class _PlusPageState extends State<PlusPage> {
                   const _Divider(),
 
                   _MenuItem(
+                    icon: Icons.lock_outline_rounded,
+                    iconBackground: const Color(0xFFEDEAFF),
+                    iconColor: const Color(0xFF7357C8),
+                    title: 'Mot de passe',
+                    subtitle: 'Changer mon mot de passe',
+                    onTap: () => _push(const ChangePasswordPage()),
+                  ),
+
+                  const _Divider(),
+
+                  _MenuItem(
                     icon: Icons.notifications_none_rounded,
                     iconBackground: const Color(0xFFFFF0E3),
                     iconColor: const Color(0xFFE58A2B),
@@ -422,6 +430,17 @@ class _PlusPageState extends State<PlusPage> {
                     title: 'Planification familiale',
                     subtitle: 'Méthodes, ma méthode et ses rappels',
                     onTap: () => _push(const PlanningFamilialPage()),
+                  ),
+
+                  const _Divider(),
+
+                  _MenuItem(
+                    icon: Icons.restaurant_rounded,
+                    iconBackground: const Color(0xFFE9F8EF),
+                    iconColor: const Color(0xFF27A55A),
+                    title: 'Nutrition',
+                    subtitle: 'Bien manger pendant la grossesse et pour bébé',
+                    onTap: () => _push(const NutritionPage()),
                   ),
                 ],
               ),
@@ -520,8 +539,8 @@ class _PlusPageState extends State<PlusPage> {
                     iconBackground: const Color(0xFFFFEAF1),
                     iconColor: primary,
                     title: 'Confidentialité',
-                    subtitle: 'Protection de vos données',
-                    onTap: () {},
+                    subtitle: 'Partage avec mon agent, suppression du compte',
+                    onTap: () => _push(const PrivacyPage()),
                   ),
                 ],
               ),
@@ -568,7 +587,7 @@ class _PlusPageState extends State<PlusPage> {
                     iconColor: const Color(0xFF4585B7),
                     title: 'Politique de confidentialité',
                     subtitle: 'Comment vos données sont utilisées',
-                    onTap: () {},
+                    onTap: () => _push(const PrivacyPage()),
                   ),
                 ],
               ),

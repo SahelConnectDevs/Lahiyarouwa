@@ -91,8 +91,93 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     await _authRepository.logout();
     currentUser = null;
+    agent = null;
     status = AuthStatus.unauthenticated;
     notifyListeners();
+  }
+
+  // --- Compte : profil, mot de passe, consentement, suppression -----------
+
+  /// Enregistrement en cours depuis un écran du compte (distinct de
+  /// [isLoading], réservé à la connexion / l'inscription).
+  bool isSaving = false;
+  AgentContact? agent;
+
+  /// Mot de passe provisoire à remplacer avant d'utiliser l'app.
+  bool get mustChangePassword => currentUser?.mustChangePassword ?? false;
+
+  Future<bool> updateProfile({
+    String? name,
+    String? email,
+    bool clearEmail = false,
+    DateTime? birthDate,
+    bool clearBirthDate = false,
+  }) => _saveAccount(() async {
+    currentUser = await _authRepository.updateProfile(
+      name: name,
+      email: email,
+      clearEmail: clearEmail,
+      birthDate: birthDate,
+      clearBirthDate: clearBirthDate,
+    );
+  });
+
+  /// Donne ou retire l'accord de partage du suivi avec l'agent.
+  Future<bool> setPartageRelais(bool value) => _saveAccount(() async {
+    currentUser = await _authRepository.updateProfile(partageRelais: value);
+  });
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _saveAccount(() async {
+    currentUser = await _authRepository.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  });
+
+  /// Supprime le compte ; en cas de succès la session est fermée et
+  /// `_AppRoot` revient à l'accueil.
+  Future<bool> deleteAccount(String password) async {
+    final ok = await _saveAccount(
+      () => _authRepository.deleteAccount(password),
+    );
+    if (ok) {
+      currentUser = null;
+      agent = null;
+      status = AuthStatus.unauthenticated;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Charge l'agent communautaire (silencieux en cas d'erreur réseau).
+  Future<void> loadAgent() async {
+    try {
+      agent = await _authRepository.fetchAgent();
+      notifyListeners();
+    } on AppException {
+      // L'écran affiche simplement « pas d'agent » : rien de bloquant.
+    }
+  }
+
+  Future<bool> _saveAccount(Future<void> Function() action) async {
+    isSaving = true;
+    errorMessage = null;
+    fieldErrors = const {};
+    notifyListeners();
+    try {
+      await action();
+      return true;
+    } on AppException catch (e) {
+      errorMessage = e.message;
+      if (e is ValidationException) fieldErrors = e.fieldErrors;
+      return false;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
   }
 
   /// Appelé par ApiClient.onUnauthorized quand le backend renvoie 401
@@ -101,6 +186,7 @@ class AuthProvider extends ChangeNotifier {
     if (status == AuthStatus.unauthenticated) return;
     _authRepository.logout();
     currentUser = null;
+    agent = null;
     status = AuthStatus.unauthenticated;
     notifyListeners();
   }

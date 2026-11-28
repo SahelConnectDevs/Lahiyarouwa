@@ -11,41 +11,41 @@ class FetalSize {
     required this.echelle,
   });
 
-  /// Semaines d'aménorrhée révolues.
+  // Semaines d'aménorrhée révolues.
   final int semaine;
 
-  /// Taille moyenne : tête-fesses jusqu'à 19 SA, puis tête-talons.
+  // Taille moyenne : tête-fesses jusqu'à 19 SA, puis tête-talons.
   final double tailleCm;
 
-  /// Poids moyen en grammes (0 tant qu'il est inférieur au gramme).
+  // Poids moyen en grammes (0 tant qu'il est inférieur au gramme).
   final double poidsG;
 
-  /// Objet de taille comparable, ex: « une mangue ».
+  // Objet de taille comparable, ex: « une mangue ».
   final String comparaison;
 
-  /// Étape de développement de la période, en une phrase.
+  // Étape de développement de la période, en une phrase.
   final String developpement;
 
-  /// Facteur d'affichage de l'illustration, de [FetalGrowth.minScale] à 1 :
-  /// croît régulièrement avec le volume du bébé (racine cubique du poids),
-  /// sans le saut que fait la mesure de taille à 20 SA.
+  // Facteur d'affichage de l'illustration, de [FetalGrowth.minScale] à 1 :
+  // croît régulièrement avec le volume du bébé (racine cubique du poids),
+  // sans le saut que fait la mesure de taille à 20 SA.
   final double echelle;
 
-  /// `12 g`, `1,2 kg`, `< 1 g`.
+  // `12 g`, `1,2 kg`, `< 1 g`.
   String get poidsLabel {
     if (poidsG < 1) return '< 1 g';
     if (poidsG < 1000) return '${poidsG.round()} g';
     return '${(poidsG / 1000).toStringAsFixed(1).replaceAll('.', ',')} kg';
   }
 
-  /// `5,4 cm`, `0,2 cm`.
+  // `5,4 cm`, `0,2 cm`.
   String get tailleLabel =>
       '${tailleCm.toStringAsFixed(1).replaceAll('.', ',')} cm';
 }
 
-/// Croissance moyenne du fœtus semaine par semaine (valeurs de référence
-/// usuelles : longueur tête-fesses puis tête-talons à partir de 20 SA,
-/// poids estimé). Valeurs indicatives : chaque bébé grandit à son rythme.
+// Croissance moyenne du fœtus semaine par semaine (valeurs de référence
+// usuelles : longueur tête-fesses puis tête-talons à partir de 20 SA,
+// poids estimé). Valeurs indicatives : chaque bébé grandit à son rythme.
 class FetalGrowth {
   FetalGrowth._();
 
@@ -123,8 +123,8 @@ class FetalGrowth {
     ),
   ];
 
-  /// Taille et poids moyens à [semaine] SA + [jour] jours, interpolés entre
-  /// deux semaines pour évoluer chaque jour.
+  // Taille et poids moyens à [semaine] SA + [jour] jours, interpolés entre
+  // deux semaines pour évoluer chaque jour.
   static FetalSize at(int semaine, [int jour = 0]) {
     final first = _table.first.$1;
     final last = _table.last.$1;

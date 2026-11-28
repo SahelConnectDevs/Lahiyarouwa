@@ -7,6 +7,7 @@ import 'features/alertes/data/alerte_repository.dart';
 import 'features/alertes/providers/alerte_provider.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/providers/auth_provider.dart';
+import 'features/auth/screens/change_password_page.dart';
 import 'features/conseils/data/conseil_repository.dart';
 import 'features/conseils/providers/conseil_provider.dart';
 import 'features/contractions/data/contraction_repository.dart';
@@ -15,6 +16,8 @@ import 'features/enfant/data/enfant_repository.dart';
 import 'features/enfant/providers/enfant_provider.dart';
 import 'features/grossesse/data/grossesse_repository.dart';
 import 'features/grossesse/providers/grossesse_provider.dart';
+import 'features/nutrition/data/nutrition_repository.dart';
+import 'features/nutrition/providers/nutrition_provider.dart';
 import 'features/planning_familial/data/planning_familial_repository.dart';
 import 'features/planning_familial/providers/planning_familial_provider.dart';
 import 'features/rappels/data/rappel_repository.dart';
@@ -70,6 +73,9 @@ class LahiyarouwaApp extends StatelessWidget {
         ProxyProvider<ApiClient, RappelRepository>(
           update: (_, api, _) => RappelRepository(api),
         ),
+        ProxyProvider<ApiClient, NutritionRepository>(
+          update: (_, api, _) => NutritionRepository(api),
+        ),
         ChangeNotifierProxyProvider<AuthRepository, AuthProvider>(
           create: (context) => AuthProvider(context.read<AuthRepository>()),
           update: (_, repository, previous) =>
@@ -123,6 +129,12 @@ class LahiyarouwaApp extends StatelessWidget {
           create: (context) => RappelProvider(context.read<RappelRepository>()),
           update: (_, repository, previous) =>
               previous ?? RappelProvider(repository),
+        ),
+        ChangeNotifierProxyProvider<NutritionRepository, NutritionProvider>(
+          create: (context) =>
+              NutritionProvider(context.read<NutritionRepository>()),
+          update: (_, repository, previous) =>
+              previous ?? NutritionProvider(repository),
         ),
       ],
       child: MaterialApp(
@@ -183,6 +195,7 @@ class _AppRootState extends State<_AppRoot> {
       context.read<EnfantProvider>().reset();
       context.read<PlanningFamilialProvider>().reset();
       context.read<RappelProvider>().reset();
+      context.read<NutritionProvider>().reset();
     }
   }
 
@@ -197,10 +210,13 @@ class _AppRootState extends State<_AppRoot> {
 
   @override
   Widget build(BuildContext context) {
-    final status = context.watch<AuthProvider>().status;
-    return switch (status) {
+    final auth = context.watch<AuthProvider>();
+    return switch (auth.status) {
       AuthStatus.unknown => const _Splash(),
       AuthStatus.unauthenticated => const WelcomePage(),
+      // Mot de passe provisoire (compte créé par un agent) : à changer d'abord.
+      AuthStatus.authenticated when auth.mustChangePassword =>
+        const ChangePasswordPage(forced: true),
       AuthStatus.authenticated => _SignedIn(onRetry: _loadUserData),
     };
   }

@@ -1,3 +1,5 @@
+import '../../../../core/utils/dates.dart';
+
 /// Utilisateur authentifié, tel que renvoyé par `/auth/login` et `/auth/me`.
 ///
 /// Le backend identifie les comptes par téléphone : [email] est donc
@@ -8,7 +10,10 @@ class UserModel {
     required this.name,
     this.phone,
     this.email,
+    this.birthDate,
     this.role = 'user',
+    this.partageRelais = false,
+    this.mustChangePassword = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -16,7 +21,10 @@ class UserModel {
     name: json['name'] as String,
     phone: json['phone'] as String?,
     email: json['email'] as String?,
+    birthDate: Dates.parse(json['birthDate']),
     role: (json['role'] as String?) ?? 'user',
+    partageRelais: json['partageRelais'] == true,
+    mustChangePassword: json['mustChangePassword'] == true,
   );
 
   final String id;
@@ -25,7 +33,29 @@ class UserModel {
   /// Numéro au format international, ex: `+22790123456`.
   final String? phone;
   final String? email;
+  final DateTime? birthDate;
 
   /// `user`, `relais` ou `admin`.
   final String role;
+
+  /// Consentement au partage du suivi (grossesse, PF, rappels) avec son
+  /// agent communautaire.
+  final bool partageRelais;
+
+  /// Mot de passe provisoire (donné par un agent ou un admin) à remplacer
+  /// avant d'utiliser l'app.
+  final bool mustChangePassword;
+}
+
+/// Agent communautaire qui suit l'utilisatrice (`GET /auth/me/agent`).
+class AgentContact {
+  const AgentContact({required this.name, this.phone});
+
+  factory AgentContact.fromJson(Map<String, dynamic> json) => AgentContact(
+    name: json['name'] as String,
+    phone: json['phone'] as String?,
+  );
+
+  final String name;
+  final String? phone;
 }

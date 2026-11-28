@@ -13,6 +13,7 @@ class ApiEndpoints {
   static const EnfantEndpoints enfants = EnfantEndpoints();
   static const PlanificationEndpoints planification = PlanificationEndpoints();
   static const RappelEndpoints rappels = RappelEndpoints();
+  static const NutritionEndpoints nutrition = NutritionEndpoints();
 }
 
 class AuthEndpoints {
@@ -20,7 +21,15 @@ class AuthEndpoints {
 
   String get login => '/auth/login';
   String get register => '/auth/register';
+
+  /// GET : profil ; PATCH : modifie ; DELETE `{ password }` : supprime le compte.
   String get me => '/auth/me';
+
+  /// POST `{ currentPassword, newPassword }` → nouveau `{ token, user }`.
+  String get password => '/auth/me/password';
+
+  /// Agent communautaire de l'utilisatrice (`{ name, phone }` ou `null`).
+  String get agent => '/auth/me/agent';
 }
 
 class GrossesseEndpoints {
@@ -87,4 +96,14 @@ class RappelEndpoints {
 
   /// Rappels unifiés (PF, CPN, vaccins des enfants), `?horizon=` en jours.
   String get list => '/rappels';
+}
+
+class NutritionEndpoints {
+  const NutritionEndpoints();
+
+  /// Fiches publiques, filtrables (`?periode=&semaine=&ageMois=`).
+  String get list => '/nutrition';
+
+  /// Fiches de la grossesse en cours, de l'allaitement et de chaque enfant.
+  String get pourMoi => '/nutrition/pour-moi';
 }

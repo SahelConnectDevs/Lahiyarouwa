@@ -26,14 +26,14 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 
 | Domaine | Feature Flutter | État |
 |---|---|---|
-| Compte (connexion, inscription, profil) | `auth` | ✅ Connexion, inscription, `GET /auth/me`. ⏳ Profil, mot de passe, suppression du compte, consentement au partage, agent |
+| Compte (connexion, inscription, profil) | `auth` | ✅ Branché : profil, mot de passe (dont changement imposé du mot de passe provisoire), consentement au partage, agent, suppression du compte |
 | Grossesse et CPN | `grossesse` | ✅ Branché |
 | Vaccins de la maman | `vaccination` | ✅ Branché |
 | **Enfants et leurs vaccins** | `enfant` | ✅ Branché (écrans « Mes enfants », fiche enfant) |
 | **Planification familiale** | `planning_familial` | ✅ Branché (écran « Planification familiale ») |
 | **Rappels** | `rappels` | ✅ Branché (carte de l'accueil, écran « Mes rappels ») |
 | Conseils | `conseils` | ✅ Branché |
-| **Nutrition** | `nutrition` | ⏳ API prête, écran à faire |
+| **Nutrition** | `nutrition` | ✅ Branché (écran « Nutrition ») |
 | Alertes (signes de danger) | `alertes` | ✅ Création. ⏳ Liste « Mes alertes » |
 | Contractions | `contractions` | ✅ Enregistrement. ⏳ Historique, suppression |
 
@@ -46,10 +46,10 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 | POST | `/auth/register` | `{ name, phone, password, email?, birthDate? }` | 201 `{ token, user }` | ✅ |
 | POST | `/auth/login` | `{ phone, password }` | 200 `{ token, user }` | ✅ |
 | GET 🔒 | `/auth/me` | — | `user` | ✅ |
-| PATCH 🔒 | `/auth/me` | `{ name?, email?, birthDate?, partageRelais? }` (`null` ou `""` efface `email` et `birthDate`) | `user` | ⏳ |
-| GET 🔒 | `/auth/me/agent` | — | `{ name, phone }` ou `null` | ⏳ |
-| POST 🔒 | `/auth/me/password` | `{ currentPassword, newPassword }` | `{ token, user }` (nouveau token à enregistrer) | ⏳ |
-| DELETE 🔒 | `/auth/me` | `{ password }` | 204 | ⏳ |
+| PATCH 🔒 | `/auth/me` | `{ name?, email?, birthDate?, partageRelais? }` (`null` ou `""` efface `email` et `birthDate`) | `user` | ✅ |
+| GET 🔒 | `/auth/me/agent` | — | `{ name, phone }` ou `null` | ✅ |
+| POST 🔒 | `/auth/me/password` | `{ currentPassword, newPassword }` | `{ token, user }` (nouveau token à enregistrer) | ✅ |
+| DELETE 🔒 | `/auth/me` | `{ password }` | 204 | ✅ |
 
 Règles de saisie :
 - **Téléphone** : numéro nigérien. L'API le normalise en `+227XXXXXXXX` et accepte `91 00 00 01`, `+227 91000001`, etc.
@@ -64,9 +64,9 @@ Objet `user` :
 ```
 
 Cas particuliers :
-- **Mot de passe provisoire** (`mustChangePassword: true`) : le compte a été créé, ou son mot de passe réinitialisé, par un admin ou un agent. L'app doit imposer `POST /auth/me/password` avant d'aller plus loin. ⏳ Pas encore fait côté mobile.
+- **Mot de passe provisoire** (`mustChangePassword: true`) : le compte a été créé, ou son mot de passe réinitialisé, par un admin ou un agent. L'app affiche alors `ChangePasswordPage(forced: true)` à la place de tout le reste (`main.dart`), jusqu'au changement. ✅
 - **Compte admin ou agent** : `/auth/login` renvoie `{ mfaRequired: true, ... }` au lieu de `{ token, user }`. Ces comptes se connectent sur le site d'administration : l'app affiche un message, sans gérer la double authentification.
-- **Consentement au partage** (`partageRelais`) : quand il vaut `true`, l'agent communautaire de la bénéficiaire voit son suivi (grossesse, méthode PF, rappels). L'app doit permettre de l'activer et de le retirer via `PATCH /auth/me`. ⏳
+- **Consentement au partage** (`partageRelais`) : quand il vaut `true`, l'agent communautaire de la bénéficiaire voit son suivi (grossesse, méthode PF, rappels). Il s'active et se retire dans l'écran « Confidentialité » (`PATCH /auth/me`), avec confirmation au retrait. ✅
 
 ## 2. Grossesse et CPN — `/grossesse` 🔒
 
@@ -177,7 +177,7 @@ Méthode suivie : `{ id, statut: "en_cours"|"arretee", methode, dateDebut, dateF
 |---|---|---|---|
 | GET | `/conseils` | `?semaine=0..45`, `?categorie=`, `?langue=fr\|ha\|dje` | conseils publiés (accessibles sans compte) |
 
-## 7 bis. Nutrition — `/nutrition` ⏳
+## 7 bis. Nutrition — `/nutrition` ✅
 
 | Méthode | Route | Paramètres | Réponse |
 |---|---|---|---|
@@ -191,7 +191,7 @@ Une fiche contient `{ id, code, titre, contenu, periode, semaineMin?, semaineMax
 - les fiches « allaitement », si un enfant a moins de 2 ans ;
 - pour chaque enfant, les fiches de son âge en mois.
 
-À brancher côté Flutter : une feature `nutrition` (repository, provider) et un écran, par exemple un onglet « Nutrition » dans « Mon suivi », qui appelle `/nutrition/pour-moi`.
+**Flutter** : `NutritionRepository`, `NutritionProvider`, écran `features/nutrition/screens/nutrition_page.dart` (onglets « Pour moi » et « Toutes les fiches »), accessible depuis « Plus › Mon suivi ».
 
 ## 8. Alertes (signes de danger) — `/alertes` 🔒
 
