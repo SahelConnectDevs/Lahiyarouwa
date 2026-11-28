@@ -28,7 +28,15 @@ export function BeneficiariesPage() {
 
   return (
     <>
-      <PageHeader title="Mes bénéficiaires" subtitle="Les femmes que vous accompagnez." />
+      <PageHeader
+        title="Mes bénéficiaires"
+        subtitle="Les femmes que vous accompagnez."
+        actions={
+          <Link to="/beneficiaires/nouvelle" className="btn btn-primary">
+            + Inscrire une femme
+          </Link>
+        }
+      />
       <div className="filters">
         <input
           type="search"
@@ -48,7 +56,7 @@ export function BeneficiariesPage() {
             <Empty>
               {query
                 ? 'Aucune bénéficiaire ne correspond à cette recherche.'
-                : 'Aucune bénéficiaire ne vous est encore assignée. L’équipe vous les attribue depuis l’administration.'}
+                : 'Aucune bénéficiaire pour l’instant. Inscrivez les femmes que vous rencontrez avec « Inscrire une femme », ou l’équipe vous les attribue depuis l’administration.'}
             </Empty>
           </div>
         ) : (

@@ -8,6 +8,7 @@ import { objectIdParam } from '../validators/common';
 import {
   beneficiariesQueryValidator,
   followUpValidator,
+  registerBeneficiaryValidator,
   relaisAlertsQueryValidator,
 } from '../validators/pf.validator';
 
@@ -18,6 +19,8 @@ router.use(requireAuth(), requireRole('relais'));
 
 router.get('/tableau-de-bord', pf.relaisDashboard);
 router.get('/beneficiaires', beneficiariesQueryValidator, validate, pf.relaisBeneficiaries);
+router.post('/beneficiaires', registerBeneficiaryValidator, validate, pf.relaisRegisterBeneficiary);
+router.get('/a-relancer', pf.relaisToFollowUp);
 router.get('/beneficiaires/:id', objectIdParam(), validate, pf.relaisBeneficiary);
 router.get('/beneficiaires/:id/suivis', objectIdParam(), validate, pf.relaisFollowUps);
 router.post('/beneficiaires/:id/suivis', objectIdParam(), followUpValidator, validate, pf.relaisAddFollowUp);

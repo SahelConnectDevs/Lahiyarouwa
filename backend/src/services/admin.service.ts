@@ -132,8 +132,25 @@ export async function getUser(userId: string) {
     Alert.countDocuments({ user: user._id }),
   ]);
 
+  // Journal des consentements avec le nom de l'agent qui les a recueillis
+  // (traçabilité : qui a dit oui à quoi, quand, comment).
+  const agentIds = [user.inscritPar, ...user.consentements.map((c) => c.recueilliPar)].filter(Boolean);
+  const agents = await User.find({ _id: { $in: agentIds } }, 'name');
+  const agentRef = (id: unknown) => {
+    const agent = id ? agents.find((a) => a._id.equals(id as string)) : undefined;
+    return agent ? { id: agent._id.toString(), name: agent.name } : null;
+  };
+
   return {
     ...toAdminUser(user),
+    inscritPar: agentRef(user.inscritPar),
+    consentements: user.consentements.map((c) => ({
+      type: c.type,
+      mode: c.mode,
+      date: c.date,
+      reference: c.reference ?? null,
+      recueilliPar: agentRef(c.recueilliPar),
+    })),
     resume: { grossesseEnCours: Boolean(grossesseEnCours), enfants, vaccinations, alertes },
   };
 }

@@ -1,4 +1,4 @@
-import type { AlertStatus, FollowUpType, ReminderType, Role } from '../api/types';
+import type { AlertStatus, ConsentMode, ConsentType, FollowUpType, ReminderType, Role } from '../api/types';
 
 export const ROLE_LABELS: Record<Role, string> = {
   user: 'Utilisatrice',
@@ -20,6 +20,18 @@ const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', {
   hour: '2-digit',
   minute: '2-digit',
 });
+
+export const CONSENT_TYPE_LABELS: Record<ConsentType, string> = {
+  inscription: 'Accord pour l’inscription',
+  partage: 'Partage du suivi avec l’agent',
+  retrait_partage: 'Retrait du partage',
+};
+
+export const CONSENT_MODE_LABELS: Record<ConsentMode, string> = {
+  application: 'Dans l’application',
+  oral: 'Oral, devant l’agent',
+  ecrit: 'Fiche signée',
+};
 
 export function formatDate(value: string | null | undefined): string {
   return value ? dateFormat.format(new Date(value)) : '—';

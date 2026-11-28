@@ -3,7 +3,7 @@ import { body, param, query, type ValidationChain } from 'express-validator';
 import { FOLLOW_UP_TYPES } from '../models/FollowUp';
 import { ALERT_STATUSES } from '../models/Alert';
 import { PF_CATEGORIES, PF_EFFICACITES, RAPPEL_MODES } from '../models/ContraceptiveMethod';
-import { dateField, notInFuture, nullable, optionalText, paginationQuery } from './common';
+import { dateField, notInFuture, nullable, optionalText, paginationQuery, phoneField } from './common';
 
 const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -70,6 +70,25 @@ export const followUpValidator = [
   optionalText('note', 2000),
   optionalText('orienteVers', 200),
   body('alerte').optional().isMongoId().withMessage('Alerte invalide.'),
+];
+
+/** Inscription d'une femme par son agent, avec son accord recueilli sur place. */
+export const registerBeneficiaryValidator = [
+  body('name').isString().trim().notEmpty().withMessage('Le nom est requis.').isLength({ max: 100 }),
+  phoneField('phone'),
+  notInFuture(dateField('birthDate', 'Date de naissance').optional({ values: 'falsy' })),
+  optionalText('secteur', 120),
+  body('accordInscription')
+    .custom((value) => value === true)
+    .withMessage('L’accord de la bénéficiaire pour être inscrite est obligatoire.'),
+  body('modeConsentement')
+    .isIn(['oral', 'ecrit'])
+    .withMessage('Indiquez comment l’accord a été donné (oral ou fiche signée).'),
+  optionalText('referenceConsentement', 60),
+  body('partageRelais').isBoolean({ strict: true }).withMessage('partageRelais doit valoir true ou false.'),
+  notInFuture(dateField('ddr', 'Date des dernières règles').optional({ values: 'falsy' }))
+    .custom((value: Date) => Date.now() - value.getTime() <= 44 * 7 * 24 * 60 * 60 * 1000)
+    .withMessage('La date des dernières règles doit dater de moins de 44 semaines.'),
 ];
 
 // --- Admin : catalogue des méthodes ----------------------------------------

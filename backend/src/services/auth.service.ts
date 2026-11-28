@@ -144,9 +144,23 @@ export async function updateProfile(
     else if (input[key] !== undefined) update[key] = input[key];
   }
 
+  // Le consentement au partage, donné ou retiré dans l'app, est journalisé.
+  const consentChanged = input.partageRelais !== undefined && input.partageRelais !== user.partageRelais;
+  const consent = consentChanged
+    ? {
+        $push: {
+          consentements: {
+            type: input.partageRelais ? 'partage' : 'retrait_partage',
+            mode: 'application',
+            date: new Date(),
+          },
+        },
+      }
+    : {};
+
   const updated = await User.findByIdAndUpdate(
     user._id,
-    { $set: update, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+    { $set: update, ...(Object.keys(unset).length ? { $unset: unset } : {}), ...consent },
     { returnDocument: 'after', runValidators: true },
   );
   if (!updated) throw AppError.notFound('Utilisateur introuvable.');

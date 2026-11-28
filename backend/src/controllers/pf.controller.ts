@@ -67,6 +67,19 @@ export const relaisDashboard = asyncHandler(async (req: Request, res: Response) 
   res.status(200).json(await relaisService.dashboard(currentUserId(req)));
 });
 
+/** 201 { beneficiaire, temporaryPassword } : le mot de passe provisoire n'est montré qu'une fois. */
+export const relaisRegisterBeneficiary = asyncHandler(async (req: Request, res: Response) => {
+  const result = await relaisService.registerBeneficiary(
+    currentUserId(req),
+    bodyData<relaisService.RegisterBeneficiaryInput>(req),
+  );
+  res.status(201).json(result);
+});
+
+export const relaisToFollowUp = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await relaisService.toFollowUp(currentUserId(req)));
+});
+
 export const relaisBeneficiaries = asyncHandler(async (req: Request, res: Response) => {
   const { search } = queryData<{ search?: string }>(req);
   res.status(200).json(await relaisService.listBeneficiaries(currentUserId(req), search));

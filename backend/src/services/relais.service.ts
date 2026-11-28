@@ -4,6 +4,7 @@ import { Alert, type AlertDocument, type AlertStatus } from '../models/Alert';
 import { FollowUp, type FollowUpDocument, type FollowUpType } from '../models/FollowUp';
 import { User, type UserDocument } from '../models/User';
 import { AppError } from '../utils/AppError';
+import { hashPassword, temporaryPassword } from '../utils/password';
 import { escapeRegex } from '../utils/pagination';
 import * as alerteService from './alerte.service';
 import * as grossesseService from './grossesse.service';
@@ -168,4 +169,133 @@ export async function myAgent(user: UserDocument): Promise<{ name: string; phone
   if (!user.relais) return null;
   const agent = await User.findOne({ _id: user.relais, role: 'relais', isActive: true });
   return agent ? { name: agent.name, phone: agent.phone ?? null } : null;
+}
+
+// --- Inscription d'une femme par son agent ---------------------------------
+
+export interface RegisterBeneficiaryInput {
+  name: string;
+  phone: string;
+  birthDate?: Date;
+  secteur?: string;
+  /** Oral (devant l'agent) ou écrit (fiche papier signée). */
+  modeConsentement: 'oral' | 'ecrit';
+  referenceConsentement?: string;
+  /** Accord pour que l'agent voie son suivi. */
+  partageRelais: boolean;
+  /** Date des dernières règles, pour démarrer le suivi de grossesse (exige le partage). */
+  ddr?: Date;
+}
+
+/**
+ * Inscrit une femme rencontrée sur le terrain : compte bénéficiaire rattaché
+ * à l'agent, mot de passe provisoire à lui remettre (elle le change à sa
+ * première connexion dans l'app), consentements journalisés avec l'agent qui
+ * les a recueillis. Un numéro déjà inscrit est refusé : l'agent ne peut pas
+ * s'approprier un compte existant (c'est l'admin qui réassigne).
+ */
+export async function registerBeneficiary(
+  relaisId: string,
+  input: RegisterBeneficiaryInput,
+): Promise<{ beneficiaire: BeneficiarySummary; temporaryPassword: string }> {
+  if (await User.exists({ phone: input.phone })) {
+    throw AppError.validation('Données invalides.', {
+      phone: 'Ce numéro a déjà un compte. Demandez à l’administrateur de vous rattacher cette bénéficiaire.',
+    });
+  }
+  if (input.ddr && !input.partageRelais) {
+    throw AppError.validation('Données invalides.', {
+      ddr: 'Le suivi de grossesse saisi par l’agent exige l’accord de partage.',
+    });
+  }
+
+  const now = new Date();
+  const consent = (type: 'inscription' | 'partage') => ({
+    type,
+    mode: input.modeConsentement,
+    date: now,
+    recueilliPar: relaisId,
+    reference: input.referenceConsentement || undefined,
+  });
+
+  const password = temporaryPassword();
+  const user = await User.create({
+    name: input.name,
+    phone: input.phone,
+    birthDate: input.birthDate,
+    secteur: input.secteur || undefined,
+    role: 'user',
+    relais: relaisId,
+    inscritPar: relaisId,
+    partageRelais: input.partageRelais,
+    consentements: [consent('inscription'), ...(input.partageRelais ? [consent('partage')] : [])],
+    passwordHash: await hashPassword(password),
+    mustChangePassword: true,
+  });
+  if (input.ddr) await grossesseService.setDdr(user._id.toString(), input.ddr);
+
+  return { beneficiaire: await summarize(user), temporaryPassword: password };
+}
+
+// --- À relancer --------------------------------------------------------------
+
+export interface ToFollowUp {
+  beneficiaire: { id: string; name: string; phone: string | null; secteur: string | null };
+  /** Rappels en retard (CPN, vaccins, PF) — uniquement avec consentement au partage. */
+  retards: rappelService.Reminder[];
+  alertesOuvertes: number;
+  /** Dernier accompagnement noté (appel, visite...), null si jamais contactée. */
+  dernierContact: Date | null;
+}
+
+/**
+ * Bénéficiaires à recontacter : un rendez-vous en retard (si elle a consenti
+ * au partage) ou une alerte pas encore traitée. Celles qui n'ont pas été
+ * contactées depuis le retard le plus ancien passent en premier.
+ */
+export async function toFollowUp(relaisId: string, now = new Date()): Promise<ToFollowUp[]> {
+  const users = await User.find({ relais: relaisId, isActive: true });
+  const ids = users.map((u) => u._id);
+  const [openAlerts, lastContacts] = await Promise.all([
+    Alert.aggregate<{ _id: unknown; n: number }>([
+      { $match: { user: { $in: ids }, ...OPEN_ALERT } },
+      { $group: { _id: '$user', n: { $sum: 1 } } },
+    ]),
+    FollowUp.aggregate<{ _id: unknown; last: Date }>([
+      { $match: { beneficiaire: { $in: ids } } },
+      { $group: { _id: '$beneficiaire', last: { $max: '$date' } } },
+    ]),
+  ]);
+  const alertsBy = new Map(openAlerts.map((a) => [String(a._id), a.n]));
+  const contactBy = new Map(lastContacts.map((c) => [String(c._id), c.last]));
+
+  const items = await Promise.all(
+    users.map(async (user): Promise<ToFollowUp | null> => {
+      const id = user._id.toString();
+      const retards = user.partageRelais
+        ? (await rappelService.upcoming(id, 0, now)).filter((r) => r.enRetard)
+        : [];
+      const alertesOuvertes = alertsBy.get(id) ?? 0;
+      if (!retards.length && !alertesOuvertes) return null;
+      return {
+        beneficiaire: { id, name: user.name, phone: user.phone ?? null, secteur: user.secteur ?? null },
+        retards,
+        alertesOuvertes,
+        dernierContact: contactBy.get(id) ?? null,
+      };
+    }),
+  );
+
+  // Priorité : alerte ouverte, puis pas recontactée depuis le plus ancien retard, puis retard le plus ancien.
+  const oldest = (item: ToFollowUp) => item.retards[0]?.date.getTime() ?? now.getTime();
+  const contactedSince = (item: ToFollowUp) =>
+    item.dernierContact !== null && item.dernierContact.getTime() >= oldest(item);
+  return items
+    .filter((item): item is ToFollowUp => item !== null)
+    .sort(
+      (a, b) =>
+        Number(b.alertesOuvertes > 0) - Number(a.alertesOuvertes > 0) ||
+        Number(contactedSince(a)) - Number(contactedSince(b)) ||
+        oldest(a) - oldest(b),
+    );
 }

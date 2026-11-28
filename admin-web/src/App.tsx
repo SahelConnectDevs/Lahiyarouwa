@@ -9,6 +9,8 @@ import { AgentAlertsPage } from './pages/agent/AgentAlertsPage';
 import { AgentHomePage } from './pages/agent/AgentHomePage';
 import { BeneficiariesPage } from './pages/agent/BeneficiariesPage';
 import { BeneficiaryPage } from './pages/agent/BeneficiaryPage';
+import { RegisterBeneficiaryPage } from './pages/agent/RegisterBeneficiaryPage';
+import { ToFollowUpPage } from './pages/agent/ToFollowUpPage';
 import { AgentsPage } from './pages/AgentsPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -44,7 +46,9 @@ function Root() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<AgentHomePage />} />
+          <Route path="a-relancer" element={<ToFollowUpPage />} />
           <Route path="beneficiaires" element={<BeneficiariesPage />} />
+          <Route path="beneficiaires/nouvelle" element={<RegisterBeneficiaryPage />} />
           <Route path="beneficiaires/:id" element={<BeneficiaryPage />} />
           <Route path="alertes" element={<AgentAlertsPage />} />
           <Route path="mon-compte" element={<AccountPage />} />

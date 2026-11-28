@@ -10,7 +10,9 @@ const AGENT_NAV: NavGroup[] = [
     section: 'Mon suivi',
     links: [
       { to: '/', label: 'Accueil', icon: '⌂' },
+      { to: '/a-relancer', label: 'À relancer', icon: '☎' },
       { to: '/beneficiaires', label: 'Mes bénéficiaires', icon: '♀' },
+      { to: '/beneficiaires/nouvelle', label: 'Inscrire une femme', icon: '+' },
       { to: '/alertes', label: 'Mes alertes', icon: '!' },
     ],
   },

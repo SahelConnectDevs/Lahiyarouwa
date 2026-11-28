@@ -57,7 +57,21 @@ export interface AdminUser extends PublicUser {
   secteur: string | null;
 }
 
+export type ConsentType = 'inscription' | 'partage' | 'retrait_partage';
+export type ConsentMode = 'application' | 'oral' | 'ecrit';
+
+/** Entrée du journal des consentements (jamais réécrit). */
+export interface Consent {
+  type: ConsentType;
+  mode: ConsentMode;
+  date: string;
+  reference: string | null;
+  recueilliPar: { id: string; name: string } | null;
+}
+
 export interface AdminUserDetail extends AdminUser {
+  inscritPar: { id: string; name: string } | null;
+  consentements: Consent[];
   resume: { grossesseEnCours: boolean; enfants: number; vaccinations: number; alertes: number };
 }
 
@@ -171,4 +185,18 @@ export interface BeneficiaryDetail extends BeneficiarySummary {
   alertes: Alert[];
   suivis: FollowUp[];
   rappels: Reminder[] | null;
+}
+
+/** POST /relais/beneficiaires : le mot de passe provisoire n'est renvoyé qu'une fois. */
+export interface RegisteredBeneficiary {
+  beneficiaire: BeneficiarySummary;
+  temporaryPassword: string;
+}
+
+/** GET /relais/a-relancer : rendez-vous manqués (avec consentement) et alertes ouvertes. */
+export interface ToFollowUpItem {
+  beneficiaire: { id: string; name: string; phone: string | null; secteur: string | null };
+  retards: Reminder[];
+  alertesOuvertes: number;
+  dernierContact: string | null;
 }

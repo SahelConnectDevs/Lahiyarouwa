@@ -1105,3 +1105,8 @@ a.me:hover {
 .login-card a.btn {
   text-decoration: none;
 }
+
+.text-danger {
+  color: var(--red, #c62828);
+  font-weight: 600;
+}

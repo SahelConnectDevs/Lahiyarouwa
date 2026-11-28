@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { TemporaryPassword } from '../components/accounts';
 import { Badge, Empty, ErrorBox, Loading, Modal, PageHeader } from '../components/ui';
 import { useApi } from '../hooks/useApi';
-import { formatDate, formatDateTime, ROLE_LABELS } from '../utils/format';
+import { CONSENT_MODE_LABELS, CONSENT_TYPE_LABELS, formatDate, formatDateTime, ROLE_LABELS } from '../utils/format';
 
 export function UserDetailPage() {
   const { id = '' } = useParams();
@@ -127,7 +127,42 @@ function UserDetail({ user, onSaved }: { user: AdminUserDetail; onSaved(): void 
               <span>Partage avec l’agent</span>
               <strong>{user.partageRelais ? <Badge tone="green">Autorisé</Badge> : <Badge>Non autorisé</Badge>}</strong>
             </li>
+            {user.inscritPar && (
+              <li>
+                <span>Inscrite par</span>
+                <strong>
+                  <Link to={`/utilisateurs/${user.inscritPar.id}`}>{user.inscritPar.name}</Link> (agent)
+                </strong>
+              </li>
+            )}
           </ul>
+
+          {user.consentements.length > 0 && (
+            <>
+              <h2 className="section-title">Consentements</h2>
+              <ul className="kv">
+                {user.consentements.map((c, i) => (
+                  <li key={i}>
+                    <span>
+                      {CONSENT_TYPE_LABELS[c.type]}
+                      <br />
+                      <small className="muted">{formatDateTime(c.date)}</small>
+                    </span>
+                    <strong>
+                      {CONSENT_MODE_LABELS[c.mode]}
+                      {c.reference && ` n° ${c.reference}`}
+                      {c.recueilliPar && (
+                        <>
+                          <br />
+                          <small className="muted">recueilli par {c.recueilliPar.name}</small>
+                        </>
+                      )}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
           <h2 className="section-title">Données dans l’app</h2>
           <ul className="kv">

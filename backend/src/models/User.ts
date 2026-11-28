@@ -3,6 +3,17 @@ import { Schema, model, type HydratedDocumentFromSchema } from 'mongoose';
 export const ROLES = ['user', 'relais', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
+/**
+ * - inscription : accord pour que son compte soit créé (inscription par un agent) ;
+ * - partage : accord pour que son agent voie son suivi (= partageRelais) ;
+ * - retrait_partage : retrait de cet accord.
+ */
+export const CONSENT_TYPES = ['inscription', 'partage', 'retrait_partage'] as const;
+export type ConsentType = (typeof CONSENT_TYPES)[number];
+/** application : donné par la femme elle-même dans l'app ; oral / ecrit : recueilli par un agent. */
+export const CONSENT_MODES = ['application', 'oral', 'ecrit'] as const;
+export type ConsentMode = (typeof CONSENT_MODES)[number];
+
 const userSchema = new Schema(
   {
     // Identifiant principal de connexion, normalisé en "+227XXXXXXXX" (voir
@@ -39,6 +50,27 @@ const userSchema = new Schema(
     // agent ne voit que son identité et les alertes qu'elle a elle-même
     // envoyées — jamais son suivi (grossesse, méthode de PF, rappels).
     partageRelais: { type: Boolean, default: false },
+    /** Agent qui a inscrit cette bénéficiaire (inscription sur le terrain), sinon absent. */
+    inscritPar: { type: Schema.Types.ObjectId, ref: 'User' },
+    // Journal des consentements, jamais réécrit : qui a donné quel accord,
+    // quand, comment (dans l'app, oralement devant un agent, sur fiche papier).
+    consentements: {
+      type: [
+        new Schema(
+          {
+            type: { type: String, enum: CONSENT_TYPES, required: true },
+            mode: { type: String, enum: CONSENT_MODES, required: true },
+            date: { type: Date, required: true },
+            /** Agent qui a recueilli l'accord (inscription sur le terrain). */
+            recueilliPar: { type: Schema.Types.ObjectId, ref: 'User' },
+            /** N° de la fiche de consentement papier, si elle existe. */
+            reference: { type: String, trim: true, maxlength: 60 },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
