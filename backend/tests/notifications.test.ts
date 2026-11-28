@@ -175,3 +175,78 @@ describe('Événements et messages', () => {
     ]);
   });
 });
+
+describe('Conseil santé publié', () => {
+  const conseil = (extra: Record<string, unknown> = {}) => ({
+    titre: 'Dormez sur le côté gauche',
+    contenu: 'Au troisième trimestre, dormir sur le côté gauche améliore la circulation vers le bébé.',
+    categorie: 'grossesse',
+    ...extra,
+  });
+
+  it('envoyé une seule fois à la publication, pas en brouillon', async () => {
+    const admin = await loginAdmin();
+    const awa = await registerUser({ name: 'Awa' });
+    const auth = bearer(admin.token);
+
+    const draft = await request(app)
+      .post('/api/admin/conseils')
+      .set(auth)
+      .send(conseil({ publie: false }));
+    expect(await Notification.countDocuments({ user: awa.userId })).toBe(0);
+
+    await request(app).patch(`/api/admin/conseils/${draft.body.id}`).set(auth).send({ publie: true });
+    await request(app)
+      .patch(`/api/admin/conseils/${draft.body.id}`)
+      .set(auth)
+      .send({ titre: 'Nouveau titre' });
+
+    const rows = await Notification.find({ user: awa.userId });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ type: 'conseil', titre: 'Conseil santé : Dormez sur le côté gauche' });
+    expect(rows[0]?.lien).toMatchObject({ ecran: 'conseils', ref: draft.body.id });
+  });
+
+  it('fenêtre de semaines : seulement les femmes enceintes concernées', async () => {
+    const admin = await loginAdmin();
+    const late = await registerUser({ phone: '93000001' });
+    const early = await registerUser({ phone: '93000002' });
+    await registerUser({ phone: '93000003' }); // pas enceinte
+    await request(app)
+      .put('/api/grossesse')
+      .set(bearer(late.token))
+      .send({ ddr: isoDaysAgo(30 * 7) });
+    await request(app)
+      .put('/api/grossesse')
+      .set(bearer(early.token))
+      .send({ ddr: isoDaysAgo(10 * 7) });
+
+    await request(app)
+      .post('/api/admin/conseils')
+      .set(bearer(admin.token))
+      .send(conseil({ publie: true, semaineMin: 28, semaineMax: 40 }));
+
+    expect(await Notification.countDocuments({ type: 'conseil', user: late.userId })).toBe(1);
+    expect(await Notification.countDocuments({ type: 'conseil' })).toBe(1);
+  });
+
+  it('ni les conseils en haoussa, ni les femmes qui ont coupé les rappels', async () => {
+    const admin = await loginAdmin();
+    const awa = await registerUser({ phone: '93000001' });
+    const off = await registerUser({ phone: '93000002' });
+    await request(app).patch('/api/auth/me').set(bearer(off.token)).send({ notificationsActives: false });
+
+    await request(app)
+      .post('/api/admin/conseils')
+      .set(bearer(admin.token))
+      .send(conseil({ publie: true, langue: 'ha' }));
+    expect(await Notification.countDocuments({ type: 'conseil' })).toBe(0);
+
+    await request(app)
+      .post('/api/admin/conseils')
+      .set(bearer(admin.token))
+      .send(conseil({ publie: true }));
+    expect(await Notification.countDocuments({ type: 'conseil', user: awa.userId })).toBe(1);
+    expect(await Notification.countDocuments({ type: 'conseil', user: off.userId })).toBe(0);
+  });
+});

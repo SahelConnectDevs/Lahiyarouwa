@@ -6,9 +6,10 @@ export const NOTIFICATION_RETENTION_DAYS = 90;
 /**
  * - rappel : CPN, vaccin, renouvellement PF (veille, jour J, retard) ;
  * - alerte : suivi d'une alerte envoyée (prise en charge, traitée) ;
- * - message : message de l'équipe (admin) ou de l'agent.
+ * - message : message de l'équipe (admin) ou de l'agent ;
+ * - conseil : conseil santé publié depuis l'admin-web.
  */
-export const NOTIFICATION_TYPES = ['rappel', 'alerte', 'message'] as const;
+export const NOTIFICATION_TYPES = ['rappel', 'alerte', 'message', 'conseil'] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /**
@@ -48,6 +49,8 @@ const notificationSchema = new Schema(
 );
 
 notificationSchema.index({ user: 1, date: -1 });
+// « Ce conseil a-t-il déjà été envoyé ? » (recherche par clé seule).
+notificationSchema.index({ cle: 1 }, { partialFilterExpression: { cle: { $type: 'string' } } });
 notificationSchema.index(
   { user: 1, cle: 1 },
   { unique: true, partialFilterExpression: { cle: { $type: 'string' } } },

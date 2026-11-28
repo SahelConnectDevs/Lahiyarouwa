@@ -5,6 +5,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/load_status.dart';
 import '../../../widgets/feature_ui.dart';
 import '../../enfant/screens/enfant_detail_page.dart';
+import '../../../view/tab_bar_page.dart';
 import '../../planning_familial/screens/planning_familial_page.dart';
 import '../data/models/notification_model.dart';
 import '../providers/notification_provider.dart';
@@ -29,6 +30,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget? _destination(NotificationModel n) => switch (n.ecran) {
     'enfant' when n.ref != null => EnfantDetailPage(childId: n.ref!),
     'planification' => const PlanningFamilialPage(),
+    // Onglet « Conseils » de l'écran Bébé / Maman / Conseils.
+    'conseils' => const MatherInfoPage(initialIndex: 2),
     _ => null,
   };
 
@@ -111,6 +114,7 @@ class _NotificationTile extends StatelessWidget {
     final (icon, color) = switch (n.type) {
       'rappel' => (Icons.event_available_rounded, AppColors.primary),
       'alerte' => (Icons.support_agent_rounded, AppColors.success),
+      'conseil' => (Icons.lightbulb_rounded, AppColors.warning),
       _ => (Icons.campaign_rounded, const Color(0xFF3B82C4)),
     };
     return SurfaceCard(

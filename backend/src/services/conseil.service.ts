@@ -5,11 +5,22 @@ import { Conseil, type ConseilCategorie, type ConseilDocument, type Langue } fro
 import { CpnStep, type CpnStepDocument } from '../models/CpnStep';
 import { Vaccine, type VaccineDocument } from '../models/Vaccine';
 import { makeContentService } from './content.service';
+import { notifyPublishedConseil } from './notification.service';
 
 /** CRUD admin des contenus (utilisé par admin.controller.ts). */
 export const conseilAdmin = makeContentService<ConseilDocument>(Conseil, {
   label: 'Conseil',
   sort: { categorie: 1, ordre: 1, createdAt: -1 },
+  // Un conseil publié est envoyé en notification (une seule fois par conseil).
+  onSaved: async (conseil) => {
+    try {
+      await notifyPublishedConseil(conseil);
+    } catch (error) {
+      // L'enregistrement du conseil ne doit jamais échouer à cause de l'envoi.
+      // eslint-disable-next-line no-console
+      console.error('Notification du conseil impossible :', error);
+    }
+  },
 });
 
 export const vaccinAdmin = makeContentService<VaccineDocument>(Vaccine, {

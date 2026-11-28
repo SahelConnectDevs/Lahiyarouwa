@@ -21,7 +21,13 @@ export function makeContentService<T>(
   // Mongoose ne permet pas d'exprimer simplement "n'importe quel modèle" sans any.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   model: Model<any>,
-  options: { label: string; sort: Record<string, 1 | -1>; uniqueField?: string },
+  options: {
+    label: string;
+    sort: Record<string, 1 | -1>;
+    uniqueField?: string;
+    /** Appelé après chaque création ou modification réussie (ex. notifier un conseil publié). */
+    onSaved?: (doc: T) => Promise<void>;
+  },
 ): ContentService<T> {
   const notFound = () => AppError.notFound(`${options.label} introuvable.`);
 
@@ -50,11 +56,14 @@ export function makeContentService<T>(
     },
 
     async create(input) {
+      let doc: T;
       try {
-        return (await model.create(input)) as T;
+        doc = (await model.create(input)) as T;
       } catch (error) {
         rethrowDuplicate(error);
       }
+      await options.onSaved?.(doc);
+      return doc;
     },
 
     async update(id, input) {
@@ -66,6 +75,7 @@ export function makeContentService<T>(
       } catch (error) {
         rethrowDuplicate(error);
       }
+      await options.onSaved?.(doc as T);
       return doc as T;
     },
 

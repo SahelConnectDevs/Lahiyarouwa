@@ -1,6 +1,7 @@
 import type { QueryFilter, Types } from 'mongoose';
 
 import { Notification, type NotificationDocument, type NotificationType } from '../models/Notification';
+import { Pregnancy } from '../models/Pregnancy';
 import { User } from '../models/User';
 import { addDays } from '../utils/dates';
 import * as rappelService from './rappel.service';
@@ -217,4 +218,71 @@ export async function broadcastHistory(limit = 30) {
     { $sort: { '_id.date': -1 } },
     { $limit: limit },
   ]);
+}
+
+// --- Conseils santé publiés --------------------------------------------------
+
+const APERCU_MAX = 160;
+
+/**
+ * Envoie un conseil publié en notification aux bénéficiaires concernées :
+ * toutes, ou seulement celles dont la semaine de grossesse est dans sa
+ * fenêtre (`semaineMin`/`semaineMax`). Une seule fois par conseil (clé
+ * `conseil:<id>`) : le republier ou le modifier ne le renvoie pas.
+ * Seuls les conseils en français partent tant que l'app n'a pas de choix
+ * de langue ; celles qui ont coupé les rappels ne les reçoivent pas.
+ */
+export async function notifyPublishedConseil(
+  conseil: {
+    _id: Types.ObjectId;
+    titre: string;
+    contenu: string;
+    publie?: boolean | null;
+    langue?: string | null;
+    semaineMin?: number | null;
+    semaineMax?: number | null;
+  },
+  now = new Date(),
+): Promise<{ destinataires: number }> {
+  if (!conseil.publie || (conseil.langue ?? 'fr') !== 'fr') return { destinataires: 0 };
+  const cle = `conseil:${conseil._id.toString()}`;
+  // Déjà envoyé une fois : ne jamais le renvoyer.
+  if (await Notification.exists({ cle })) return { destinataires: 0 };
+
+  let users = await User.find({ role: 'user', isActive: true, notificationsActives: { $ne: false } }, '_id');
+  if (conseil.semaineMin != null || conseil.semaineMax != null) {
+    // Semaine de grossesse = jours depuis la DDR / 7 : on borne la DDR.
+    const ddr: Record<string, Date> = {};
+    if (conseil.semaineMin != null) ddr.$lte = addDays(now, -conseil.semaineMin * 7);
+    if (conseil.semaineMax != null) ddr.$gt = addDays(now, -(conseil.semaineMax + 1) * 7);
+    const pregnant = new Set(
+      (await Pregnancy.find({ status: 'en_cours', ddr }, 'user')).map((p) => p.user.toString()),
+    );
+    users = users.filter((u) => pregnant.has(u._id.toString()));
+  }
+  if (!users.length) return { destinataires: 0 };
+
+  const corps =
+    conseil.contenu.length > APERCU_MAX
+      ? `${conseil.contenu.slice(0, APERCU_MAX - 1).trimEnd()}…`
+      : conseil.contenu;
+  const date = new Date();
+  try {
+    await Notification.insertMany(
+      users.map((u) => ({
+        user: u._id,
+        type: 'conseil',
+        titre: `Conseil santé : ${conseil.titre}`.slice(0, 120),
+        corps,
+        lien: { ecran: 'conseils', ref: conseil._id.toString() },
+        cle,
+        date,
+      })),
+      { ordered: false },
+    );
+  } catch (error) {
+    // Doublons (envoi concurrent) ignorés ; toute autre erreur remonte.
+    if ((error as { code?: number }).code !== 11000) throw error;
+  }
+  return { destinataires: users.length };
 }

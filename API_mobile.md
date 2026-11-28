@@ -234,10 +234,11 @@ D'où viennent les notifications :
 - **`rappel`** : la tâche PM2 `lahiyarouwa-notifications` (7 h et 17 h) crée les rappels de la veille, du jour J et les retards (CPN, PF). Les vaccins d'un même enfant prévus le même jour, ou en retard, sont regroupés en une seule notification. Une même notification n'est jamais créée deux fois.
 - **`alerte`** : quand l'agent prend en charge puis traite une alerte de la femme.
 - **`message`** : message de l'équipe envoyé depuis l'admin-web (« Messages »), à toutes les bénéficiaires, celles d'une zone ou celles d'un agent.
+- **`conseil`** : un conseil santé publié depuis l'admin-web, envoyé une seule fois. Il part vers toutes les bénéficiaires, ou seulement vers celles dont la semaine de grossesse est dans sa fenêtre. Seuls les conseils en français sont envoyés pour l'instant. `lien.ecran` vaut `conseils` (onglet « Conseils »).
 
 Préférence : `PATCH /auth/me { notificationsActives: false }` coupe les rappels ; les messages restent visibles. Champ `notificationsActives` dans `user`.
 
-`lien.ecran` vaut `enfant` (`ref` = id de l'enfant), `planification`, `cpn` ou `alertes`.
+`lien.ecran` vaut `enfant` (`ref` = id de l'enfant), `planification`, `cpn`, `alertes` ou `conseils`.
 
 **Flutter** : `features/notifications/` contient :
 - `NotificationRepository` ;
