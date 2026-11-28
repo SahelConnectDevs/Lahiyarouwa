@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/auth/providers/auth_provider.dart';
+import '../features/enfant/screens/enfants_page.dart';
+import '../features/planning_familial/screens/planning_familial_page.dart';
+import '../features/rappels/providers/rappel_provider.dart';
+import '../features/rappels/screens/rappels_page.dart';
 
 class PlusPage extends StatefulWidget {
   const PlusPage({super.key});
@@ -38,6 +42,17 @@ class _PlusPageState extends State<PlusPage> {
     );
     // _AppRoot (main.dart) revient à l'accueil dès que la session est fermée.
     if (confirmed == true) await auth.logout();
+  }
+
+  void _push(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+  String _remindersSubtitle(RappelProvider rappels) {
+    final late = rappels.lateCount;
+    final total = rappels.reminders.length;
+    if (late > 0) return '$late en retard · $total au total';
+    if (total > 0) return '$total à venir';
+    return 'CPN, vaccins et planification familiale';
   }
 
   static const Color primary = Color(0xFFD81B60);
@@ -358,6 +373,55 @@ class _PlusPageState extends State<PlusPage> {
                         notificationsEnabled = !notificationsEnabled;
                       });
                     },
+                  ),
+                ],
+              ),
+            ),
+
+            // ====================================================
+            // MON SUIVI
+            // ====================================================
+            SliverToBoxAdapter(
+              child: _SectionTitle(
+                title: 'Mon suivi',
+                icon: Icons.favorite_outline_rounded,
+              ),
+            ),
+
+            SliverToBoxAdapter(
+              child: _MenuCard(
+                children: [
+                  _MenuItem(
+                    icon: Icons.notifications_active_outlined,
+                    iconBackground: const Color(0xFFFFE7EF),
+                    iconColor: primary,
+                    title: 'Mes rappels',
+                    subtitle: _remindersSubtitle(
+                      context.watch<RappelProvider>(),
+                    ),
+                    onTap: () => _push(const RappelsPage()),
+                  ),
+
+                  const _Divider(),
+
+                  _MenuItem(
+                    icon: Icons.child_care_rounded,
+                    iconBackground: const Color(0xFFE8F4FF),
+                    iconColor: const Color(0xFF3B82C4),
+                    title: 'Mes enfants',
+                    subtitle: 'Carnet de vaccination de chaque enfant',
+                    onTap: () => _push(const EnfantsPage()),
+                  ),
+
+                  const _Divider(),
+
+                  _MenuItem(
+                    icon: Icons.favorite_rounded,
+                    iconBackground: const Color(0xFFEDEAFF),
+                    iconColor: const Color(0xFF7357C8),
+                    title: 'Planification familiale',
+                    subtitle: 'Méthodes, ma méthode et ses rappels',
+                    onTap: () => _push(const PlanningFamilialPage()),
                   ),
                 ],
               ),

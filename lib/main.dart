@@ -11,8 +11,14 @@ import 'features/conseils/data/conseil_repository.dart';
 import 'features/conseils/providers/conseil_provider.dart';
 import 'features/contractions/data/contraction_repository.dart';
 import 'features/contractions/providers/contraction_provider.dart';
+import 'features/enfant/data/enfant_repository.dart';
+import 'features/enfant/providers/enfant_provider.dart';
 import 'features/grossesse/data/grossesse_repository.dart';
 import 'features/grossesse/providers/grossesse_provider.dart';
+import 'features/planning_familial/data/planning_familial_repository.dart';
+import 'features/planning_familial/providers/planning_familial_provider.dart';
+import 'features/rappels/data/rappel_repository.dart';
+import 'features/rappels/providers/rappel_provider.dart';
 import 'features/vaccination/data/vaccination_repository.dart';
 import 'features/vaccination/providers/vaccination_provider.dart';
 import 'onboarding/welcome_page.dart';
@@ -55,6 +61,15 @@ class LahiyarouwaApp extends StatelessWidget {
         ProxyProvider<ApiClient, ContractionRepository>(
           update: (_, api, _) => ContractionRepository(api),
         ),
+        ProxyProvider<ApiClient, EnfantRepository>(
+          update: (_, api, _) => EnfantRepository(api),
+        ),
+        ProxyProvider<ApiClient, PlanningFamilialRepository>(
+          update: (_, api, _) => PlanningFamilialRepository(api),
+        ),
+        ProxyProvider<ApiClient, RappelRepository>(
+          update: (_, api, _) => RappelRepository(api),
+        ),
         ChangeNotifierProxyProvider<AuthRepository, AuthProvider>(
           create: (context) => AuthProvider(context.read<AuthRepository>()),
           update: (_, repository, previous) =>
@@ -88,6 +103,26 @@ class LahiyarouwaApp extends StatelessWidget {
               ContractionProvider(context.read<ContractionRepository>()),
           update: (_, repository, previous) =>
               previous ?? ContractionProvider(repository),
+        ),
+        ChangeNotifierProxyProvider<EnfantRepository, EnfantProvider>(
+          create: (context) => EnfantProvider(context.read<EnfantRepository>()),
+          update: (_, repository, previous) =>
+              previous ?? EnfantProvider(repository),
+        ),
+        ChangeNotifierProxyProvider<
+          PlanningFamilialRepository,
+          PlanningFamilialProvider
+        >(
+          create: (context) => PlanningFamilialProvider(
+            context.read<PlanningFamilialRepository>(),
+          ),
+          update: (_, repository, previous) =>
+              previous ?? PlanningFamilialProvider(repository),
+        ),
+        ChangeNotifierProxyProvider<RappelRepository, RappelProvider>(
+          create: (context) => RappelProvider(context.read<RappelRepository>()),
+          update: (_, repository, previous) =>
+              previous ?? RappelProvider(repository),
         ),
       ],
       child: MaterialApp(
@@ -145,6 +180,9 @@ class _AppRootState extends State<_AppRoot> {
       context.read<GrossesseProvider>().reset();
       context.read<VaccinationProvider>().reset();
       context.read<ConseilProvider>().reset();
+      context.read<EnfantProvider>().reset();
+      context.read<PlanningFamilialProvider>().reset();
+      context.read<RappelProvider>().reset();
     }
   }
 
@@ -152,6 +190,7 @@ class _AppRootState extends State<_AppRoot> {
     final grossesse = context.read<GrossesseProvider>();
     final conseils = context.read<ConseilProvider>();
     context.read<VaccinationProvider>().load();
+    context.read<RappelProvider>().load();
     await grossesse.load();
     await conseils.load(semaine: grossesse.pregnancy?.semaine);
   }

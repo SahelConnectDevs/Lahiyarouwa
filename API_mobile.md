@@ -1,0 +1,213 @@
+# API pour l'application mobile
+
+Liste des routes de l'API que l'application Flutter utilise ou doit utiliser, avec leur état de branchement côté mobile.
+Les routes réservées au back-office (`/admin/*`) et à l'espace agent (`/relais/*`) n'y figurent pas : l'app mobile ne les appelle jamais.
+
+- **Base URL** : `https://api.lahiyarouwadayaro.com/api` (`ApiConstants.baseUrl`). Pour un backend local : `--dart-define=API_BASE_URL=http://10.0.2.2:3000/api` sur l'émulateur Android.
+- **Authentification** : `Authorization: Bearer <token>`, ajouté par `ApiClient` sur chaque requête. 🔒 = route qui exige un compte connecté.
+- **Chemins côté Flutter** : `lib/core/network/endpoints.dart` (`ApiEndpoints.<feature>`).
+- **Dates** : l'API renvoie des chaînes ISO 8601 (UTC), lues avec `Dates.parse`. On envoie avec `Dates.toApiDate` : un jour passé en `YYYY-MM-DD`, aujourd'hui en instant précis. L'API refuse les dates futures.
+- **Identifiants** : chaque objet a un champ `id` (chaîne), jamais `_id`.
+
+## Erreurs
+
+Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `ApiClient` la transforme en exception typée :
+
+| Statut | Exception Flutter | Quand |
+|---|---|---|
+| 422 | `ValidationException` (`fieldErrors`) | Champ invalide : afficher la raison sous le champ concerné |
+| 401 | `UnauthorizedException` | Token expiré ou révoqué : déconnexion automatique (`AuthProvider.forceLogout`) |
+| 404 | `ServerException` | Objet introuvable, y compris celui d'un autre compte |
+| 409 | `ServerException` | Conflit, par exemple numéro déjà inscrit |
+| 429 | `ServerException` | Trop de tentatives (limitation de débit) |
+| réseau | `NetworkException` | Pas de connexion |
+
+## État de branchement
+
+| Domaine | Feature Flutter | État |
+|---|---|---|
+| Compte (connexion, inscription, profil) | `auth` | ✅ Connexion, inscription, `GET /auth/me`. ⏳ Profil, mot de passe, suppression du compte, consentement au partage, agent |
+| Grossesse et CPN | `grossesse` | ✅ Branché |
+| Vaccins de la maman | `vaccination` | ✅ Branché |
+| **Enfants et leurs vaccins** | `enfant` | ✅ Branché (écrans « Mes enfants », fiche enfant) |
+| **Planification familiale** | `planning_familial` | ✅ Branché (écran « Planification familiale ») |
+| **Rappels** | `rappels` | ✅ Branché (carte de l'accueil, écran « Mes rappels ») |
+| Conseils | `conseils` | ✅ Branché |
+| Alertes (signes de danger) | `alertes` | ✅ Création. ⏳ Liste « Mes alertes » |
+| Contractions | `contractions` | ✅ Enregistrement. ⏳ Historique, suppression |
+
+---
+
+## 1. Compte — `/auth`
+
+| Méthode | Route | Corps | Réponse | Mobile |
+|---|---|---|---|---|
+| POST | `/auth/register` | `{ name, phone, password, email?, birthDate? }` | 201 `{ token, user }` | ✅ |
+| POST | `/auth/login` | `{ phone, password }` | 200 `{ token, user }` | ✅ |
+| GET 🔒 | `/auth/me` | — | `user` | ✅ |
+| PATCH 🔒 | `/auth/me` | `{ name?, email?, birthDate?, partageRelais? }` (`null` ou `""` efface `email` et `birthDate`) | `user` | ⏳ |
+| GET 🔒 | `/auth/me/agent` | — | `{ name, phone }` ou `null` | ⏳ |
+| POST 🔒 | `/auth/me/password` | `{ currentPassword, newPassword }` | `{ token, user }` (nouveau token à enregistrer) | ⏳ |
+| DELETE 🔒 | `/auth/me` | `{ password }` | 204 | ⏳ |
+
+Règles de saisie :
+- **Téléphone** : numéro nigérien. L'API le normalise en `+227XXXXXXXX` et accepte `91 00 00 01`, `+227 91000001`, etc.
+- **Mot de passe** : au moins 6 caractères.
+- **Limitation de débit** : `/auth/login`, `/auth/me/password` et `DELETE /auth/me` acceptent 10 tentatives par 15 minutes.
+
+Objet `user` :
+
+```json
+{ "id": "…", "name": "Fatouma Issa", "phone": "+22791000001", "email": null,
+  "birthDate": null, "role": "user", "partageRelais": true, "mustChangePassword": false }
+```
+
+Cas particuliers :
+- **Mot de passe provisoire** (`mustChangePassword: true`) : le compte a été créé, ou son mot de passe réinitialisé, par un admin ou un agent. L'app doit imposer `POST /auth/me/password` avant d'aller plus loin. ⏳ Pas encore fait côté mobile.
+- **Compte admin ou agent** : `/auth/login` renvoie `{ mfaRequired: true, ... }` au lieu de `{ token, user }`. Ces comptes se connectent sur le site d'administration : l'app affiche un message, sans gérer la double authentification.
+- **Consentement au partage** (`partageRelais`) : quand il vaut `true`, l'agent communautaire de la bénéficiaire voit son suivi (grossesse, méthode PF, rappels). L'app doit permettre de l'activer et de le retirer via `PATCH /auth/me`. ⏳
+
+## 2. Grossesse et CPN — `/grossesse` 🔒
+
+| Méthode | Route | Corps | Réponse | Mobile |
+|---|---|---|---|---|
+| GET | `/grossesse` | — | grossesse en cours, ou `null` | ✅ |
+| PUT | `/grossesse` | `{ ddr }` (date des dernières règles, au plus 44 semaines en arrière) | 201 si créée, 200 si corrigée | ✅ |
+| POST | `/grossesse/terminer` | `{ dateAccouchement }` | grossesse terminée | ⏳ |
+| GET | `/grossesse/cpn` | — | liste des CPN | ✅ |
+| PUT | `/grossesse/cpn/:numero` | `{ effectuee: bool, date?, notes? }` | la CPN | ✅ |
+
+Grossesse : `{ id, ddr, status, dateAccouchement, termePrevu, semaine, jour, joursRestants, trimestre }`.
+
+CPN : `{ numero, titre, periode, examens[], aApporter[], fenetre: { debut, fin } | null, statut, effectueeLe, notes }`. `statut` vaut `effectuee`, `en_retard`, `en_cours` ou `a_venir`.
+
+À brancher : après `POST /grossesse/terminer`, proposer d'ajouter le bébé avec `POST /enfants`.
+
+## 3. Vaccins — `/vaccins`, `/vaccinations` 🔒
+
+| Méthode | Route | Corps / paramètres | Réponse | Mobile |
+|---|---|---|---|---|
+| GET | `/vaccinations/calendrier` | sans paramètre : vaccins de la maman ; `?enfant=<id>` : vaccins de cet enfant | calendrier | ✅ |
+| POST | `/vaccinations` | `{ vaccin, date, enfant?, lieu?, notes? }` | 201, la dose | ✅ |
+| DELETE | `/vaccinations/:id` | — | 204 (annule une dose saisie par erreur) | ✅ pour les enfants |
+| GET | `/vaccinations` | `?enfant=<id>` facultatif | doses enregistrées | — |
+| GET | `/vaccins` | `?cible=maman\|enfant` | catalogue des vaccins | — |
+
+Une ligne du calendrier :
+
+```json
+{ "vaccin": { "id": "…", "nom": "Pentavalent", "dose": "Dose 1", "moment": "6 semaines", "description": "…" },
+  "datePrevue": "2026-10-26T00:00:00.000Z", "statut": "en_retard",
+  "doseRecue": null }
+```
+
+- `statut` vaut `fait`, `en_retard` ou `a_venir`.
+- `datePrevue` est calculée d'après la date de naissance de l'enfant. Elle vaut `null` pour les vaccins de la maman.
+- `doseRecue` vaut `{ id, date, ... }` une fois la dose enregistrée. Son `id` sert à l'annuler avec `DELETE /vaccinations/:id`.
+
+## 4. Enfants — `/enfants` 🔒 ✅
+
+| Méthode | Route | Corps | Réponse |
+|---|---|---|---|
+| GET | `/enfants` | — | enfants, du plus jeune au plus âgé |
+| POST | `/enfants` | `{ prenom, dateNaissance, sexe?, poidsNaissanceGrammes? }` | 201, l'enfant |
+| GET | `/enfants/:id` | — | l'enfant |
+| PATCH | `/enfants/:id` | mêmes champs, tous facultatifs | l'enfant |
+| DELETE | `/enfants/:id` | — | 204 (supprime aussi ses vaccinations) |
+
+- **Enfant** : `{ id, prenom, dateNaissance, sexe: "F"|"M"|absent, poidsNaissanceGrammes? }`.
+- **Poids de naissance** : en grammes, de 300 à 7000.
+- **Flutter** : `EnfantRepository`, `EnfantProvider` (calendrier mis en cache par enfant), écrans `features/enfant/screens/`.
+
+## 5. Planification familiale — `/planification` ✅
+
+| Méthode | Route | Corps | Réponse |
+|---|---|---|---|
+| GET | `/planification/methodes` | — (accessible sans compte) | catalogue |
+| GET | `/planification/methodes/:code` | — | une méthode |
+| GET 🔒 | `/planification/ma-methode` | — | méthode en cours, ou `null` |
+| POST 🔒 | `/planification/ma-methode` | `{ methode: code, dateDebut, heureRappel?: "HH:MM", dureeJours?, notes? }` | 201 (la méthode précédente est arrêtée automatiquement) |
+| PATCH 🔒 | `/planification/ma-methode` | `{ heureRappel?, dureeJours?, notes? }` (`null` efface) | méthode en cours |
+| POST 🔒 | `/planification/ma-methode/renouvellement` | `{ date }` (injection faite, nouvelle plaquette, implant remplacé) | méthode en cours |
+| POST 🔒 | `/planification/ma-methode/arret` | `{ date, raison? }` | méthode arrêtée |
+| GET 🔒 | `/planification/historique` | — | toutes les méthodes suivies, de la plus récente à la plus ancienne |
+
+Méthode du catalogue : `{ code, nom, categorie, efficacite, hormonale, resume, dureeProtection, avantages[], effetsSecondaires[], conditions[], rappel: { mode, intervalleJours, dureeJours, avanceJours } }`.
+- `categorie` vaut `longue`, `courte` ou `urgence`. Une méthode d'urgence ne se suit pas.
+- `efficacite` vaut `tres_efficace`, `efficace` ou `depend_usage`.
+- `rappel.mode` :
+
+| Mode | Méthodes | Rappel |
+|---|---|---|
+| `quotidien` | pilule | Prise chaque jour à `heureRappel` (20:00 par défaut), plaquette à renouveler |
+| `intervalle` | injectable | Renouvellement après un intervalle fixe |
+| `echeance` | implant, DIU | Date de fin de protection |
+| `aucun` | — | Pas de rappel |
+
+Méthode suivie : `{ id, statut: "en_cours"|"arretee", methode, dateDebut, dateFin, raisonArret, heureRappel, dernierRenouvellement, renouvellements[], notes, prochainRappel }`.
+
+`prochainRappel` vaut `{ mode, echeance, joursRestants, enRetard, aPrevoir, heure }`, ou `null`. Il n'est fourni que pour une méthode en cours qui prévoit un rappel.
+
+**Flutter** : `PlanningFamilialRepository`, `PlanningFamilialProvider`, écrans `features/planning_familial/screens/`.
+
+## 6. Rappels — `/rappels` 🔒 ✅
+
+| Méthode | Route | Paramètres | Réponse |
+|---|---|---|---|
+| GET | `/rappels` | `?horizon=` en jours, de 1 à 365 (30 par défaut, l'app demande 60) | rappels triés du plus urgent au moins urgent |
+
+```json
+{ "type": "vaccin", "titre": "Pentavalent Dose 1 — Awa", "date": "2026-10-26T00:00:00.000Z", "enRetard": true, "ref": "<id de l'enfant>" }
+```
+
+| `type` | Source | `ref` | Écran ouvert par l'app |
+|---|---|---|---|
+| `pf` | méthode de planification familiale en cours | id de la méthode suivie | Planification familiale |
+| `cpn` | CPN de la grossesse en cours | numéro de la CPN | aucun (géré dans l'onglet CPN) |
+| `vaccin` | vaccin d'un enfant | id de l'enfant | fiche de l'enfant |
+
+**Flutter** : `RappelRepository`, `RappelProvider`, chargé à la connexion, à chaque rafraîchissement de l'accueil et après chaque modification d'un enfant ou de la méthode PF.
+
+À venir : notifications push. Les rappels sont aujourd'hui affichés dans l'app mais pas envoyés au téléphone (voir la section 10).
+
+## 7. Conseils — `/conseils` ✅
+
+| Méthode | Route | Paramètres | Réponse |
+|---|---|---|---|
+| GET | `/conseils` | `?semaine=0..45`, `?categorie=`, `?langue=fr\|ha\|dje` | conseils publiés (accessibles sans compte) |
+
+## 8. Alertes (signes de danger) — `/alertes` 🔒
+
+| Méthode | Route | Corps | Réponse | Mobile |
+|---|---|---|---|---|
+| POST | `/alertes` | `{ signe, details? }` | 201, l'alerte (transmise à l'agent de la bénéficiaire) | ✅ |
+| GET | `/alertes` | — | alertes de l'utilisatrice | ⏳ |
+
+`signe` doit être l'une des valeurs suivantes :
+- `Saignement vaginal`
+- `Forte fièvre`
+- `Maux de tête sévères`
+- `Vision trouble`
+- `Douleur abdominale intense`
+- `Absence de mouvements du bébé`
+- `Perte de liquide`
+- `Convulsions`
+- `Autre signe`
+
+Une alerte contient `{ id, signe, details, statut, noteSuivi, createdAt }`. `statut` vaut `nouvelle`, `en_cours` ou `traitee`.
+
+## 9. Contractions — `/contractions` 🔒
+
+| Méthode | Route | Corps | Réponse | Mobile |
+|---|---|---|---|---|
+| POST | `/contractions` | `{ debut, fin, contractions: [{ debut, fin }] }` (300 contractions au plus) | 201 | ✅ |
+| GET | `/contractions` | — | sessions | ⏳ |
+| DELETE | `/contractions/:id` | — | 204 | ⏳ |
+
+## 10. À venir
+
+Routes en cours de développement côté API. Ce fichier sera complété à mesure qu'elles seront livrées :
+- **Nutrition** : conseils alimentaires par période (grossesse, allaitement, âge de l'enfant).
+- **Notifications push** : enregistrement du jeton de l'appareil, préférences de rappel.
+- **Assistant IA** : questions-réponses encadrées.
+- **Messages vocaux et SVI** : contenus audio en langues locales.

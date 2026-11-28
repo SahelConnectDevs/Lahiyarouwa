@@ -26,6 +26,7 @@ class VaccineEntryModel {
     this.description,
     this.datePrevue,
     this.recueLe,
+    this.doseId,
   });
 
   factory VaccineEntryModel.fromJson(Map<String, dynamic> json) {
@@ -40,6 +41,7 @@ class VaccineEntryModel {
       statut: VaccineStatus.fromApi(json['statut'] as String?),
       datePrevue: Dates.parse(json['datePrevue']),
       recueLe: Dates.parse(dose?['date']),
+      doseId: dose?['id']?.toString(),
     );
   }
 
@@ -59,6 +61,9 @@ class VaccineEntryModel {
 
   /// Date de la dose reçue, si elle a été enregistrée.
   final DateTime? recueLe;
+
+  /// Identifiant de la dose enregistrée (pour l'annuler), null si non reçue.
+  final String? doseId;
 
   bool get isDone => statut == VaccineStatus.fait;
 }

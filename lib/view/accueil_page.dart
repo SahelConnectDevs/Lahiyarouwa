@@ -6,6 +6,8 @@ import '../features/auth/providers/auth_provider.dart';
 import '../features/conseils/providers/conseil_provider.dart';
 import '../features/grossesse/data/models/cpn_visit_model.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
+import '../features/rappels/providers/rappel_provider.dart';
+import '../features/rappels/screens/rappels_page.dart';
 import '../features/vaccination/providers/vaccination_provider.dart';
 import '../widgets/drawer_widegt.dart';
 import '../widgets/fetus_widget.dart';
@@ -39,7 +41,8 @@ class _AccueilPageState extends State<AccueilPage> {
     final grossesse = context.read<GrossesseProvider>();
     final conseils = context.read<ConseilProvider>();
     final vaccination = context.read<VaccinationProvider>();
-    await Future.wait([grossesse.load(), vaccination.load()]);
+    final rappels = context.read<RappelProvider>();
+    await Future.wait([grossesse.load(), vaccination.load(), rappels.load()]);
     await conseils.load(semaine: grossesse.pregnancy?.semaine);
   }
 
@@ -74,6 +77,7 @@ class _AccueilPageState extends State<AccueilPage> {
     final dpa = pregnancy?.termePrevu ?? DateTime.now();
     final nextCpn = grossesse.nextCpn;
     final nextVaccin = vaccination.next;
+    final reminders = context.watch<RappelProvider>().reminders;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -542,6 +546,37 @@ class _AccueilPageState extends State<AccueilPage> {
                         ),
                       ],
                     ),
+                    if (reminders.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Mes rappels',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RappelsPage(),
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFD81B60),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            child: Text('Tout voir (${reminders.length})'),
+                          ),
+                        ],
+                      ),
+                      for (final reminder in reminders.take(3))
+                        ReminderTile(reminder: reminder, compact: true),
+                    ],
                     SizedBox(height: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
