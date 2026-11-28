@@ -45,7 +45,11 @@ const userSchema = new Schema(
     // bénéficiaire, assigné depuis l'admin-web. Ses alertes lui sont routées.
     relais: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     /** Zone d'intervention (agent) ou de résidence (bénéficiaire), texte libre. */
-    secteur: { type: String, trim: true, maxlength: 120 },
+    secteur: { type: String, trim: true, maxlength: 300 },
+    // Zone de la liste gérée par l'admin (models/Zone.ts). Quand elle est
+    // renseignée, `secteur` contient son chemin complet (« Niamey › Commune V »),
+    // tenu à jour si la zone est renommée ou déplacée.
+    zone: { type: Schema.Types.ObjectId, ref: 'Zone', index: true },
     // Consentement explicite de la bénéficiaire : tant qu'il est à false, son
     // agent ne voit que son identité et les alertes qu'elle a elle-même
     // envoyées — jamais son suivi (grossesse, méthode de PF, rappels).

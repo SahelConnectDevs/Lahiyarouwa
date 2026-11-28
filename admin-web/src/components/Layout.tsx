@@ -32,6 +32,7 @@ const NAV: NavGroup[] = [
     links: [
       { to: '/utilisateurs', label: 'Utilisatrices', icon: '♀' },
       { to: '/agents', label: 'Agents communautaires', icon: '⚑' },
+      { to: '/zones', label: 'Zones', icon: '⌖' },
     ],
   },
   {

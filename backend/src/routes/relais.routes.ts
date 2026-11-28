@@ -28,6 +28,7 @@ router.post(
   pf.relaisRegisterBeneficiary,
 );
 router.get('/a-relancer', pf.relaisToFollowUp);
+router.get('/zones', pf.relaisZones);
 // Consultation d'une fiche (avec son suivi de santé si elle l'a partagé) : journalisée.
 router.get(
   '/beneficiaires/:id',

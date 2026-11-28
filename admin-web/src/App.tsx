@@ -17,6 +17,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { IndicatorsPage } from './pages/IndicatorsPage';
 import { LoginPage } from './pages/LoginPage';
 import { JournalPage, SystemPage } from './pages/SupervisionPages';
+import { ZonesPage } from './pages/ZonesPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { UserDetailPage } from './pages/UserDetailPage';
 import { UsersPage } from './pages/UsersPage';
@@ -65,6 +66,7 @@ function Root() {
         <Route index element={<DashboardPage />} />
         <Route path="alertes" element={<AlertsPage />} />
         <Route path="indicateurs" element={<IndicatorsPage />} />
+        <Route path="zones" element={<ZonesPage />} />
         <Route path="journal" element={<JournalPage />} />
         <Route path="systeme" element={<SystemPage />} />
         <Route path="utilisateurs" element={<UsersPage />} />

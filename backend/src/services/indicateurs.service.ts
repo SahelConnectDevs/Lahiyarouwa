@@ -11,6 +11,7 @@ import { VaccinationRecord } from '../models/VaccinationRecord';
 import { Vaccine } from '../models/Vaccine';
 import { addDays } from '../utils/dates';
 import { nextReminder } from './pf.service';
+import * as zoneService from './zone.service';
 
 // Indicateurs agrégés pour l'ONG et les bailleurs : uniquement des comptes et
 // des taux, jamais une donnée de santé individuelle. Filtrables par période,
@@ -27,6 +28,8 @@ export interface IndicatorFilter {
   relais?: string;
   /** Bénéficiaires dont le secteur contient ce texte (insensible à la casse). */
   secteur?: string;
+  /** Zone de la liste, sous-zones comprises. */
+  zone?: string;
 }
 
 /** Période par défaut : les 12 derniers mois jusqu'à aujourd'hui. */
@@ -50,9 +53,11 @@ const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$
 
 /** Bénéficiaires concernées par le filtre (null = toutes, pas de restriction). */
 async function population(filter: IndicatorFilter): Promise<Types.ObjectId[] | null> {
-  if (!filter.relais && !filter.secteur) return null;
+  if (!filter.relais && !filter.secteur && !filter.zone) return null;
+  const zones = filter.zone ? await zoneService.withDescendants(filter.zone) : null;
   return User.find({
     role: 'user',
+    ...(zones ? { zone: { $in: zones } } : {}),
     ...(filter.relais ? { relais: filter.relais } : {}),
     ...(filter.secteur ? { secteur: new RegExp(escapeRegex(filter.secteur), 'i') } : {}),
   }).distinct('_id');
@@ -265,7 +270,7 @@ export async function compute(filter: IndicatorFilter) {
 
   return {
     periode: { du, au },
-    filtre: { relais: filter.relais ?? null, secteur: filter.secteur ?? null },
+    filtre: { relais: filter.relais ?? null, secteur: filter.secteur ?? null, zone: filter.zone ?? null },
     beneficiaires: {
       total,
       nouvelles,
@@ -326,8 +331,10 @@ export type Indicators = Awaited<ReturnType<typeof compute>>;
 /** Activité de chaque agent sur la période (pour l'export et le tableau « Agents »). */
 export async function agentsActivity(filter: IndicatorFilter) {
   const inPeriod = { $gte: filter.du, $lte: filter.au };
+  const zones = filter.zone ? await zoneService.withDescendants(filter.zone) : null;
   const agents = await User.find({
     role: 'relais',
+    ...(zones ? { zone: { $in: zones } } : {}),
     ...(filter.relais ? { _id: filter.relais } : {}),
     ...(filter.secteur ? { secteur: new RegExp(escapeRegex(filter.secteur), 'i') } : {}),
   }).sort({ name: 1 });

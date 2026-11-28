@@ -78,6 +78,7 @@ export const registerBeneficiaryValidator = [
   phoneField('phone'),
   notInFuture(dateField('birthDate', 'Date de naissance').optional({ values: 'falsy' })),
   optionalText('secteur', 120),
+  body('zone').optional({ values: 'falsy' }).isMongoId().withMessage('Zone invalide.'),
   body('accordInscription')
     .custom((value) => value === true)
     .withMessage('L’accord de la bénéficiaire pour être inscrite est obligatoire.'),

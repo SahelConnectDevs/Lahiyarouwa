@@ -10,6 +10,7 @@ import * as alerteService from './alerte.service';
 import * as grossesseService from './grossesse.service';
 import * as pfService from './pf.service';
 import * as rappelService from './rappel.service';
+import * as zoneService from './zone.service';
 
 // Espace de l'agent communautaire (rôle 'relais'). Règles d'accès :
 // - un agent ne voit QUE les bénéficiaires qui lui sont assignées (User.relais) ;
@@ -178,6 +179,8 @@ export interface RegisterBeneficiaryInput {
   phone: string;
   birthDate?: Date;
   secteur?: string;
+  /** Zone de la liste (son chemin remplace `secteur`). */
+  zone?: string;
   /** Oral (devant l'agent) ou écrit (fiche papier signée). */
   modeConsentement: 'oral' | 'ecrit';
   referenceConsentement?: string;
@@ -218,12 +221,15 @@ export async function registerBeneficiary(
     reference: input.referenceConsentement || undefined,
   });
 
+  const secteur = input.zone ? await zoneService.requireActivePath(input.zone) : input.secteur || undefined;
+
   const password = temporaryPassword();
   const user = await User.create({
     name: input.name,
     phone: input.phone,
     birthDate: input.birthDate,
-    secteur: input.secteur || undefined,
+    secteur,
+    zone: input.zone || undefined,
     role: 'user',
     relais: relaisId,
     inscritPar: relaisId,

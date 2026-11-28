@@ -55,6 +55,8 @@ export interface AdminUser extends PublicUser {
   createdAt: string;
   relais: string | null;
   secteur: string | null;
+  /** Zone de la liste ; son chemin complet est dans `secteur`. */
+  zone: string | null;
 }
 
 export type ConsentType = 'inscription' | 'partage' | 'retrait_partage';
@@ -326,4 +328,23 @@ export interface SystemStatus {
       };
   mail: { configure: boolean };
   dernieres24h: { echecsConnexion: number; exports: number };
+}
+
+// --- Zones (backend/src/services/zone.service.ts) ---------------------------
+
+export type ZoneType = 'region' | 'departement' | 'commune' | 'quartier';
+
+export interface Zone {
+  id: string;
+  nom: string;
+  type: ZoneType;
+  parent: string | null;
+  actif: boolean;
+  chemin: string;
+  niveau: number;
+}
+
+export interface AdminZone extends Zone {
+  beneficiaires: number;
+  agents: number;
 }

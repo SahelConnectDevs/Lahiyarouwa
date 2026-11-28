@@ -4,6 +4,7 @@ import { api, ApiError, errorMessage } from '../api/client';
 import type { Agent, CreatedAccount } from '../api/types';
 import { useApi } from '../hooks/useApi';
 import { ErrorBox, Modal } from './ui';
+import { FREE_TEXT, ZoneSelect } from './ZoneSelect';
 
 /**
  * Mot de passe provisoire affiché une seule fois (création de compte ou
@@ -93,6 +94,7 @@ function CreateUserForm({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [secteur, setSecteur] = useState('');
+  const [zone, setZone] = useState('');
   const [relais, setRelais] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +114,8 @@ function CreateUserForm({
           phone: phone.trim(),
           role,
           ...(email.trim() && { email: email.trim() }),
-          ...(secteur.trim() && { secteur: secteur.trim() }),
+          ...(zone && zone !== FREE_TEXT && { zone }),
+          ...(zone === FREE_TEXT && secteur.trim() && { secteur: secteur.trim() }),
           ...(role === 'user' && relais && { relais }),
         },
       });
@@ -186,14 +189,21 @@ function CreateUserForm({
         </label>
         <label className="field field-wide">
           <span>{role === 'relais' ? 'Zone d’intervention' : 'Lieu de résidence'} (facultatif)</span>
-          <input
-            value={secteur}
-            maxLength={120}
-            placeholder="Ex : Niamey, commune V"
-            onChange={(e) => setSecteur(e.target.value)}
-          />
-          {errors.secteur && <small className="field-error">{errors.secteur}</small>}
+          <ZoneSelect endpoint="/admin/zones" value={zone} onChange={setZone} allowFreeText />
+          {errors.zone && <small className="field-error">{errors.zone}</small>}
         </label>
+        {zone === FREE_TEXT && (
+          <label className="field field-wide">
+            <span>Lieu (texte libre)</span>
+            <input
+              value={secteur}
+              maxLength={120}
+              placeholder="Ex : Niamey, commune V"
+              onChange={(e) => setSecteur(e.target.value)}
+            />
+            {errors.secteur && <small className="field-error">{errors.secteur}</small>}
+          </label>
+        )}
         {role === 'user' && (
           <label className="field field-wide">
             <span>Agent communautaire (facultatif)</span>

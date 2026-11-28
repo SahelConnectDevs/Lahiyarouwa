@@ -4,6 +4,7 @@ import { ALERT_STATUSES } from '../models/Alert';
 import { CONSEIL_CATEGORIES, LANGUES } from '../models/Conseil';
 import { NUTRITION_PERIODES } from '../models/NutritionFiche';
 import { ROLES } from '../models/User';
+import { ZONE_TYPES } from '../models/Zone';
 import { VACCINE_TARGETS } from '../models/Vaccine';
 import { nullable, optionalText, paginationQuery, phoneField } from './common';
 
@@ -58,6 +59,8 @@ export const updateUserValidator = [
     (v) => typeof v === 'string' && v.trim().length <= 120,
     'Secteur invalide (120 caractères maximum).',
   ),
+  // null retire la zone.
+  nullable('zone', (v) => typeof v === 'string' && /^[a-f\d]{24}$/i.test(v), 'Zone invalide.'),
 ];
 
 /** Création d'un compte par l'admin : agent communautaire ou bénéficiaire. */
@@ -78,6 +81,16 @@ export const createUserValidator = [
     .isLength({ max: 120 })
     .withMessage('Secteur invalide (120 caractères maximum).'),
   body('relais').optional({ values: 'falsy' }).isMongoId().withMessage('Agent invalide.'),
+  body('zone').optional({ values: 'falsy' }).isMongoId().withMessage('Zone invalide.'),
+];
+
+// --- Zones -------------------------------------------------------------------
+
+export const zoneValidator = (partial: boolean) => [
+  req(body('nom'), partial).isString().trim().notEmpty().withMessage('Nom requis.').isLength({ max: 120 }),
+  req(body('type'), partial).isIn(ZONE_TYPES).withMessage('Type invalide.'),
+  nullable('parent', (v) => typeof v === 'string' && /^[a-f\d]{24}$/i.test(v), 'Zone parente invalide.'),
+  body('actif').optional().isBoolean({ strict: true }).withMessage('actif doit valoir true ou false.'),
 ];
 
 // --- Indicateurs et exports -------------------------------------------------
@@ -107,6 +120,7 @@ export const indicatorsQueryValidator = [
     .withMessage('Période trop longue (3 ans maximum).'),
   query('relais').optional({ values: 'falsy' }).isMongoId().withMessage('Agent invalide.'),
   query('secteur').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }),
+  query('zone').optional({ values: 'falsy' }).isMongoId().withMessage('Zone invalide.'),
 ];
 
 // --- Journal d'audit ---------------------------------------------------------

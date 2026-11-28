@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { api, download, errorMessage } from '../api/client';
 import type { Agent, AgentActivity, Indicators, MonthlyRow, Rate } from '../api/types';
 import { Empty, ErrorBox, Loading, PageHeader, StatCard } from '../components/ui';
+import { ZoneSelect } from '../components/ZoneSelect';
 import { useApi } from '../hooks/useApi';
 import { formatDate, formatNumber } from '../utils/format';
 
@@ -54,7 +55,8 @@ export function IndicatorsPage() {
   const au = params.get('au') ?? defaults.au;
   const relais = params.get('relais') ?? '';
   const secteur = params.get('secteur') ?? '';
-  const query = { du, au, relais, secteur };
+  const zone = params.get('zone') ?? '';
+  const query = { du, au, relais, secteur, zone };
   const key = JSON.stringify(query);
 
   const agents = useApi((signal) => api<Agent[]>('/admin/relais', { signal }), 'agents');
@@ -128,6 +130,15 @@ export function IndicatorsPage() {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="field">
+            <span>Zone</span>
+            <ZoneSelect
+              endpoint="/admin/zones"
+              value={zone}
+              onChange={(value) => update({ zone: value })}
+              emptyLabel="Toutes les zones"
+            />
           </label>
           <form
             className="field"

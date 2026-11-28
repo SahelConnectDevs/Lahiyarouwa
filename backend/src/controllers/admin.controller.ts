@@ -6,6 +6,7 @@ import * as adminService from '../services/admin.service';
 import * as alerteService from '../services/alerte.service';
 import * as auditService from '../services/audit.service';
 import * as systemService from '../services/system.service';
+import * as zoneService from '../services/zone.service';
 import * as exportsService from '../services/exports.service';
 import * as indicateursService from '../services/indicateurs.service';
 import type { IndicatorFilter } from '../services/indicateurs.service';
@@ -26,7 +27,7 @@ export const stats = asyncHandler(async (_req: Request, res: Response) => {
 /** Filtre des indicateurs : 12 derniers mois par défaut ; `au` inclut toute la journée. */
 function indicatorFilter(req: Request): IndicatorFilter {
   // Express 5 relit req.query à chaque accès : les dates arrivent en chaîne (déjà validées).
-  const q = queryData<{ du?: string; au?: string; relais?: string; secteur?: string }>(req);
+  const q = queryData<{ du?: string; au?: string; relais?: string; secteur?: string; zone?: string }>(req);
   const fallback = indicateursService.defaultPeriod();
   // Journées entières à l'heure du Niger (UTC+1, sans heure d'été).
   const au = q.au ? new Date(`${q.au.slice(0, 10)}T23:59:59.999+01:00`) : fallback.au;
@@ -35,7 +36,13 @@ function indicatorFilter(req: Request): IndicatorFilter {
     : q.au
       ? indicateursService.defaultPeriod(au).du
       : fallback.du;
-  return { du, au, relais: q.relais || undefined, secteur: q.secteur || undefined };
+  return {
+    du,
+    au,
+    relais: q.relais || undefined,
+    secteur: q.secteur || undefined,
+    zone: q.zone || undefined,
+  };
 }
 
 export const indicators = asyncHandler(async (req: Request, res: Response) => {
@@ -71,6 +78,25 @@ export const exportBeneficiaries = asyncHandler(async (req: Request, res: Respon
   const filter = indicatorFilter(req);
   const today = new Date().toISOString().slice(0, 10);
   sendCsv(res, `beneficiaires_${today}.csv`, await exportsService.beneficiariesCsv(filter));
+});
+
+// --- Zones -------------------------------------------------------------------
+
+export const listZones = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await zoneService.adminTree());
+});
+
+export const createZone = asyncHandler(async (req: Request, res: Response) => {
+  res.status(201).json(await zoneService.create(bodyData(req)));
+});
+
+export const updateZone = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await zoneService.update(routeParam(req, 'id'), bodyData(req)));
+});
+
+export const deleteZone = asyncHandler(async (req: Request, res: Response) => {
+  await zoneService.remove(routeParam(req, 'id'));
+  res.status(204).end();
 });
 
 // --- Supervision -----------------------------------------------------------

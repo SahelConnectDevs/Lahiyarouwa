@@ -22,6 +22,7 @@ import {
   updateUserValidator,
   vaccinListValidator,
   vaccinValidator,
+  zoneValidator,
 } from '../validators/admin.validator';
 import { objectIdParam, paginationQuery } from '../validators/common';
 import { methodListValidator, methodValidator } from '../validators/pf.validator';
@@ -94,6 +95,18 @@ router.patch(
   audit('alerte.update', 'alerte'),
   admin.updateAlert,
 );
+
+router.get('/zones', admin.listZones);
+router.post('/zones', zoneValidator(false), validate, audit('zone.create', 'zone'), admin.createZone);
+router.patch(
+  '/zones/:id',
+  objectIdParam(),
+  zoneValidator(true),
+  validate,
+  audit('zone.update', 'zone'),
+  admin.updateZone,
+);
+router.delete('/zones/:id', objectIdParam(), validate, audit('zone.delete', 'zone'), admin.deleteZone);
 
 router.get('/journal', auditListValidator, validate, admin.auditLog);
 router.get('/systeme', admin.systemStatus);

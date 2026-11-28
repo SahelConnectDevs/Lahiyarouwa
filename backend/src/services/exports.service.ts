@@ -1,6 +1,7 @@
 import { User } from '../models/User';
 import { toCsv } from '../utils/csv';
 import * as indicateurs from './indicateurs.service';
+import * as zoneService from './zone.service';
 import type { IndicatorFilter, Indicators } from './indicateurs.service';
 
 // Exports CSV de l'admin-web. Les indicateurs et l'activité des agents sont
@@ -147,9 +148,13 @@ export async function agentsCsv(filter: IndicatorFilter): Promise<string> {
 }
 
 /** Liste nominative des bénéficiaires : identité et rattachement, sans aucune donnée de santé. */
-export async function beneficiariesCsv(filter: Pick<IndicatorFilter, 'relais' | 'secteur'>): Promise<string> {
+export async function beneficiariesCsv(
+  filter: Pick<IndicatorFilter, 'relais' | 'secteur' | 'zone'>,
+): Promise<string> {
+  const zones = filter.zone ? await zoneService.withDescendants(filter.zone) : null;
   const users = await User.find({
     role: 'user',
+    ...(zones ? { zone: { $in: zones } } : {}),
     ...(filter.relais ? { relais: filter.relais } : {}),
     ...(filter.secteur
       ? { secteur: new RegExp(filter.secteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }

@@ -53,19 +53,32 @@ async function main(): Promise<void> {
   };
   const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
 
+  const zones = await import('../src/services/zone.service');
+  const niamey = await zones.create({ nom: 'Niamey', type: 'region' });
+  const cv = await zones.create({ nom: 'Commune V', type: 'commune', parent: niamey.id });
+  const lazaret = await zones.create({ nom: 'Lazaret', type: 'quartier', parent: cv.id });
+  const tillaberi = await zones.create({ nom: 'Tillabéri', type: 'region' });
+
   await account('Aïchatou Admin', '+22790000001', { role: 'admin', email: 'admin@demo.local' });
   const agent = await account('Moussa Agent', '+22790000002', {
     role: 'relais',
     email: 'agent@demo.local',
-    secteur: 'Niamey, commune V',
+    secteur: cv.chemin,
+    zone: cv.id,
   });
   await account('Hadiza Agent', '+22790000003', {
     role: 'relais',
     email: 'hadiza@demo.local',
-    secteur: 'Tillabéri',
+    secteur: tillaberi.chemin,
+    zone: tillaberi.id,
   });
 
-  const fatouma = await account('Fatouma Issa', '+22791000001', { relais: agent._id, partageRelais: true });
+  const fatouma = await account('Fatouma Issa', '+22791000001', {
+    relais: agent._id,
+    partageRelais: true,
+    zone: lazaret.id,
+    secteur: lazaret.chemin,
+  });
   const mariama = await account('Mariama Hamani', '+22791000002', { relais: agent._id, partageRelais: true });
   await account('Rakia Seydou', '+22791000003', { relais: agent._id, partageRelais: false });
   const zeinabou = await account('Zeinabou Ali', '+22791000004');

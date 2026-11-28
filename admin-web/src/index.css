@@ -1215,3 +1215,13 @@ a.me:hover {
 .link-button:hover {
   text-decoration: underline;
 }
+
+.row-muted td {
+  color: var(--muted);
+}
+.actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { api, ApiError, errorMessage } from '../../api/client';
 import type { RegisteredBeneficiary } from '../../api/types';
 import { TemporaryPassword } from '../../components/accounts';
+import { FREE_TEXT, ZoneSelect } from '../../components/ZoneSelect';
 import { ErrorBox, PageHeader } from '../../components/ui';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -18,6 +19,7 @@ export function RegisterBeneficiaryPage() {
   const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [secteur, setSecteur] = useState('');
+  const [zone, setZone] = useState('');
   const [accord, setAccord] = useState(false);
   const [mode, setMode] = useState<'oral' | 'ecrit'>('oral');
   const [reference, setReference] = useState('');
@@ -34,6 +36,7 @@ export function RegisterBeneficiaryPage() {
     setPhone('');
     setBirthDate('');
     setSecteur('');
+    setZone('');
     setAccord(false);
     setMode('oral');
     setReference('');
@@ -57,7 +60,8 @@ export function RegisterBeneficiaryPage() {
           name: name.trim(),
           phone: phone.trim(),
           ...(birthDate && { birthDate }),
-          ...(secteur.trim() && { secteur: secteur.trim() }),
+          ...(zone && zone !== FREE_TEXT && { zone }),
+          ...(zone === FREE_TEXT && secteur.trim() && { secteur: secteur.trim() }),
           accordInscription: accord,
           modeConsentement: mode,
           ...(mode === 'ecrit' && reference.trim() && { referenceConsentement: reference.trim() }),
@@ -137,14 +141,21 @@ export function RegisterBeneficiaryPage() {
           </label>
           <label className="field field-wide">
             <span>Lieu de résidence (facultatif)</span>
-            <input
-              value={secteur}
-              maxLength={120}
-              placeholder="Quartier, village"
-              onChange={(e) => setSecteur(e.target.value)}
-            />
-            {errors.secteur && <small className="field-error">{errors.secteur}</small>}
+            <ZoneSelect endpoint="/relais/zones" value={zone} onChange={setZone} allowFreeText emptyLabel="Choisir…" />
+            {errors.zone && <small className="field-error">{errors.zone}</small>}
           </label>
+          {zone === FREE_TEXT && (
+            <label className="field field-wide">
+              <span>Quartier ou village</span>
+              <input
+                value={secteur}
+                maxLength={120}
+                placeholder="Quartier, village"
+                onChange={(e) => setSecteur(e.target.value)}
+              />
+              {errors.secteur && <small className="field-error">{errors.secteur}</small>}
+            </label>
+          )}
         </div>
 
         <h2 className="section-title">Son accord</h2>

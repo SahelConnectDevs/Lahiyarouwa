@@ -5,6 +5,7 @@ import type { FollowUpType } from '../models/FollowUp';
 import * as pfService from '../services/pf.service';
 import * as rappelService from '../services/rappel.service';
 import * as relaisService from '../services/relais.service';
+import * as zoneService from '../services/zone.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import { bodyData, currentUser, currentUserId, queryData, routeParam } from '../utils/request';
 
@@ -74,6 +75,11 @@ export const relaisRegisterBeneficiary = asyncHandler(async (req: Request, res: 
     bodyData<relaisService.RegisterBeneficiaryInput>(req),
   );
   res.status(201).json(result);
+});
+
+/** Zones actives, pour rattacher une femme inscrite sur le terrain. */
+export const relaisZones = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await zoneService.tree({ actifSeulement: true }));
 });
 
 export const relaisToFollowUp = asyncHandler(async (req: Request, res: Response) => {

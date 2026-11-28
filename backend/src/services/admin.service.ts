@@ -13,6 +13,7 @@ import { AppError } from '../utils/AppError';
 import { addDays } from '../utils/dates';
 import { escapeRegex, paginated, type Paginated, type Pagination } from '../utils/pagination';
 import { hashPassword, temporaryPassword } from '../utils/password';
+import * as zoneService from './zone.service';
 import { toPublicUser, type PublicUser } from './auth.service';
 import { deleteUserAndData } from './userData.service';
 
@@ -23,6 +24,8 @@ export interface AdminUser extends PublicUser {
   /** Id de l'agent communautaire assigné (bénéficiaire). */
   relais: string | null;
   secteur: string | null;
+  /** Zone de la liste gérée (le chemin est dans `secteur`). */
+  zone: string | null;
 }
 
 function toAdminUser(user: UserDocument): AdminUser {
@@ -33,6 +36,7 @@ function toAdminUser(user: UserDocument): AdminUser {
     createdAt: user.createdAt,
     relais: user.relais?.toString() ?? null,
     secteur: user.secteur ?? null,
+    zone: user.zone?.toString() ?? null,
   };
 }
 
@@ -168,6 +172,7 @@ export async function updateUser(
     isActive?: boolean;
     relais?: string | null;
     secteur?: string | null;
+    zone?: string | null;
     email?: string | null;
   },
 ): Promise<AdminUser> {
@@ -230,7 +235,20 @@ export async function updateUser(
       input.relais ? { $set: { relais: input.relais } } : { $unset: { relais: '' } },
     );
   }
-  if (input.secteur !== undefined) user.set('secteur', input.secteur || undefined);
+  if (input.zone !== undefined) {
+    // Une zone de la liste remplace le texte libre ; null retire la zone et son libellé.
+    if (input.zone) {
+      user.set('secteur', await zoneService.requireActivePath(input.zone));
+      user.set('zone', input.zone);
+    } else {
+      user.set('zone', undefined);
+      user.set('secteur', undefined);
+    }
+  } else if (input.secteur !== undefined) {
+    // Texte libre saisi à la main : la zone de la liste ne correspond plus.
+    user.set('secteur', input.secteur || undefined);
+    user.set('zone', undefined);
+  }
   if (input.email !== undefined && input.email !== (user.email ?? null)) {
     user.set('email', input.email || undefined);
     // Les codes déjà envoyés à l'ancienne adresse ne servent plus.
@@ -290,6 +308,7 @@ export async function createUser(input: {
   email?: string;
   role: 'user' | 'relais';
   secteur?: string;
+  zone?: string;
   relais?: string;
 }): Promise<CreatedAccount> {
   if (await User.exists({ phone: input.phone })) {
@@ -301,13 +320,16 @@ export async function createUser(input: {
   const relais = input.role === 'user' ? input.relais : undefined;
   if (relais) await assertActiveAgent(relais);
 
+  const secteur = input.zone ? await zoneService.requireActivePath(input.zone) : input.secteur || undefined;
+
   const password = temporaryPassword();
   const user = await User.create({
     name: input.name,
     phone: input.phone,
     email: input.email || undefined,
     role: input.role,
-    secteur: input.secteur || undefined,
+    secteur,
+    zone: input.zone || undefined,
     relais,
     passwordHash: await hashPassword(password),
     mustChangePassword: true,

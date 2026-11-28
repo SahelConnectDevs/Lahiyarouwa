@@ -5,6 +5,7 @@ import { api, ApiError, errorMessage } from '../api/client';
 import type { AdminUser, AdminUserDetail, Agent, Paginated, Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { TemporaryPassword } from '../components/accounts';
+import { FREE_TEXT, ZoneSelect } from '../components/ZoneSelect';
 import { Badge, Empty, ErrorBox, Loading, Modal, PageHeader } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { CONSENT_MODE_LABELS, CONSENT_TYPE_LABELS, formatDate, formatDateTime, ROLE_LABELS } from '../utils/format';
@@ -35,6 +36,9 @@ function UserDetail({ user, onSaved }: { user: AdminUserDetail; onSaved(): void 
   const [isActive, setIsActive] = useState(user.isActive);
   const [relais, setRelais] = useState(user.relais ?? '');
   const [secteur, setSecteur] = useState(user.secteur ?? '');
+  // Zone de la liste, ou texte libre (ancien secteur saisi à la main).
+  const initialZone = user.zone ?? (user.secteur ? FREE_TEXT : '');
+  const [zone, setZone] = useState(initialZone);
   const [email, setEmail] = useState(user.email ?? '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -46,7 +50,8 @@ function UserDetail({ user, onSaved }: { user: AdminUserDetail; onSaved(): void 
     role !== user.role ||
     isActive !== user.isActive ||
     relais !== (user.relais ?? '') ||
-    secteur !== (user.secteur ?? '') ||
+    zone !== initialZone ||
+    (zone === FREE_TEXT && secteur !== (user.secteur ?? '')) ||
     email.trim() !== (user.email ?? '');
 
   async function onSubmit(event: FormEvent) {
@@ -58,7 +63,11 @@ function UserDetail({ user, onSaved }: { user: AdminUserDetail; onSaved(): void 
     if (role !== user.role) body.role = role;
     if (isActive !== user.isActive) body.isActive = isActive;
     if (relais !== (user.relais ?? '')) body.relais = relais || null;
-    if (secteur !== (user.secteur ?? '')) body.secteur = secteur.trim() || null;
+    if (zone === FREE_TEXT) {
+      if (zone !== initialZone || secteur !== (user.secteur ?? '')) body.secteur = secteur.trim() || null;
+    } else if (zone !== initialZone) {
+      body.zone = zone || null;
+    }
     if (email.trim() !== (user.email ?? '')) body.email = email.trim() || null;
     try {
       await api<AdminUser>(`/admin/users/${user.id}`, { method: 'PATCH', body });
@@ -252,15 +261,23 @@ function UserDetail({ user, onSaved }: { user: AdminUserDetail; onSaved(): void 
           </label>
 
           <label className="field">
-            <span>Secteur / zone</span>
-            <input
-              value={secteur}
-              maxLength={120}
-              placeholder="Ex : Niamey, commune V"
-              onChange={(e) => setSecteur(e.target.value)}
-            />
-            {fieldErrors.secteur && <small className="field-error">{fieldErrors.secteur}</small>}
+            <span>{user.role === 'relais' ? 'Zone d’intervention' : 'Zone de résidence'}</span>
+            <ZoneSelect endpoint="/admin/zones" value={zone} onChange={setZone} allowFreeText />
+            {fieldErrors.zone && <small className="field-error">{fieldErrors.zone}</small>}
           </label>
+          {zone === FREE_TEXT && (
+            <label className="field">
+              <span>Lieu (texte libre)</span>
+              <input
+                value={secteur}
+                maxLength={120}
+                placeholder="Ex : Niamey, commune V"
+                onChange={(e) => setSecteur(e.target.value)}
+              />
+              <small className="hint">Préférez une zone de la liste : elle sert aux indicateurs par zone.</small>
+              {fieldErrors.secteur && <small className="field-error">{fieldErrors.secteur}</small>}
+            </label>
+          )}
 
           <label className="check">
             <input
