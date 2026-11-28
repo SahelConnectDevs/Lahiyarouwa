@@ -23,6 +23,7 @@ const NAV: NavGroup[] = [
     section: 'Pilotage',
     links: [
       { to: '/', label: 'Tableau de bord', icon: '▦' },
+      { to: '/indicateurs', label: 'Indicateurs et exports', icon: '▤' },
       { to: '/alertes', label: 'Alertes', icon: '!' },
     ],
   },

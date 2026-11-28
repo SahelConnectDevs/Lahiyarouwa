@@ -1110,3 +1110,95 @@ a.me:hover {
   color: var(--red, #c62828);
   font-weight: 600;
 }
+
+/* --- Indicateurs ----------------------------------------------------- */
+
+.filters-card .filters {
+  align-items: flex-end;
+  margin: 12px 0;
+}
+.filters-card .field {
+  margin: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 99px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.chip-active {
+  background: var(--pink-soft);
+  border-color: var(--pink);
+  color: var(--pink-dark);
+  font-weight: 600;
+}
+.export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.subsection-title {
+  font-size: 0.9rem;
+  margin: 18px 0 6px;
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.chart-head select {
+  width: auto;
+}
+.month-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 200px;
+  margin: 12px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.month-col {
+  flex: 1 0 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  padding-bottom: 20px;
+}
+.month-col:hover .month-bar {
+  background: var(--pink-dark);
+}
+.month-bar {
+  width: 70%;
+  max-width: 28px;
+  min-height: 0;
+  background: var(--pink);
+  border-radius: 4px 4px 0 0;
+}
+.month-value {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.month-label {
+  position: absolute;
+  bottom: 2px;
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+}

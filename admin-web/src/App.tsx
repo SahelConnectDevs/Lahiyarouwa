@@ -14,6 +14,7 @@ import { ToFollowUpPage } from './pages/agent/ToFollowUpPage';
 import { AgentsPage } from './pages/AgentsPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { IndicatorsPage } from './pages/IndicatorsPage';
 import { LoginPage } from './pages/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { UserDetailPage } from './pages/UserDetailPage';
@@ -62,6 +63,7 @@ function Root() {
       <Route element={<Layout />}>
         <Route index element={<DashboardPage />} />
         <Route path="alertes" element={<AlertsPage />} />
+        <Route path="indicateurs" element={<IndicatorsPage />} />
         <Route path="utilisateurs" element={<UsersPage />} />
         <Route path="utilisateurs/:id" element={<UserDetailPage />} />
         <Route path="agents" element={<AgentsPage />} />

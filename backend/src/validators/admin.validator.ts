@@ -79,6 +79,35 @@ export const createUserValidator = [
   body('relais').optional({ values: 'falsy' }).isMongoId().withMessage('Agent invalide.'),
 ];
 
+// --- Indicateurs et exports -------------------------------------------------
+
+const MAX_PERIOD_DAYS = 3 * 366;
+
+/** ?du=AAAA-MM-JJ&au=AAAA-MM-JJ&relais=<id>&secteur=<texte> (tous facultatifs). */
+export const indicatorsQueryValidator = [
+  // Pas de toDate() : Express 5 relit req.query à chaque accès, la conversion
+  // ne serait pas conservée. Le contrôleur convertit (admin.controller.ts).
+  query('du').optional({ values: 'falsy' }).isISO8601().withMessage('Date de début invalide.'),
+  query('au')
+    .optional({ values: 'falsy' })
+    .isISO8601()
+    .withMessage('Date de fin invalide.')
+    .bail()
+    .custom((au: string, { req }) => {
+      const du = Date.parse(String(req.query?.du ?? ''));
+      return Number.isNaN(du) || du <= Date.parse(au);
+    })
+    .withMessage('La date de fin doit suivre la date de début.')
+    .bail()
+    .custom((au: string, { req }) => {
+      const du = Date.parse(String(req.query?.du ?? ''));
+      return Number.isNaN(du) || Date.parse(au) - du <= MAX_PERIOD_DAYS * 86_400_000;
+    })
+    .withMessage('Période trop longue (3 ans maximum).'),
+  query('relais').optional({ values: 'falsy' }).isMongoId().withMessage('Agent invalide.'),
+  query('secteur').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }),
+];
+
 // --- Alertes ---------------------------------------------------------------
 
 export const listAlertsValidator = [

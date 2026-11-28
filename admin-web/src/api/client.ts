@@ -116,3 +116,35 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Une erreur inattendue est survenue.';
 }
+
+/**
+ * Télécharge un fichier de l'API (export CSV) avec le token de la session :
+ * un simple lien <a href> ne porterait pas l'en-tête Authorization.
+ */
+export async function download(path: string, query?: Record<string, QueryValue>): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, query), { headers });
+  } catch {
+    throw new ApiError(0, 'Serveur injoignable. Vérifiez votre connexion.');
+  }
+  if (!response.ok) {
+    const payload = ((await response.json().catch(() => null)) ?? {}) as { message?: string };
+    if (response.status === 401 && token) onUnauthorized?.();
+    throw new ApiError(response.status, payload.message || `Erreur ${response.status}`);
+  }
+  const filename =
+    /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ??
+    path.split('/').pop() ??
+    'export.csv';
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

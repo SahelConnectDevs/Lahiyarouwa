@@ -10,6 +10,7 @@ import {
   conseilValidator,
   createUserValidator,
   cpnStepValidator,
+  indicatorsQueryValidator,
   listAlertsValidator,
   listUsersValidator,
   updateAlertValidator,
@@ -25,6 +26,12 @@ const router = Router();
 router.use(requireAuth(), requireRole('admin'));
 
 router.get('/stats', admin.stats);
+router.get('/indicateurs', indicatorsQueryValidator, validate, admin.indicators);
+router.get('/indicateurs/agents', indicatorsQueryValidator, validate, admin.agentsActivity);
+router.get('/exports/indicateurs.csv', indicatorsQueryValidator, validate, admin.exportIndicators);
+router.get('/exports/indicateurs-mensuels.csv', indicatorsQueryValidator, validate, admin.exportMonthly);
+router.get('/exports/agents.csv', indicatorsQueryValidator, validate, admin.exportAgents);
+router.get('/exports/beneficiaires.csv', indicatorsQueryValidator, validate, admin.exportBeneficiaries);
 
 router.get('/users', listUsersValidator, validate, admin.listUsers);
 router.post('/users', createUserValidator, validate, admin.createUser);

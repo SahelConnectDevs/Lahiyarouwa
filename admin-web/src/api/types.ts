@@ -200,3 +200,91 @@ export interface ToFollowUpItem {
   alertesOuvertes: number;
   dernierContact: string | null;
 }
+
+// --- Indicateurs (backend/src/services/indicateurs.service.ts) -------------
+
+export interface MonthlyRow {
+  mois: string;
+  nouvellesBeneficiaires: number;
+  visitesCpn: number;
+  dosesEnfants: number;
+  methodesCommencees: number;
+  alertes: number;
+  suivisAgents: number;
+}
+
+/** Taux en %, null quand le dénominateur est nul. */
+export type Rate = number | null;
+
+export interface Indicators {
+  periode: { du: string; au: string };
+  filtre: { relais: string | null; secteur: string | null };
+  beneficiaires: {
+    total: number;
+    nouvelles: number;
+    inscritesParAgent: number;
+    avecAgent: number;
+    consentantes: number;
+    actives: number;
+    tauxConsentement: Rate;
+  };
+  grossesse: {
+    suivies: number;
+    terminees: number;
+    avecCpn1: number;
+    tauxCpn1: Rate;
+    cpn1Precoce: number;
+    tauxCpn1Precoce: Rate;
+    cpn4Plus: number;
+    tauxCpn4Plus: Rate;
+    visitesCpn: number;
+  };
+  vaccination: {
+    enfants12a23Mois: number;
+    penta3: number;
+    tauxPenta3: Rate;
+    rr1: number;
+    tauxRr1: Rate;
+    completementVaccines: number;
+    tauxCompletementVaccines: Rate;
+    mamansTd2Plus: number;
+    tauxTd2Plus: Rate;
+    dosesEnfants: number;
+    dosesMamans: number;
+  };
+  planification: {
+    utilisatricesActives: number;
+    nouvellesUtilisatrices: number;
+    parMethode: Record<string, number>;
+    arrets: number;
+    raisonsArret: Record<string, number>;
+    renouvellementsEnRetard: number;
+  };
+  alertes: {
+    total: number;
+    parStatut: Record<string, number>;
+    parSigne: Record<string, number>;
+    tauxTraitees: Rate;
+    delaiMedianHeures: number | null;
+  };
+  agents: { suivis: Record<string, number> };
+  parMois: MonthlyRow[];
+}
+
+export interface AgentActivity {
+  id: string;
+  name: string;
+  secteur: string | null;
+  actif: boolean;
+  derniereConnexion: string | null;
+  beneficiaires: number;
+  consentantes: number;
+  inscrites: number;
+  appels: number;
+  visites: number;
+  orientations: number;
+  autresSuivis: number;
+  alertesRecues: number;
+  alertesTraitees: number;
+  delaiMedianHeures: number | null;
+}

@@ -37,6 +37,8 @@ async function main(): Promise<void> {
   const pf = await import('../src/services/pf.service');
   const grossesse = await import('../src/services/grossesse.service');
   const enfant = await import('../src/services/enfant.service');
+  const vaccination = await import('../src/services/vaccination.service');
+  const { Vaccine } = await import('../src/models/Vaccine');
   const { createApp } = await import('../src/app');
 
   await connectDatabase();
@@ -69,6 +71,18 @@ async function main(): Promise<void> {
   const zeinabou = await account('Zeinabou Ali', '+22791000004');
 
   await grossesse.setDdr(mariama.id, daysAgo(150));
+  await grossesse.markCpn(mariama.id, 1, { effectuee: true, date: daysAgo(80) });
+  // Enfant de 15 mois (compte dans la couverture vaccinale des 12-23 mois).
+  const issa = await enfant.create(mariama.id, { prenom: 'Issa', dateNaissance: daysAgo(456), sexe: 'M' });
+  for (const code of ['bcg', 'penta-1', 'penta-2', 'penta-3', 'rr-1']) {
+    const v = await Vaccine.findOne({ code });
+    if (v)
+      await vaccination.createRecord(mariama.id, {
+        vaccin: v.id as string,
+        enfant: issa.id as string,
+        date: daysAgo(100),
+      });
+  }
   await pf.start(fatouma.id, { methode: 'injectable', dateDebut: daysAgo(80) });
   await enfant.create(fatouma.id, { prenom: 'Awa', dateNaissance: daysAgo(75), sexe: 'F' });
   await alerte.create(fatouma, { signe: 'Forte fièvre', details: 'Fièvre depuis hier soir, frissons.' });

@@ -4,6 +4,10 @@ import type { AlertStatus } from '../models/Alert';
 import type { Role } from '../models/User';
 import * as adminService from '../services/admin.service';
 import * as alerteService from '../services/alerte.service';
+import * as exportsService from '../services/exports.service';
+import * as indicateursService from '../services/indicateurs.service';
+import type { IndicatorFilter } from '../services/indicateurs.service';
+import { sendCsv } from '../utils/csv';
 import type { ContentService } from '../services/content.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import { readPagination } from '../utils/pagination';
@@ -13,6 +17,58 @@ import { bodyData, currentUserId, queryData, routeParam } from '../utils/request
 
 export const stats = asyncHandler(async (_req: Request, res: Response) => {
   res.status(200).json(await adminService.stats());
+});
+
+// --- Indicateurs et exports -------------------------------------------------
+
+/** Filtre des indicateurs : 12 derniers mois par défaut ; `au` inclut toute la journée. */
+function indicatorFilter(req: Request): IndicatorFilter {
+  // Express 5 relit req.query à chaque accès : les dates arrivent en chaîne (déjà validées).
+  const q = queryData<{ du?: string; au?: string; relais?: string; secteur?: string }>(req);
+  const fallback = indicateursService.defaultPeriod();
+  // Journées entières à l'heure du Niger (UTC+1, sans heure d'été).
+  const au = q.au ? new Date(`${q.au.slice(0, 10)}T23:59:59.999+01:00`) : fallback.au;
+  const du = q.du
+    ? new Date(`${q.du.slice(0, 10)}T00:00:00+01:00`)
+    : q.au
+      ? indicateursService.defaultPeriod(au).du
+      : fallback.du;
+  return { du, au, relais: q.relais || undefined, secteur: q.secteur || undefined };
+}
+
+export const indicators = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await indicateursService.compute(indicatorFilter(req)));
+});
+
+export const agentsActivity = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await indicateursService.agentsActivity(indicatorFilter(req)));
+});
+
+export const exportIndicators = asyncHandler(async (req: Request, res: Response) => {
+  const filter = indicatorFilter(req);
+  const data = await indicateursService.compute(filter);
+  sendCsv(res, `indicateurs_${exportsService.periodSuffix(filter)}.csv`, exportsService.indicatorsCsv(data));
+});
+
+export const exportMonthly = asyncHandler(async (req: Request, res: Response) => {
+  const filter = indicatorFilter(req);
+  const data = await indicateursService.compute(filter);
+  sendCsv(
+    res,
+    `indicateurs-mensuels_${exportsService.periodSuffix(filter)}.csv`,
+    exportsService.monthlyCsv(data),
+  );
+});
+
+export const exportAgents = asyncHandler(async (req: Request, res: Response) => {
+  const filter = indicatorFilter(req);
+  sendCsv(res, `agents_${exportsService.periodSuffix(filter)}.csv`, await exportsService.agentsCsv(filter));
+});
+
+export const exportBeneficiaries = asyncHandler(async (req: Request, res: Response) => {
+  const filter = indicatorFilter(req);
+  const today = new Date().toISOString().slice(0, 10);
+  sendCsv(res, `beneficiaires_${today}.csv`, await exportsService.beneficiariesCsv(filter));
 });
 
 // --- Utilisateurs ----------------------------------------------------------
