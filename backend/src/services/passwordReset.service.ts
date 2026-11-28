@@ -6,6 +6,7 @@ import { PasswordReset } from '../models/PasswordReset';
 import { User } from '../models/User';
 import { passwordResetMail } from '../templates/passwordResetMail';
 import { AppError } from '../utils/AppError';
+import * as auditService from './audit.service';
 import { hashPassword } from '../utils/password';
 import { sendMail } from './mail.service';
 
@@ -72,6 +73,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
   user.mustChangePassword = false;
   user.tokenVersion += 1;
   await user.save();
+  await auditService.record({ acteur: user._id.toString(), role: user.role, action: 'auth.password_reset' });
   await Promise.all([
     PasswordReset.deleteMany({ user: user._id }),
     LoginChallenge.deleteMany({ user: user._id }),

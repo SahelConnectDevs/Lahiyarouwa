@@ -4,6 +4,8 @@ import type { AlertStatus } from '../models/Alert';
 import type { Role } from '../models/User';
 import * as adminService from '../services/admin.service';
 import * as alerteService from '../services/alerte.service';
+import * as auditService from '../services/audit.service';
+import * as systemService from '../services/system.service';
 import * as exportsService from '../services/exports.service';
 import * as indicateursService from '../services/indicateurs.service';
 import type { IndicatorFilter } from '../services/indicateurs.service';
@@ -69,6 +71,24 @@ export const exportBeneficiaries = asyncHandler(async (req: Request, res: Respon
   const filter = indicatorFilter(req);
   const today = new Date().toISOString().slice(0, 10);
   sendCsv(res, `beneficiaires_${today}.csv`, await exportsService.beneficiariesCsv(filter));
+});
+
+// --- Supervision -----------------------------------------------------------
+
+export const auditLog = asyncHandler(async (req: Request, res: Response) => {
+  const q = queryData<{ acteur?: string; cible?: string; action?: string; du?: string; au?: string }>(req);
+  const filter = {
+    acteur: q.acteur || undefined,
+    cible: q.cible || undefined,
+    action: q.action || undefined,
+    du: q.du ? new Date(`${q.du.slice(0, 10)}T00:00:00+01:00`) : undefined,
+    au: q.au ? new Date(`${q.au.slice(0, 10)}T23:59:59.999+01:00`) : undefined,
+  };
+  res.status(200).json(await auditService.list(filter, readPagination(req, 50)));
+});
+
+export const systemStatus = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await systemService.status());
 });
 
 // --- Utilisateurs ----------------------------------------------------------

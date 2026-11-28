@@ -164,6 +164,10 @@ function UserDetail({ user, onSaved }: { user: AdminUserDetail; onSaved(): void 
             </>
           )}
 
+          <p className="small">
+            <Link to={`/journal?cible=${user.id}`}>Voir l’historique de ce compte (journal) →</Link>
+          </p>
+
           <h2 className="section-title">Données dans l’app</h2>
           <ul className="kv">
             <li>

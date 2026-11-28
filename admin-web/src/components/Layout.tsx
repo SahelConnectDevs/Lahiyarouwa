@@ -44,6 +44,13 @@ const NAV: NavGroup[] = [
       { to: '/contenus/cpn-etapes', label: 'Étapes CPN', icon: '◷' },
     ],
   },
+  {
+    section: 'Supervision',
+    links: [
+      { to: '/journal', label: 'Journal d’activité', icon: '☰' },
+      { to: '/systeme', label: 'État du système', icon: '♥' },
+    ],
+  },
 ];
 
 export function Layout() {

@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 
 import { User, type UserDocument } from '../models/User';
 import { AppError } from '../utils/AppError';
+import * as auditService from './audit.service';
 import { signToken } from '../utils/jwt';
 import {
   requiresTwoFactor,
@@ -105,6 +106,14 @@ export async function login(input: {
   // ou non, pour ne pas révéler quels numéros sont inscrits.
   const isValid = await bcrypt.compare(input.password, user?.passwordHash ?? dummyHash());
   if (!user || !isValid) {
+    // Tentatives sur un compte admin ou agent : journalisées (détection d'attaques).
+    if (user && user.role !== 'user') {
+      await auditService.record({
+        acteur: user._id.toString(),
+        role: user.role,
+        action: 'auth.login.failed',
+      });
+    }
     throw AppError.unauthorized('Identifiants invalides.');
   }
   if (!user.isActive) {
@@ -119,6 +128,9 @@ export async function login(input: {
 async function completeLogin(user: UserDocument): Promise<AuthResult> {
   user.lastLoginAt = new Date();
   await user.save();
+  if (user.role !== 'user') {
+    await auditService.record({ acteur: user._id.toString(), role: user.role, action: 'auth.login' });
+  }
   return { token: issueToken(user), user: toPublicUser(user) };
 }
 

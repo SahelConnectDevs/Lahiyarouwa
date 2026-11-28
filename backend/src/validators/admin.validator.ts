@@ -109,6 +109,20 @@ export const indicatorsQueryValidator = [
   query('secteur').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }),
 ];
 
+// --- Journal d'audit ---------------------------------------------------------
+
+export const auditListValidator = [
+  ...paginationQuery,
+  query('acteur').optional({ values: 'falsy' }).isMongoId().withMessage('Auteur invalide.'),
+  query('cible').optional({ values: 'falsy' }).isMongoId().withMessage('Cible invalide.'),
+  query('action')
+    .optional({ values: 'falsy' })
+    .matches(/^[a-z_.-]{1,60}$/)
+    .withMessage('Action invalide.'),
+  query('du').optional({ values: 'falsy' }).isISO8601().withMessage('Date de début invalide.'),
+  query('au').optional({ values: 'falsy' }).isISO8601().withMessage('Date de fin invalide.'),
+];
+
 // --- Alertes ---------------------------------------------------------------
 
 export const listAlertsValidator = [

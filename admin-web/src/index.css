@@ -1202,3 +1202,16 @@ a.me:hover {
   color: var(--muted);
   white-space: nowrap;
 }
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--pink-dark);
+  cursor: pointer;
+  text-align: left;
+}
+.link-button:hover {
+  text-decoration: underline;
+}

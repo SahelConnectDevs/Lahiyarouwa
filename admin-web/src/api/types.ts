@@ -288,3 +288,42 @@ export interface AgentActivity {
   alertesTraitees: number;
   delaiMedianHeures: number | null;
 }
+
+// --- Supervision (backend/src/services/audit.service.ts, system.service.ts) -
+
+export interface AuditEntry {
+  id: string;
+  date: string;
+  action: string;
+  acteur: { id: string; name: string; role: Role } | null;
+  cible: { type?: string; id?: string; label?: string } | null;
+  details: { champs?: string[]; valeurs?: Record<string, unknown>; filtres?: Record<string, unknown> } | null;
+  ip: string | null;
+}
+
+export interface SystemStatus {
+  date: string;
+  version: string | null;
+  release: string;
+  node: string;
+  environnement: string;
+  demarreIlYaSecondes: number;
+  memoire: { processusOctets: number; systemeLibreOctets: number; systemeTotalOctets: number };
+  chargeMoyenne: number[];
+  base:
+    | { etat: 'hors ligne' }
+    | { etat: 'en ligne'; latenceMs: number; collections: number; tailleOctets: number; quotaM0Pourcent: number };
+  sauvegardes:
+    | { configure: false }
+    | { configure: true; erreur: string }
+    | {
+        configure: true;
+        nombre: number;
+        derniere: { fichier: string; date: string; tailleOctets: number; ageHeures: number | null } | null;
+        enRetard: boolean;
+        disqueLibreOctets: number;
+        disqueTotalOctets: number;
+      };
+  mail: { configure: boolean };
+  dernieres24h: { echecsConnexion: number; exports: number };
+}

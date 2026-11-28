@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 
 import * as admin from '../controllers/admin.controller';
+import { audit } from '../middlewares/audit.middleware';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import { conseilAdmin, cpnStepAdmin, methodeAdmin, vaccinAdmin } from '../services/conseil.service';
@@ -9,6 +10,7 @@ import { nutritionAdmin } from '../services/nutrition.service';
 import {
   conseilListValidator,
   conseilValidator,
+  auditListValidator,
   createUserValidator,
   cpnStepValidator,
   indicatorsQueryValidator,
@@ -31,22 +33,70 @@ router.use(requireAuth(), requireRole('admin'));
 router.get('/stats', admin.stats);
 router.get('/indicateurs', indicatorsQueryValidator, validate, admin.indicators);
 router.get('/indicateurs/agents', indicatorsQueryValidator, validate, admin.agentsActivity);
-router.get('/exports/indicateurs.csv', indicatorsQueryValidator, validate, admin.exportIndicators);
-router.get('/exports/indicateurs-mensuels.csv', indicatorsQueryValidator, validate, admin.exportMonthly);
-router.get('/exports/agents.csv', indicatorsQueryValidator, validate, admin.exportAgents);
-router.get('/exports/beneficiaires.csv', indicatorsQueryValidator, validate, admin.exportBeneficiaries);
+router.get(
+  '/exports/indicateurs.csv',
+  indicatorsQueryValidator,
+  validate,
+  audit('export.indicateurs'),
+  admin.exportIndicators,
+);
+router.get(
+  '/exports/indicateurs-mensuels.csv',
+  indicatorsQueryValidator,
+  validate,
+  audit('export.indicateurs_mensuels'),
+  admin.exportMonthly,
+);
+router.get(
+  '/exports/agents.csv',
+  indicatorsQueryValidator,
+  validate,
+  audit('export.agents'),
+  admin.exportAgents,
+);
+// Liste nominative : chaque export est journalisé.
+router.get(
+  '/exports/beneficiaires.csv',
+  indicatorsQueryValidator,
+  validate,
+  audit('export.beneficiaires'),
+  admin.exportBeneficiaries,
+);
 
 router.get('/users', listUsersValidator, validate, admin.listUsers);
-router.post('/users', createUserValidator, validate, admin.createUser);
+router.post('/users', createUserValidator, validate, audit('user.create', 'user'), admin.createUser);
 router.get('/relais', admin.listAgents);
-router.get('/users/:id', objectIdParam(), validate, admin.getUser);
-router.patch('/users/:id', objectIdParam(), updateUserValidator, validate, admin.updateUser);
-router.delete('/users/:id', objectIdParam(), validate, admin.deleteUser);
+router.get('/users/:id', objectIdParam(), validate, audit('user.view', 'user'), admin.getUser);
+router.patch(
+  '/users/:id',
+  objectIdParam(),
+  updateUserValidator,
+  validate,
+  audit('user.update', 'user'),
+  admin.updateUser,
+);
+router.delete('/users/:id', objectIdParam(), validate, audit('user.delete', 'user'), admin.deleteUser);
 // Mot de passe oublié : renvoie un mot de passe provisoire, affiché une fois.
-router.post('/users/:id/reset-password', objectIdParam(), validate, admin.resetPassword);
+router.post(
+  '/users/:id/reset-password',
+  objectIdParam(),
+  validate,
+  audit('user.reset_password', 'user'),
+  admin.resetPassword,
+);
 
 router.get('/alertes', listAlertsValidator, validate, admin.listAlerts);
-router.patch('/alertes/:id', objectIdParam(), updateAlertValidator, validate, admin.updateAlert);
+router.patch(
+  '/alertes/:id',
+  objectIdParam(),
+  updateAlertValidator,
+  validate,
+  audit('alerte.update', 'alerte'),
+  admin.updateAlert,
+);
+
+router.get('/journal', auditListValidator, validate, admin.auditLog);
+router.get('/systeme', admin.systemStatus);
 
 /** Monte GET/POST /<path> et GET/PATCH/DELETE /<path>/:id pour un contenu éditable. */
 function mountContent<T>(
@@ -56,10 +106,29 @@ function mountContent<T>(
 ): void {
   const handlers = admin.contentHandlers(service);
   router.get(`/${path}`, ...validators.list, validate, handlers.list);
-  router.post(`/${path}`, ...validators.body(false), validate, handlers.create);
+  router.post(
+    `/${path}`,
+    ...validators.body(false),
+    validate,
+    audit(`contenu.${path}.create`, path),
+    handlers.create,
+  );
   router.get(`/${path}/:id`, objectIdParam(), validate, handlers.get);
-  router.patch(`/${path}/:id`, objectIdParam(), ...validators.body(true), validate, handlers.update);
-  router.delete(`/${path}/:id`, objectIdParam(), validate, handlers.remove);
+  router.patch(
+    `/${path}/:id`,
+    objectIdParam(),
+    ...validators.body(true),
+    validate,
+    audit(`contenu.${path}.update`, path),
+    handlers.update,
+  );
+  router.delete(
+    `/${path}/:id`,
+    objectIdParam(),
+    validate,
+    audit(`contenu.${path}.delete`, path),
+    handlers.remove,
+  );
 }
 
 mountContent('conseils', conseilAdmin, { list: conseilListValidator, body: conseilValidator });

@@ -16,7 +16,8 @@ module.exports = {
       max_memory_restart: '300M',
       // Le .env (secrets) est lu par dotenv depuis le dossier courant ; il
       // est relié dans chaque release depuis shared/.env par deploy.sh.
-      env: { NODE_ENV: 'production' },
+      // BACKUP_DIR : lu par l'écran « Système » de l'admin (dernière sauvegarde, disque).
+      env: { NODE_ENV: 'production', BACKUP_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/backups' },
       kill_timeout: 10000,
       time: true,
     },
