@@ -30,6 +30,16 @@ const CATEGORIES_CONSEIL = {
   general: 'Général',
 };
 const LANGUES = { fr: 'Français', ha: 'Hausa', dje: 'Zarma' };
+const FAQ_CATEGORIES = {
+  grossesse: 'Grossesse',
+  accouchement: 'Accouchement',
+  bebe: 'Bébé',
+  vaccination: 'Vaccination',
+  nutrition: 'Nutrition',
+  planning_familial: 'Planification familiale',
+  hygiene: 'Hygiène',
+  general: 'Général',
+};
 const NUTRITION_PERIODES = { grossesse: 'Grossesse', allaitement: 'Allaitement', enfant: 'Enfant' };
 const CIBLES = { maman: 'Maman', enfant: 'Enfant' };
 const PF_CATEGORIES = { longue: 'Longue durée', courte: 'Courte durée', urgence: 'Urgence' };
@@ -85,6 +95,53 @@ export const CONTENT_CONFIGS: Record<string, ContentConfig> = {
     ],
     filters: [
       { name: 'categorie', label: 'Toutes les catégories', options: opts(CATEGORIES_CONSEIL) },
+      { name: 'langue', label: 'Toutes les langues', options: opts(LANGUES) },
+    ],
+  },
+
+  'assistant-faq': {
+    path: 'assistant-faq',
+    title: 'Assistant santé : questions-réponses',
+    subtitle:
+      'L’assistant ne rédige jamais : il renvoie la réponse validée la plus proche de la question posée. Ajoutez plusieurs formulations pour qu’il la retrouve.',
+    singular: 'question',
+    thisOne: 'cette question',
+    titleField: 'question',
+    fields: [
+      { name: 'question', label: 'Question', type: 'text', required: true, max: 300, wide: true },
+      { name: 'code', label: 'Code', type: 'text', required: true, pattern: '[a-z0-9\\-]{2,60}', hint: CODE_HINT },
+      { name: 'categorie', label: 'Catégorie', type: 'select', required: true, options: opts(FAQ_CATEGORIES) },
+      {
+        name: 'variantes',
+        label: 'Autres formulations',
+        type: 'list',
+        hint: 'Une par ligne, avec les mots des femmes (ex. « Mon bébé a la diarrhée »).',
+        wide: true,
+      },
+      { name: 'reponse', label: 'Réponse validée', type: 'textarea', required: true, max: 3000, rows: 6, wide: true },
+      {
+        name: 'valideePar',
+        label: 'Validée par',
+        type: 'text',
+        max: 120,
+        placeholder: 'Nom et fonction du professionnel de santé',
+        hint: 'Vide = à faire valider.',
+      },
+      { name: 'langue', label: 'Langue', type: 'select', options: opts(LANGUES), defaultValue: 'fr' },
+      { name: 'ordre', label: 'Ordre (questions proposées en premier)', type: 'number' },
+      { name: 'publie', label: 'Utilisée par l’assistant', type: 'checkbox', defaultValue: false, wide: true },
+    ],
+    columns: [
+      { label: 'Question', render: (f) => <strong>{String(f.question)}</strong> },
+      { label: 'Catégorie', render: (f) => label(FAQ_CATEGORIES, f.categorie) },
+      {
+        label: 'Validation',
+        render: (f) => (f.valideePar ? <Badge tone="green">{String(f.valideePar)}</Badge> : <Badge tone="orange">À valider</Badge>),
+      },
+      { label: 'État', render: (f) => yesNo(f.publie, 'Publiée', 'Brouillon') },
+    ],
+    filters: [
+      { name: 'categorie', label: 'Toutes les catégories', options: opts(FAQ_CATEGORIES) },
       { name: 'langue', label: 'Toutes les langues', options: opts(LANGUES) },
     ],
   },

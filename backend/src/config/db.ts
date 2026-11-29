@@ -1,3 +1,5 @@
+import * as os from 'node:os';
+
 import mongoose from 'mongoose';
 
 import { env } from './env';
@@ -9,7 +11,10 @@ import { env } from './env';
  */
 export async function connectDatabase(uri: string = env.mongodbUri): Promise<void> {
   mongoose.set('strictQuery', true);
-  await mongoose.connect(uri);
+  // Le pilote (≥ 7.7) charge `os` par import() dynamique, impossible sous Jest :
+  // les métadonnées de connexion partaient vides et le serveur refusait la
+  // connexion. Le lui fournir explicitement marche partout.
+  await mongoose.connect(uri, { runtimeAdapters: { os } });
 }
 
 export async function disconnectDatabase(): Promise<void> {

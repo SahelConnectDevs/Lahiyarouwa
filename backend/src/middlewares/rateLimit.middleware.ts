@@ -58,3 +58,16 @@ export const apiRateLimit = rateLimit({
   legacyHeaders: false,
   message: { message: 'Trop de requêtes. Réessaie dans quelques minutes.' },
 });
+
+/**
+ * Assistant santé : 30 questions / 10 min par compte (le calcul se fait sur
+ * le VPS). La clé est l'utilisatrice connectée, pas l'IP (réseaux mobiles partagés).
+ */
+export const assistantRateLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: isTest ? 1000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?._id.toString() ?? 'anonyme',
+  message: { message: 'Vous avez posé beaucoup de questions. Réessayez dans quelques minutes.' },
+});

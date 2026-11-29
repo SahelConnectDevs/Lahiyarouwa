@@ -15,6 +15,7 @@ import { AgentsPage } from './pages/AgentsPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { IndicatorsPage } from './pages/IndicatorsPage';
+import { AssistantPage } from './pages/AssistantPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { JournalPage, SystemPage } from './pages/SupervisionPages';
@@ -69,6 +70,7 @@ function Root() {
         <Route path="indicateurs" element={<IndicatorsPage />} />
         <Route path="zones" element={<ZonesPage />} />
         <Route path="messages" element={<MessagesPage />} />
+        <Route path="assistant" element={<AssistantPage />} />
         <Route path="journal" element={<JournalPage />} />
         <Route path="systeme" element={<SystemPage />} />
         <Route path="utilisateurs" element={<UsersPage />} />

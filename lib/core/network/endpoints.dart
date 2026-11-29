@@ -15,6 +15,7 @@ class ApiEndpoints {
   static const RappelEndpoints rappels = RappelEndpoints();
   static const NutritionEndpoints nutrition = NutritionEndpoints();
   static const NotificationEndpoints notifications = NotificationEndpoints();
+  static const AssistantEndpoints assistant = AssistantEndpoints();
 }
 
 class AuthEndpoints {
@@ -117,4 +118,18 @@ class NotificationEndpoints {
 
   /// POST `{ ids? }` : marque comme lues (toutes sans `ids`).
   String get lues => '/notifications/lues';
+}
+
+class AssistantEndpoints {
+  const AssistantEndpoints();
+
+  /// POST `{ question }` → réponse validée, suggestions, orientation danger.
+  String get question => '/assistant/question';
+
+  /// POST `{ id, utile }` : avis sur une réponse.
+  String get avis => '/assistant/avis';
+
+  /// Questions proposées à l'ouverture.
+  String get suggestions => '/assistant/suggestions';
+  String faq(String id) => '/assistant/faq/$id';
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/auth/providers/auth_provider.dart';
+import '../features/assistant_ia/screens/assistant_page.dart';
 import '../features/auth/screens/change_password_page.dart';
 import '../features/auth/screens/privacy_page.dart';
 import '../features/auth/screens/profile_page.dart';
@@ -397,6 +398,17 @@ class _PlusPageState extends State<PlusPage> {
             SliverToBoxAdapter(
               child: _MenuCard(
                 children: [
+                  _MenuItem(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    iconBackground: const Color(0xFFE8F4FF),
+                    iconColor: const Color(0xFF3B82C4),
+                    title: 'Assistant santé',
+                    subtitle: 'Posez vos questions, réponses validées',
+                    onTap: () => _push(const AssistantPage()),
+                  ),
+
+                  const _Divider(),
+
                   _MenuItem(
                     icon: Icons.notifications_active_outlined,
                     iconBackground: const Color(0xFFFFE7EF),

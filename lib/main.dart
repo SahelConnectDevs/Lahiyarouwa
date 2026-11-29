@@ -7,6 +7,8 @@ import 'core/network/api_client.dart';
 import 'core/utils/load_status.dart';
 import 'features/alertes/data/alerte_repository.dart';
 import 'features/alertes/providers/alerte_provider.dart';
+import 'features/assistant_ia/data/assistant_repository.dart';
+import 'features/assistant_ia/providers/assistant_provider.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/change_password_page.dart';
@@ -93,6 +95,9 @@ class LahiyarouwaApp extends StatelessWidget {
         ProxyProvider<ApiClient, RappelRepository>(
           update: (_, api, _) => RappelRepository(api),
         ),
+        ProxyProvider<ApiClient, AssistantRepository>(
+          update: (_, api, _) => AssistantRepository(api),
+        ),
         ProxyProvider<ApiClient, NotificationRepository>(
           update: (_, api, _) => NotificationRepository(api),
         ),
@@ -169,6 +174,12 @@ class LahiyarouwaApp extends StatelessWidget {
             );
           },
           update: (_, _, previous) => previous!,
+        ),
+        ChangeNotifierProxyProvider<AssistantRepository, AssistantProvider>(
+          create: (context) =>
+              AssistantProvider(context.read<AssistantRepository>()),
+          update: (_, repository, previous) =>
+              previous ?? AssistantProvider(repository),
         ),
         ChangeNotifierProxyProvider<NutritionRepository, NutritionProvider>(
           create: (context) =>
@@ -276,6 +287,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
       context.read<PlanningFamilialProvider>().reset();
       context.read<RappelProvider>().reset();
       context.read<NutritionProvider>().reset();
+      context.read<AssistantProvider>().reset();
     }
   }
 

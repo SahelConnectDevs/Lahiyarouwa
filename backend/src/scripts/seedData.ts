@@ -578,3 +578,215 @@ export const NUTRITION_FICHES = [
     publie: true,
   },
 ];
+
+/**
+ * Questions-réponses de départ de l'assistant santé. Recommandations
+ * générales, alignées sur les autres contenus de l'app ; `valideePar` est vide
+ * tant qu'un professionnel de santé ne les a pas relues (affiché « À valider »
+ * dans l'admin-web). L'admin peut les modifier, en ajouter ou les dépublier.
+ */
+export const FAQ_ENTRIES = [
+  {
+    code: 'cpn-combien',
+    question: 'Combien de consultations prénatales (CPN) faut-il faire ?',
+    variantes: [
+      'Combien de fois aller au centre pendant la grossesse ?',
+      'Quand faire les CPN ?',
+      'Combien de visites prénatales ?',
+    ],
+    reponse:
+      'Il est recommandé de faire au moins 4 consultations prénatales, et idéalement 8 contacts avec un agent de santé. La première dès que vous savez que vous êtes enceinte, si possible avant 12 semaines. Votre calendrier personnalisé est dans l’onglet « CPN ».',
+    categorie: 'grossesse',
+    ordre: 1,
+  },
+  {
+    code: 'cpn-apporter',
+    question: 'Que dois-je apporter à la consultation prénatale ?',
+    variantes: ['Quoi prendre pour aller à la CPN ?', 'Quels papiers pour la consultation ?'],
+    reponse:
+      'Apportez votre carnet de santé, les résultats d’analyses précédentes si vous en avez, et vos médicaments en cours. Notez à l’avance les questions que vous voulez poser.',
+    categorie: 'grossesse',
+    ordre: 2,
+  },
+  {
+    code: 'fer-acide-folique',
+    question: 'Pourquoi prendre le fer et l’acide folique pendant la grossesse ?',
+    variantes: [
+      'Les comprimés de fer servent à quoi ?',
+      'Dois-je prendre les comprimés de la CPN tous les jours ?',
+      'Le fer me donne des nausées, que faire ?',
+    ],
+    reponse:
+      'Le fer et l’acide folique évitent l’anémie, qui fatigue la maman et met le bébé en danger, et protègent le développement du bébé. Prenez-les chaque jour jusqu’à la fin de la grossesse. S’ils vous gênent, prenez-les au coucher et parlez-en à la CPN : n’arrêtez pas sans avis.',
+    categorie: 'grossesse',
+    ordre: 3,
+  },
+  {
+    code: 'grossesse-manger',
+    question: 'Que dois-je manger pendant la grossesse ?',
+    variantes: [
+      'Quelle alimentation quand on est enceinte ?',
+      'Quels aliments sont bons pour le bébé ?',
+      'Que faut-il éviter de manger enceinte ?',
+    ],
+    reponse:
+      'Ajoutez un petit repas par jour et mangez varié : céréales (mil, sorgho), légumineuses (niébé, arachide), légumes à feuilles (moringa), fruits, et si possible poisson, œufs ou lait. Évitez l’alcool, la viande ou les œufs mal cuits, le lait non bouilli et l’eau non traitée. Voir aussi l’écran « Nutrition ».',
+    categorie: 'nutrition',
+    ordre: 4,
+  },
+  {
+    code: 'signes-danger-grossesse',
+    question: 'Quels sont les signes de danger pendant la grossesse ?',
+    variantes: ['Quand faut-il aller vite au centre de santé ?', 'Quels symptômes sont graves enceinte ?'],
+    reponse:
+      'Allez immédiatement au centre de santé en cas de : saignement, forte fièvre, maux de tête violents, vision trouble, convulsions, douleur forte au ventre, perte d’eau, gonflement du visage et des mains, ou si le bébé bouge moins. Vous pouvez aussi signaler le signe dans l’application pour que votre agent vous contacte.',
+    categorie: 'grossesse',
+    ordre: 5,
+  },
+  {
+    code: 'mouvements-bebe',
+    question: 'À partir de quand sent-on le bébé bouger ?',
+    variantes: [
+      'Quand le bébé commence à bouger dans le ventre ?',
+      'Je ne sens pas encore mon bébé bouger, est-ce normal ?',
+    ],
+    reponse:
+      'On sent en général les premiers mouvements entre 18 et 22 semaines (un peu plus tôt après une première grossesse). Ensuite, le bébé doit bouger chaque jour. S’il bouge beaucoup moins ou plus du tout, allez au centre de santé sans attendre.',
+    categorie: 'grossesse',
+    ordre: 6,
+  },
+  {
+    code: 'accouchement-signes',
+    question: 'Comment savoir que l’accouchement commence ?',
+    variantes: [
+      'Quels sont les signes du travail ?',
+      'Quand partir à la maternité ?',
+      'Comment reconnaître les contractions ?',
+      'Comment savoir que le travail a commencé ?',
+    ],
+    reponse:
+      'Le travail commence quand les contractions deviennent régulières, de plus en plus rapprochées et fortes (par exemple toutes les 5 minutes pendant une heure), ou si vous perdez les eaux. Partez alors à la maternité. Le minuteur de l’onglet « Contraction » vous aide à les mesurer. Préparez à l’avance le transport et le carnet de santé.',
+    categorie: 'accouchement',
+    ordre: 7,
+  },
+  {
+    code: 'accouchement-centre',
+    question: 'Pourquoi accoucher dans un centre de santé ?',
+    variantes: ['Peut-on accoucher à la maison ?', 'Est-ce obligatoire d’aller à la maternité ?'],
+    reponse:
+      'Accoucher avec un personnel qualifié permet d’agir vite en cas de complication (hémorragie, bébé qui ne respire pas bien), qui peut survenir même quand tout allait bien. C’est la meilleure protection pour vous et votre bébé.',
+    categorie: 'accouchement',
+    ordre: 8,
+  },
+  {
+    code: 'allaitement-exclusif',
+    question: 'Jusqu’à quel âge donner uniquement le sein ?',
+    variantes: [
+      'Mon bébé a-t-il besoin d’eau ?',
+      'Quand commencer à donner autre chose que le lait maternel ?',
+      'Allaitement exclusif combien de temps ?',
+    ],
+    reponse:
+      'Donnez uniquement le lait maternel jusqu’à 6 mois, sans eau ni tisane ni bouillie, même quand il fait chaud : le lait maternel suffit. Mettez le bébé au sein dans l’heure qui suit la naissance puis à la demande, jour et nuit. Continuez l’allaitement jusqu’à 2 ans ou plus.',
+    categorie: 'bebe',
+    ordre: 9,
+  },
+  {
+    code: 'diversification',
+    question: 'Quand et comment commencer la bouillie ?',
+    variantes: ['Que donner à manger à un bébé de 6 mois ?', 'Comment préparer la bouillie de bébé ?'],
+    reponse:
+      'À 6 mois, continuez le sein et commencez une bouillie épaisse 2 à 3 fois par jour, enrichie avec de la pâte d’arachide, de la farine de niébé, un œuf écrasé ou du poisson émietté. Lavez-vous les mains et utilisez un bol propre. Les fiches de l’écran « Nutrition » vous guident selon l’âge.',
+    categorie: 'nutrition',
+    ordre: 10,
+  },
+  {
+    code: 'vaccins-bebe',
+    question: 'Quels vaccins mon bébé doit-il recevoir ?',
+    variantes: [
+      'Quand vacciner mon enfant ?',
+      'Calendrier des vaccins du bébé',
+      'Quel vaccin à la naissance ?',
+    ],
+    reponse:
+      'Le bébé reçoit des vaccins dès la naissance (BCG, polio, hépatite B), puis à 6, 10 et 14 semaines, à 9 mois et au-delà, selon le calendrier du Programme élargi de vaccination. Ajoutez votre enfant dans « Mes enfants » : l’application calcule ses dates et vous rappelle chaque vaccin.',
+    categorie: 'vaccination',
+    ordre: 11,
+  },
+  {
+    code: 'vaccin-fievre',
+    question: 'Mon bébé a un peu de fièvre après le vaccin, est-ce normal ?',
+    variantes: ['Effets du vaccin chez le bébé', 'Le bébé pleure après la vaccination'],
+    reponse:
+      'Une petite fièvre, des pleurs ou une rougeur à l’endroit de l’injection pendant 1 à 2 jours sont fréquents et sans gravité. Continuez à allaiter souvent. Consultez si la fièvre est forte, dure plus de 2 jours, ou si le bébé ne tète plus ou a des convulsions.',
+    categorie: 'vaccination',
+    ordre: 12,
+  },
+  {
+    code: 'vaccin-retard',
+    question: 'Que faire si mon enfant a manqué un vaccin ?',
+    variantes: [
+      'Vaccin en retard, est-ce trop tard ?',
+      'J’ai oublié le rendez-vous de vaccination',
+      'Mon enfant a raté un vaccin',
+      'Le bébé n’a pas reçu son vaccin à la date prévue',
+    ],
+    reponse:
+      'Il n’est pas trop tard : allez au centre de santé dès que possible avec le carnet, l’agent reprendra le calendrier là où il s’est arrêté. Il n’est pas nécessaire de tout recommencer.',
+    categorie: 'vaccination',
+    ordre: 13,
+  },
+  {
+    code: 'pf-apres-accouchement',
+    question: 'Quand reprendre une méthode de planification familiale après l’accouchement ?',
+    variantes: [
+      'Contraception après l’accouchement',
+      'Peut-on tomber enceinte en allaitant ?',
+      'Espacer les naissances',
+    ],
+    reponse:
+      'Une nouvelle grossesse est possible quelques semaines après l’accouchement, même avant le retour des règles. L’allaitement exclusif protège pendant 6 mois seulement si le bébé ne prend que le sein jour et nuit et que les règles ne sont pas revenues (méthode MAMA). Parlez dès la CPN ou après l’accouchement des méthodes compatibles avec l’allaitement : attendre au moins 2 ans entre deux grossesses protège la mère et l’enfant.',
+    categorie: 'planning_familial',
+    ordre: 14,
+  },
+  {
+    code: 'pf-methodes',
+    question: 'Quelles méthodes de planification familiale existent ?',
+    variantes: [
+      'Comment éviter une grossesse ?',
+      'Quelle contraception choisir ?',
+      'Les méthodes contraceptives',
+    ],
+    reponse:
+      'Il existe des méthodes de longue durée (implant, DIU), de courte durée (injectable, pilule, préservatif, collier du cycle) et la contraception d’urgence. Chacune a ses avantages : consultez l’écran « Planification familiale » puis choisissez avec un agent de santé celle qui vous convient.',
+    categorie: 'planning_familial',
+    ordre: 15,
+  },
+  {
+    code: 'pf-oubli-pilule',
+    question: 'J’ai oublié ma pilule, que faire ?',
+    variantes: ['Oubli de pilule', 'Pilule oubliée hier'],
+    reponse:
+      'Prenez la pilule oubliée dès que vous y pensez, même si cela fait deux comprimés le même jour, puis continuez normalement. Si l’oubli dépasse 24 heures ou concerne plusieurs comprimés, utilisez un préservatif pendant 7 jours et demandez conseil à un agent de santé (une contraception d’urgence peut être nécessaire).',
+    categorie: 'planning_familial',
+    ordre: 16,
+  },
+  {
+    code: 'hygiene-mains',
+    question: 'Pourquoi se laver les mains avec du savon ?',
+    variantes: ['Quand se laver les mains ?', 'Comment éviter la diarrhée chez l’enfant ?'],
+    reponse:
+      'Le lavage des mains au savon évite de nombreuses maladies, dont la diarrhée. Lavez-vous les mains avant de préparer à manger, avant de nourrir l’enfant, après être allée aux toilettes et après avoir changé le bébé. Donnez de l’eau traitée ou bouillie.',
+    categorie: 'hygiene',
+    ordre: 17,
+  },
+  {
+    code: 'diarrhee-enfant',
+    question: 'Que faire si mon enfant a la diarrhée ?',
+    variantes: ['Mon bébé a la diarrhée', 'Diarrhée de l’enfant que donner ?'],
+    reponse:
+      'Continuez le sein et les repas, et donnez des SRO (sels de réhydratation orale) après chaque selle liquide, avec du zinc si l’agent de santé en donne. Allez au centre de santé si l’enfant ne boit plus, vomit tout, a du sang dans les selles, est très fatigué ou a les yeux creux.',
+    categorie: 'bebe',
+    ordre: 18,
+  },
+].map((entry) => ({ ...entry, publie: true }));

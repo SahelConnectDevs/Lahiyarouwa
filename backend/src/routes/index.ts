@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import adminRoutes from './admin.routes';
 import alerteRoutes from './alerte.routes';
+import assistantRoutes from './assistant.routes';
 import authRoutes from './auth.routes';
 import conseilRoutes from './conseil.routes';
 import notificationRoutes from './notification.routes';
@@ -28,11 +29,12 @@ router.use('/nutrition', nutritionRoutes);
 router.use('/planification', planificationRoutes);
 router.use('/rappels', rappelRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/assistant', assistantRoutes);
 router.use('/relais', relaisRoutes);
 router.use('/admin', adminRoutes);
 
 // Restent à brancher sur le même modèle (un router dédié, des validators,
-// un controller fin, un service) : assistant_ia, messages vocaux
+// un controller fin, un service) : messages vocaux
 // et serveur vocal (SVI).
 
 export default router;

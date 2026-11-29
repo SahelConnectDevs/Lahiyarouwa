@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/db';
 import { env } from './config/env';
+import { warmUp } from './services/assistant/embedder';
 
 async function main(): Promise<void> {
   await connectDatabase();
@@ -12,6 +13,8 @@ async function main(): Promise<void> {
   const server = app.listen(env.port, host, () => {
     // eslint-disable-next-line no-console
     console.log(`API démarrée sur http://${host}:${env.port} (${env.nodeEnv})`);
+    // Charge le modèle de l'assistant en arrière-plan (première question rapide).
+    warmUp();
   });
 
   // Arrêt propre (PM2 envoie SIGINT au redémarrage / déploiement) : on

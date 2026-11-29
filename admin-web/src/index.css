@@ -1225,3 +1225,17 @@ a.me:hover {
   gap: 6px;
   justify-content: flex-end;
 }
+
+.try-row {
+  display: flex;
+  gap: 8px;
+}
+.try-row input {
+  flex: 1;
+}
+.try-answer {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}

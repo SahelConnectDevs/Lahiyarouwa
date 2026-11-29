@@ -1,12 +1,14 @@
 import { Router, type RequestHandler } from 'express';
 
 import * as admin from '../controllers/admin.controller';
+import * as assistant from '../controllers/assistant.controller';
 import * as notification from '../controllers/notification.controller';
 import { audit } from '../middlewares/audit.middleware';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import { conseilAdmin, cpnStepAdmin, methodeAdmin, vaccinAdmin } from '../services/conseil.service';
 import type { ContentService } from '../services/content.service';
+import { faqAdmin } from '../services/assistant.service';
 import { nutritionAdmin } from '../services/nutrition.service';
 import {
   conseilListValidator,
@@ -26,6 +28,12 @@ import {
   zoneValidator,
 } from '../validators/admin.validator';
 import { objectIdParam, paginationQuery } from '../validators/common';
+import {
+  assistantQuestionsValidator,
+  assistantStatsValidator,
+  faqListValidator,
+  faqValidator,
+} from '../validators/assistant.validator';
 import { broadcastValidator } from '../validators/notification.validator';
 import { methodListValidator, methodValidator } from '../validators/pf.validator';
 
@@ -98,6 +106,9 @@ router.patch(
   admin.updateAlert,
 );
 
+router.get('/assistant/stats', assistantStatsValidator, validate, assistant.stats);
+router.get('/assistant/questions', assistantQuestionsValidator, validate, assistant.questions);
+
 router.get('/messages', notification.broadcastHistory);
 router.post('/messages', broadcastValidator, validate, audit('message.envoi'), notification.broadcast);
 
@@ -154,5 +165,6 @@ mountContent('vaccins', vaccinAdmin, { list: vaccinListValidator, body: vaccinVa
 mountContent('cpn-etapes', cpnStepAdmin, { list: paginationQuery, body: cpnStepValidator });
 mountContent('methodes-pf', methodeAdmin, { list: methodListValidator, body: methodValidator });
 mountContent('nutrition', nutritionAdmin, { list: nutritionListValidator, body: nutritionValidator });
+mountContent('assistant-faq', faqAdmin, { list: faqListValidator, body: faqValidator });
 
 export default router;

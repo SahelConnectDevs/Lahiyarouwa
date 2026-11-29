@@ -34,6 +34,8 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 | **Rappels** | `rappels` | ✅ Branché (carte de l'accueil, écran « Mes rappels ») |
 | Conseils | `conseils` | ✅ Branché |
 | **Nutrition** | `nutrition` | ✅ Branché (écran « Nutrition ») |
+| **Assistant santé** | `assistant_ia` | ✅ Branché (écran « Assistant santé ») |
+| **Notifications** | `notifications` | ✅ Branché (cloche, centre de notifications, notifications du téléphone) |
 | Alertes (signes de danger) | `alertes` | ✅ Création. ⏳ Liste « Mes alertes » |
 | Contractions | `contractions` | ✅ Enregistrement. ⏳ Historique, suppression |
 
@@ -249,8 +251,32 @@ Préférence : `PATCH /auth/me { notificationsActives: false }` coupe les rappel
 
 L'app synchronise aussi à la connexion, au retour dans l'app et toutes les 5 minutes quand elle est ouverte. Sur iOS, il n'y a pas de synchronisation de fond pour l'instant : les notifications apparaissent à l'ouverture de l'app.
 
+## 9 ter. Assistant santé — `/assistant` 🔒 ✅
+
+L'assistant **ne rédige jamais** : il retrouve, parmi les questions-réponses validées (gérées dans l'admin-web), celle qui correspond à la question. La recherche se fait par le sens, avec un modèle d'embeddings multilingue exécuté **sur le VPS** (aucun service tiers), et par mots-clés en complément ou en secours. Les questions sont enregistrées sans lien avec le compte.
+
+| Méthode | Route | Corps / paramètres | Réponse |
+|---|---|---|---|
+| POST | `/assistant/question` | `{ question (3 à 500 caractères), langue? }` (30 par 10 min et par compte) | voir ci-dessous |
+| POST | `/assistant/avis` | `{ id, utile: bool }` | 204 (un seul avis par question) |
+| GET | `/assistant/suggestions` | `?langue=` | `[{ id, question }]` : 6 questions fréquentes |
+| GET | `/assistant/faq/:id` | — | `{ id, question, reponse, categorie }` |
+
+Réponse de `/assistant/question` :
+
+```json
+{ "id": "<id de la question, pour l'avis>", "statut": "repondu" | "inconnu",
+  "urgence": false, "messageUrgence": null,
+  "reponse": { "id": "…", "question": "J’ai oublié ma pilule, que faire ?", "reponse": "…", "categorie": "planning_familial" },
+  "message": null, "suggestions": [{ "id": "…", "question": "…" }] }
+```
+
+- `urgence: true` : la question évoque un signe de danger (saignement, convulsions, fièvre, perte des eaux, bébé qui ne bouge plus…). L'app affiche `messageUrgence` et un bouton vers le signalement d'alerte (`SignalerSignePage`), quelle que soit la réponse trouvée.
+- `statut: "inconnu"` : aucune réponse validée ne correspond. `message` oriente vers l'agent ou le centre de santé ; la question remonte à l'équipe (admin-web « Assistant santé »).
+
+**Flutter** : `AssistantRepository`, `AssistantProvider` (conversation en mémoire, avis), écran `features/assistant_ia/screens/assistant_page.dart`, accessible depuis « Plus › Mon suivi ».
+
 ## 10. À venir
 
 Routes en cours de développement côté API. Ce fichier sera complété à mesure qu'elles seront livrées :
-- **Assistant IA** : questions-réponses encadrées.
 - **Messages vocaux et SVI** : contenus audio en langues locales.

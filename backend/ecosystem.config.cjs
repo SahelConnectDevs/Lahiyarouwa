@@ -17,7 +17,13 @@ module.exports = {
       // Le .env (secrets) est lu par dotenv depuis le dossier courant ; il
       // est relié dans chaque release depuis shared/.env par deploy.sh.
       // BACKUP_DIR : lu par l'écran « Système » de l'admin (dernière sauvegarde, disque).
-      env: { NODE_ENV: 'production', BACKUP_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/backups' },
+      // ASSISTANT_MODEL_DIR : modèle de l'assistant (~120 Mo), téléchargé une
+      // fois puis gardé entre les déploiements.
+      env: {
+        NODE_ENV: 'production',
+        BACKUP_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/backups',
+        ASSISTANT_MODEL_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/models',
+      },
       kill_timeout: 10000,
       time: true,
     },
