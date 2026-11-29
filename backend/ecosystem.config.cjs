@@ -13,7 +13,10 @@ module.exports = {
       // utilisé. Repasser à 1 si le VPS a peu de mémoire (< 1 Go).
       instances: 2,
       exec_mode: 'cluster',
-      max_memory_restart: '300M',
+      // Le modèle de l'assistant (chargé dans chaque instance) porte une
+      // instance à ~700 Mo : en dessous de ce seuil, PM2 la relancerait en
+      // boucle. 2 instances × 1,2 Go maximum tiennent dans les 8 Go du VPS.
+      max_memory_restart: '1200M',
       // Le .env (secrets) est lu par dotenv depuis le dossier courant ; il
       // est relié dans chaque release depuis shared/.env par deploy.sh.
       // BACKUP_DIR : lu par l'écran « Système » de l'admin (dernière sauvegarde, disque).
