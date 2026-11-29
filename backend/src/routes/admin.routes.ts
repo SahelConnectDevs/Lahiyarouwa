@@ -31,6 +31,7 @@ import { objectIdParam, paginationQuery } from '../validators/common';
 import {
   assistantQuestionsValidator,
   assistantStatsValidator,
+  reglageValidator,
   faqListValidator,
   faqValidator,
 } from '../validators/assistant.validator';
@@ -108,6 +109,14 @@ router.patch(
 
 router.get('/assistant/stats', assistantStatsValidator, validate, assistant.stats);
 router.get('/assistant/questions', assistantQuestionsValidator, validate, assistant.questions);
+router.get('/assistant/reglages', assistant.reglages);
+router.patch(
+  '/assistant/reglages/:langue',
+  reglageValidator,
+  validate,
+  audit('assistant.reglages'),
+  assistant.updateReglage,
+);
 
 router.get('/messages', notification.broadcastHistory);
 router.post('/messages', broadcastValidator, validate, audit('message.envoi'), notification.broadcast);

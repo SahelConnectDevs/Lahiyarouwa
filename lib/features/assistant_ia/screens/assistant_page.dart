@@ -6,9 +6,15 @@ import '../../../widgets/feature_ui.dart';
 import '../data/models/assistant_models.dart';
 import '../providers/assistant_provider.dart';
 
+const _defaultIntro =
+    'Je réponds avec des conseils validés par des professionnels de santé. '
+    'Je ne remplace pas une consultation : en cas de signe inquiétant, allez '
+    'au centre de santé.';
+
 /// Assistant santé : la femme pose sa question, l'assistant renvoie une
 /// réponse validée par un professionnel de santé (jamais inventée), ou
 /// l'oriente vers son agent. Un signe de danger mène au signalement.
+/// Chaque réponse peut être lue à haute voix, dans la langue choisie.
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key});
 
@@ -19,17 +25,19 @@ class AssistantPage extends StatefulWidget {
 class _AssistantPageState extends State<AssistantPage> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  late final AssistantProvider _provider;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => context.read<AssistantProvider>().loadStarters(),
-    );
+    _provider = context.read<AssistantProvider>();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _provider.load());
   }
 
   @override
   void dispose() {
+    // La lecture s'arrête quand on quitte l'écran.
+    _provider.stopSpeaking();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -51,16 +59,14 @@ class _AssistantPageState extends State<AssistantPage> {
     final text = _input.text;
     if (text.trim().length < 3) return;
     _input.clear();
-    final provider = context.read<AssistantProvider>();
     _scrollToEnd();
-    await provider.ask(text);
+    await _provider.ask(text);
     _scrollToEnd();
   }
 
   Future<void> _openSuggestion(FaqSuggestion s) async {
-    final provider = context.read<AssistantProvider>();
     _scrollToEnd();
-    await provider.openSuggestion(s);
+    await _provider.openSuggestion(s);
     _scrollToEnd();
   }
 
@@ -68,10 +74,51 @@ class _AssistantPageState extends State<AssistantPage> {
   Widget build(BuildContext context) {
     final provider = context.watch<AssistantProvider>();
     final messages = provider.messages;
+    final language = provider.language;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: featureAppBar('Assistant santé'),
+      appBar: featureAppBar(
+        language.nom ?? 'Assistant santé',
+        actions: [
+          if (provider.languages.length > 1)
+            PopupMenuButton<AssistantLanguage>(
+              tooltip: 'Langue',
+              initialValue: language,
+              onSelected: provider.setLanguage,
+              itemBuilder: (_) => [
+                for (final l in provider.languages)
+                  PopupMenuItem(value: l, child: Text(l.libelle)),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.translate_rounded, size: 20),
+                    const SizedBox(width: 4),
+                    Text(
+                      language.langue.toUpperCase(),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          IconButton(
+            tooltip: provider.autoRead
+                ? 'Ne plus lire les réponses automatiquement'
+                : 'Lire les réponses automatiquement',
+            onPressed: provider.toggleAutoRead,
+            icon: Icon(
+              provider.autoRead
+                  ? Icons.volume_up_rounded
+                  : Icons.volume_off_rounded,
+              color: provider.autoRead ? AppColors.primary : null,
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -80,7 +127,7 @@ class _AssistantPageState extends State<AssistantPage> {
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: [
-                  const _Intro(),
+                  _Intro(text: language.intro ?? _defaultIntro),
                   if (messages.isEmpty && provider.starters.isNotEmpty) ...[
                     const SectionLabel('Questions fréquentes'),
                     Wrap(
@@ -88,11 +135,9 @@ class _AssistantPageState extends State<AssistantPage> {
                       runSpacing: 8,
                       children: [
                         for (final s in provider.starters)
-                          ActionChip(
-                            label: Text(s.question),
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(color: AppColors.border),
-                            onPressed: () => _openSuggestion(s),
+                          _QuestionChip(
+                            text: s.question,
+                            onTap: () => _openSuggestion(s),
                           ),
                       ],
                     ),
@@ -104,10 +149,11 @@ class _AssistantPageState extends State<AssistantPage> {
                       _AnswerCard(
                         question: m.faq!.question,
                         text: m.faq!.reponse,
+                        listen: _ListenButton(message: m),
                       )
                     else
                       _AssistantReply(
-                        answer: m.answer!,
+                        message: m,
                         feedback: provider.feedbackGiven[m.answer!.id],
                         onRate: (utile) =>
                             provider.rate(m.answer!, utile: utile),
@@ -181,26 +227,77 @@ class _AssistantPageState extends State<AssistantPage> {
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro();
+  const _Intro({required this.text});
+
+  final String text;
 
   @override
-  Widget build(BuildContext context) => const SurfaceCard(
-    color: Color(0xFFFFF4F7),
-    borderColor: Color(0xFFF7DCE4),
+  Widget build(BuildContext context) => SurfaceCard(
+    color: const Color(0xFFFFF4F7),
+    borderColor: const Color(0xFFF7DCE4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.health_and_safety_rounded, color: AppColors.primary),
-        SizedBox(width: 10),
+        const Icon(Icons.health_and_safety_rounded, color: AppColors.primary),
+        const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            'Je réponds avec des conseils validés par des professionnels de '
-            'santé. Je ne remplace pas une consultation : en cas de signe '
-            'inquiétant, allez au centre de santé.',
-            style: TextStyle(fontSize: 12.5, height: 1.4),
-          ),
+          child: Text(text, style: const TextStyle(fontSize: 13, height: 1.4)),
         ),
       ],
+    ),
+  );
+}
+
+/// « Écouter » / « Arrêter » : lit le message à haute voix.
+class _ListenButton extends StatelessWidget {
+  const _ListenButton({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AssistantProvider>();
+    final speaking = provider.speakingKey == message.key;
+    return TextButton.icon(
+      onPressed: () => provider.speak(message),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      icon: Icon(
+        speaking ? Icons.stop_circle_outlined : Icons.volume_up_rounded,
+        size: 20,
+      ),
+      label: Text(speaking ? 'Arrêter' : 'Écouter'),
+    );
+  }
+}
+
+/// Question proposée en un toucher ; le texte passe à la ligne s'il est long.
+class _QuestionChip extends StatelessWidget {
+  const _QuestionChip({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: AppColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 13, color: AppColors.textDark),
+        ),
+      ),
     ),
   );
 }
@@ -227,10 +324,16 @@ class _UserBubble extends StatelessWidget {
 
 /// Réponse validée (titre = la question de la fiche, puis le texte).
 class _AnswerCard extends StatelessWidget {
-  const _AnswerCard({required this.question, required this.text, this.footer});
+  const _AnswerCard({
+    required this.question,
+    required this.text,
+    this.listen,
+    this.footer,
+  });
 
   final String question;
   final String text;
+  final Widget? listen;
   final Widget? footer;
 
   @override
@@ -249,6 +352,8 @@ class _AnswerCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(text, style: const TextStyle(height: 1.45)),
+          if (listen != null)
+            Align(alignment: Alignment.centerLeft, child: listen),
           ?footer,
         ],
       ),
@@ -258,21 +363,23 @@ class _AnswerCard extends StatelessWidget {
 
 class _AssistantReply extends StatelessWidget {
   const _AssistantReply({
-    required this.answer,
+    required this.message,
     required this.feedback,
     required this.onRate,
     required this.onSuggestion,
   });
 
-  final AssistantAnswer answer;
+  final ChatMessage message;
   final bool? feedback;
   final void Function(bool utile) onRate;
   final void Function(FaqSuggestion) onSuggestion;
 
+  AssistantAnswer get answer => message.answer!;
+
   @override
   Widget build(BuildContext context) {
     final rating = Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 4),
       child: feedback != null
           ? const Text(
               'Merci pour votre avis.',
@@ -299,6 +406,7 @@ class _AssistantReply extends StatelessWidget {
               ],
             ),
     );
+    final listen = _ListenButton(message: message);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,15 +465,22 @@ class _AssistantReply extends StatelessWidget {
           _AnswerCard(
             question: answer.reponse!.question,
             text: answer.reponse!.reponse,
+            listen: listen,
             footer: rating,
           )
         else
           Padding(
             padding: const EdgeInsets.only(top: 12, right: 24),
             child: SurfaceCard(
-              child: Text(
-                answer.message ?? '',
-                style: const TextStyle(height: 1.4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    answer.message ?? '',
+                    style: const TextStyle(height: 1.4),
+                  ),
+                  listen,
+                ],
               ),
             ),
           ),
@@ -382,12 +497,7 @@ class _AssistantReply extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final s in answer.suggestions)
-                ActionChip(
-                  label: Text(s.question),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: AppColors.border),
-                  onPressed: () => onSuggestion(s),
-                ),
+                _QuestionChip(text: s.question, onTap: () => onSuggestion(s)),
             ],
           ),
         ],

@@ -9,10 +9,10 @@ class AssistantRepository {
 
   final ApiClient _apiClient;
 
-  Future<AssistantAnswer> ask(String question) async {
+  Future<AssistantAnswer> ask(String question, {String langue = 'fr'}) async {
     final response = await _apiClient.post(
       ApiEndpoints.assistant.question,
-      data: {'question': question},
+      data: {'question': question, 'langue': langue},
     );
     return AssistantAnswer.fromJson(response.data as Map<String, dynamic>);
   }
@@ -25,16 +25,30 @@ class AssistantRepository {
     );
   }
 
-  Future<List<FaqSuggestion>> fetchStarters() async {
-    final response = await _apiClient.get(ApiEndpoints.assistant.suggestions);
+  Future<List<FaqSuggestion>> fetchStarters({String langue = 'fr'}) async {
+    final response = await _apiClient.get(
+      ApiEndpoints.assistant.suggestions,
+      queryParameters: {'langue': langue},
+    );
     return (response.data as List)
         .map((e) => FaqSuggestion.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   /// Une question-réponse touchée dans les suggestions.
-  Future<FaqAnswer> fetchFaq(String id) async {
-    final response = await _apiClient.get(ApiEndpoints.assistant.faq(id));
+  Future<FaqAnswer> fetchFaq(String id, {String langue = 'fr'}) async {
+    final response = await _apiClient.get(
+      ApiEndpoints.assistant.faq(id),
+      queryParameters: {'langue': langue},
+    );
     return FaqAnswer.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Langues activées par l'équipe, avec leur voix de lecture.
+  Future<List<AssistantLanguage>> fetchLanguages() async {
+    final response = await _apiClient.get(ApiEndpoints.assistant.langues);
+    return (response.data as List)
+        .map((e) => AssistantLanguage.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }

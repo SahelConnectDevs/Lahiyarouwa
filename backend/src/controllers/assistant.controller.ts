@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import type { AssistantStatut } from '../models/AssistantQuestion';
 import type { Langue } from '../models/Conseil';
 import * as assistantService from '../services/assistant.service';
+import * as reglageService from '../services/assistantReglage.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import { readPagination } from '../utils/pagination';
 import { bodyData, queryData, routeParam } from '../utils/request';
@@ -24,7 +25,12 @@ export const starter = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const getFaq = asyncHandler(async (req: Request, res: Response) => {
-  res.status(200).json(await assistantService.getPublished(routeParam(req, 'id')));
+  const { langue } = queryData<{ langue?: Langue }>(req);
+  res.status(200).json(await assistantService.getPublished(routeParam(req, 'id'), langue));
+});
+
+export const languages = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await reglageService.activeLanguages());
 });
 
 // --- Admin -------------------------------------------------------------------
@@ -32,6 +38,15 @@ export const getFaq = asyncHandler(async (req: Request, res: Response) => {
 export const stats = asyncHandler(async (req: Request, res: Response) => {
   const { jours } = queryData<{ jours?: number }>(req);
   res.status(200).json(await assistantService.stats(jours));
+});
+
+export const reglages = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await reglageService.listReglages());
+});
+
+export const updateReglage = asyncHandler(async (req: Request, res: Response) => {
+  const input = bodyData<Partial<reglageService.Reglage>>(req);
+  res.status(200).json(await reglageService.updateReglage(routeParam(req, 'langue') as Langue, input));
 });
 
 export const questions = asyncHandler(async (req: Request, res: Response) => {

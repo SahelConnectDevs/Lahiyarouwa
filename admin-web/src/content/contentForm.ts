@@ -18,6 +18,10 @@ interface BaseField {
   required?: boolean;
   /** Occupe toute la largeur du formulaire. */
   wide?: boolean;
+  /** Titre d'une nouvelle partie du formulaire, affiché avant ce champ. */
+  section?: string;
+  /** Texte d'aide sous le titre de la partie. */
+  sectionHint?: string;
 }
 
 export type Field =

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 
 import { api, ApiError, errorMessage } from '../api/client';
@@ -210,13 +210,20 @@ function ContentForm({
       {error && <ErrorBox message={error} />}
       <div className="form-grid">
         {config.fields.map((field) => (
-          <FieldInput
-            key={field.name}
-            field={field}
-            value={values[field.name]}
-            error={errors[field.name]}
-            onChange={(value) => set(field.name, value)}
-          />
+          <Fragment key={field.name}>
+            {field.section && (
+              <div className="form-section field-wide">
+                <h3>{field.section}</h3>
+                {field.sectionHint && <p className="muted small">{field.sectionHint}</p>}
+              </div>
+            )}
+            <FieldInput
+              field={field}
+              value={values[field.name]}
+              error={errors[field.name]}
+              onChange={(value) => set(field.name, value)}
+            />
+          </Fragment>
         ))}
       </div>
       <div className="form-actions">
@@ -242,7 +249,7 @@ function FieldInput({
   error?: string;
   onChange(value: string | boolean): void;
 }) {
-  const id = `field-${field.name.replace('.', '-')}`;
+  const id = `field-${field.name.replaceAll('.', '-')}`;
   const className = `field${field.wide || field.type === 'list' || field.type === 'textarea' ? ' field-wide' : ''}`;
   const footer = (
     <>

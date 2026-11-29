@@ -56,7 +56,7 @@ class _CpnPageState extends State<CpnPage> {
               color: _pink,
               onRefresh: grossesse.load,
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 100),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                 itemCount: visits.length + 1,
                 itemBuilder: (context, index) {
                   if (index == 0) {
@@ -94,7 +94,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 2, 8, 14),
+    padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
     child: Row(
       children: [
         Expanded(
@@ -205,8 +205,7 @@ class _TimelineTile extends StatelessWidget {
   bool get done => visit.isDone;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 86,
+  Widget build(BuildContext context) => IntrinsicHeight(
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -217,12 +216,12 @@ class _TimelineTile extends StatelessWidget {
             children: [
               if (!isLast)
                 Positioned(
-                  top: 19,
+                  top: 24,
                   bottom: 0,
                   child: Container(width: 2, color: const Color(0xFFE6DDE8)),
                 ),
               Positioned(
-                top: 15,
+                top: 22,
                 child: Container(
                   width: 18,
                   height: 18,
@@ -239,117 +238,121 @@ class _TimelineTile extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 10),
         Expanded(
-          child: Material(
-            color: current ? const Color(0xFFFFF0F4) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            elevation: current ? 1.5 : 0,
-            child: InkWell(
-              onTap: onTap,
+          child: Padding(
+            // Espace entre deux consultations ; la ligne de la frise continue.
+            padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
+            child: Material(
+              color: current ? const Color(0xFFFFF0F4) : Colors.white,
               borderRadius: BorderRadius.circular(16),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: current
-                        ? const Color(0xFFF8D7E2)
-                        : const Color(0xFFF1EDF1),
+              elevation: current ? 1.5 : 0,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: current
+                          ? const Color(0xFFF8D7E2)
+                          : const Color(0xFFF1EDF1),
+                    ),
                   ),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'CPN ${visit.numero}',
+                              style: const TextStyle(
+                                color: _CpnPageState._ink,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              visit.periode,
+                              style: const TextStyle(
+                                color: _CpnPageState._muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            'CPN ${visit.numero}',
-                            style: const TextStyle(
-                              color: _CpnPageState._ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            visit.periode,
-                            style: const TextStyle(
-                              color: _CpnPageState._muted,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (done)
-                          Text(
-                            '✓ Effectuée',
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
-                          )
-                        else if (current)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Text(
-                              visit.statut == CpnStatus.enRetard
-                                  ? 'En retard'
-                                  : visit.statut == CpnStatus.enCours
-                                  ? 'En cours'
-                                  : 'Prochaine',
+                          if (done)
+                            Text(
+                              '✓ Effectuée',
                               style: TextStyle(
                                 color: color,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 11,
+                                fontSize: 12,
                               ),
-                            ),
-                          )
-                        else
-                          Text(
-                            _whenLabel(visit),
-                            style: TextStyle(
-                              color: visit.statut == CpnStatus.enRetard
-                                  ? color
-                                  : _CpnPageState._muted,
-                              fontSize: 11,
-                              fontWeight: visit.statut == CpnStatus.enRetard
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                        if (current)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 3),
-                            child: Text(
-                              'Touchez pour le détail',
+                            )
+                          else if (current)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Text(
+                                visit.statut == CpnStatus.enRetard
+                                    ? 'En retard'
+                                    : visit.statut == CpnStatus.enCours
+                                    ? 'En cours'
+                                    : 'Prochaine',
+                                style: TextStyle(
+                                  color: color,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              _whenLabel(visit),
                               style: TextStyle(
-                                color: _CpnPageState._muted,
-                                fontSize: 10,
+                                color: visit.statut == CpnStatus.enRetard
+                                    ? color
+                                    : _CpnPageState._muted,
+                                fontSize: 11,
+                                fontWeight: visit.statut == CpnStatus.enRetard
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ],
+                          if (current)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 3),
+                              child: Text(
+                                'Touchez pour le détail',
+                                style: TextStyle(
+                                  color: _CpnPageState._muted,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

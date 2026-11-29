@@ -27,6 +27,9 @@ async function main(): Promise<void> {
     CORS_ORIGIN: '*',
     WEB_APP_URL: 'http://localhost:5173',
     SMTP_HOST: '',
+    // Assistant : mots-clés seuls, sauf demande contraire (le modèle pèse
+    // 120 Mo et se télécharge à la première question).
+    ASSISTANT_SEMANTIC: process.env.ASSISTANT_SEMANTIC ?? 'off',
   });
 
   const { connectDatabase } = await import('../src/config/db');

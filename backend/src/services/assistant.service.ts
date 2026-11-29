@@ -12,9 +12,10 @@ import { FaqEntry, type FaqEntryDocument } from '../models/FaqEntry';
 import { AppError } from '../utils/AppError';
 import { addDays } from '../utils/dates';
 import { paginated, type Pagination } from '../utils/pagination';
-import { DANGER_MESSAGE, mentionsDanger } from './assistant/danger';
+import { mentionsDanger } from './assistant/danger';
 import { cosine, getEmbedder, type Embedder } from './assistant/embedder';
 import { inverseFrequencies, keywords, overlapScore } from './assistant/text';
+import { getReglage, mentionsCustomDanger } from './assistantReglage.service';
 import { makeContentService } from './content.service';
 
 // Assistant santé « FAQ intelligente » (option A) : il ne rédige jamais. Il
@@ -59,22 +60,77 @@ interface Index {
 
 const indexes = new Map<Langue, Index>();
 
-const phrasesOf = (doc: { question: string; variantes?: string[] }) => [
-  doc.question,
-  ...(doc.variantes ?? []),
-];
+interface Traduction {
+  question?: string | null;
+  variantes?: string[] | null;
+  reponse?: string | null;
+}
+
+/** Texte d'une entrée dans une langue : l'original, sa traduction, ou null. */
+function textIn(doc: FaqEntryDocument, langue: Langue) {
+  if (doc.langue === langue) {
+    return { question: doc.question, variantes: doc.variantes ?? [], reponse: doc.reponse };
+  }
+  const t = doc.traductions?.get(langue) as Traduction | undefined;
+  if (!t?.question || !t.reponse) return null;
+  return { question: t.question, variantes: t.variantes ?? [], reponse: t.reponse };
+}
+
+/** Filtre Mongo : entrées publiées disponibles dans la langue (originales ou traduites). */
+function availableIn(langue: Langue) {
+  return {
+    publie: true,
+    $or: [
+      { langue },
+      {
+        [`traductions.${langue}.question`]: { $nin: [null, ''] },
+        [`traductions.${langue}.reponse`]: { $nin: [null, ''] },
+      },
+    ],
+  };
+}
 
 function embeddingsKey(embedder: Embedder, phrases: string[]): string {
   return `${embedder.id}:${createHash('sha256').update(phrases.join('\n')).digest('hex').slice(0, 16)}`;
 }
 
+/** Vecteurs d'une entrée dans une langue : ceux stockés s'ils sont à jour, sinon calculés et stockés. */
+async function vectorsFor(
+  doc: FaqEntryDocument,
+  langue: Langue,
+  phrases: string[],
+  embedder: Embedder,
+): Promise<number[][]> {
+  const expected = embeddingsKey(embedder, phrases);
+  const original = doc.langue === langue;
+  const stored = original
+    ? { cle: doc.embeddingsCle, vecteurs: doc.toObject().embeddings as unknown as number[][] | undefined }
+    : (doc.toObject({ flattenMaps: true }).embeddingsTraductions?.[langue] as
+        { cle?: string; vecteurs?: number[][] } | undefined);
+  if (stored?.cle === expected && stored.vecteurs?.length === phrases.length) return stored.vecteurs;
+
+  const vectors = await embedder.embed(phrases);
+  // timestamps: false : ne pas modifier updatedAt (sinon l'index se reconstruirait encore).
+  await FaqEntry.updateOne(
+    { _id: doc._id },
+    {
+      $set: original
+        ? { embeddings: vectors, embeddingsCle: expected }
+        : { [`embeddingsTraductions.${langue}`]: { cle: expected, vecteurs: vectors } },
+    },
+    { timestamps: false },
+  );
+  return vectors;
+}
+
 /**
- * Index en mémoire des questions publiées d'une langue, reconstruit quand la
- * base change (nombre ou date de dernière modification) ou que le modèle
- * change. Les vecteurs manquants sont calculés puis stockés en base.
+ * Index en mémoire des questions publiées d'une langue (originales ou
+ * traduites), reconstruit quand la base change (nombre ou date de dernière
+ * modification) ou que le modèle change. Les vecteurs manquants sont calculés
+ * puis stockés en base.
  */
 async function getIndex(langue: Langue, embedder: Embedder | null): Promise<Index> {
-  const filter = { publie: true, langue };
+  const filter = availableIn(langue);
   const [count, latest] = await Promise.all([
     FaqEntry.countDocuments(filter),
     FaqEntry.findOne(filter, 'updatedAt').sort({ updatedAt: -1 }),
@@ -83,33 +139,22 @@ async function getIndex(langue: Langue, embedder: Embedder | null): Promise<Inde
   const cached = indexes.get(langue);
   if (cached?.key === key) return cached;
 
-  const docs = await FaqEntry.find(filter).select('+embeddings +embeddingsCle').sort({ ordre: 1 });
+  const docs = await FaqEntry.find(filter)
+    .select('+embeddings +embeddingsCle +embeddingsTraductions')
+    .sort({ ordre: 1 });
   const entries: IndexedEntry[] = [];
   for (const doc of docs) {
-    const phrases = phrasesOf(doc);
-    let vectors: number[][] | null = null;
-    if (embedder) {
-      const expected = embeddingsKey(embedder, phrases);
-      if (doc.embeddingsCle === expected && doc.embeddings?.length === phrases.length) {
-        vectors = doc.toObject().embeddings as unknown as number[][];
-      } else {
-        vectors = await embedder.embed(phrases);
-        // timestamps: false : ne pas modifier updatedAt (sinon l'index se reconstruirait encore).
-        await FaqEntry.updateOne(
-          { _id: doc._id },
-          { $set: { embeddings: vectors, embeddingsCle: expected } },
-          { timestamps: false },
-        );
-      }
-    }
+    const text = textIn(doc, langue);
+    if (!text) continue;
+    const phrases = [text.question, ...text.variantes];
     entries.push({
       id: doc._id.toString(),
-      question: doc.question,
-      reponse: doc.reponse,
+      question: text.question,
+      reponse: text.reponse,
       categorie: doc.categorie,
       valideePar: doc.valideePar ?? null,
       phrases: phrases.map((p) => new Set(keywords(p))),
-      vectors,
+      vectors: embedder ? await vectorsFor(doc, langue, phrases, embedder) : null,
     });
   }
   const index = { key, entries, idf: inverseFrequencies(entries.flatMap((e) => e.phrases)) };
@@ -130,13 +175,11 @@ export interface AssistantAnswer {
   suggestions: { id: string; question: string }[];
 }
 
-const UNKNOWN_MESSAGE =
-  'Je n’ai pas encore de réponse validée à cette question. Posez-la à votre agent communautaire ou au centre de ' +
-  'santé. Elle est transmise (sans votre nom) à l’équipe pour enrichir l’assistant.';
-
 /** Répond à une question : réponse validée, suggestions, et orientation en cas de danger. */
 export async function ask(question: string, langue: Langue = 'fr'): Promise<AssistantAnswer> {
-  const urgence = mentionsDanger(question);
+  const reglage = await getReglage(langue);
+  // Les signes de danger en français sont toujours cherchés (beaucoup mélangent les langues).
+  const urgence = mentionsDanger(question) || mentionsCustomDanger(question, reglage.motsDanger);
   const embedder = await getEmbedder();
   const index = await getIndex(langue, embedder);
   const queryWords = keywords(question);
@@ -177,7 +220,7 @@ export async function ask(question: string, langue: Langue = 'fr'): Promise<Assi
     id: log._id.toString(),
     statut: answered ? 'repondu' : 'inconnu',
     urgence,
-    messageUrgence: urgence ? DANGER_MESSAGE : null,
+    messageUrgence: urgence ? reglage.messageUrgence : null,
     reponse: answered
       ? {
           id: best.entry.id,
@@ -186,7 +229,7 @@ export async function ask(question: string, langue: Langue = 'fr'): Promise<Assi
           categorie: best.entry.categorie,
         }
       : null,
-    message: answered ? null : UNKNOWN_MESSAGE,
+    message: answered ? null : reglage.messageInconnu,
     suggestions,
   };
 }
@@ -204,15 +247,19 @@ export async function feedback(questionId: string, utile: boolean): Promise<void
 
 /** Questions fréquentes proposées à l'ouverture de l'assistant. */
 export async function starterQuestions(langue: Langue = 'fr', limit = 6) {
-  const docs = await FaqEntry.find({ publie: true, langue }, 'question').sort({ ordre: 1 }).limit(limit);
-  return docs.map((d) => ({ id: d._id.toString(), question: d.question }));
+  const docs = await FaqEntry.find(availableIn(langue), 'question langue traductions')
+    .sort({ ordre: 1 })
+    .limit(limit);
+  return docs.map((d) => ({ id: d._id.toString(), question: textIn(d, langue)!.question }));
 }
 
 /** Une entrée publiée (suggestion touchée) : enregistrée comme question répondue. */
-export async function getPublished(id: string) {
+export async function getPublished(id: string, langue: Langue = 'fr') {
   const doc = await FaqEntry.findOne({ _id: id, publie: true });
   if (!doc) throw AppError.notFound('Question introuvable.');
-  return { id: doc._id.toString(), question: doc.question, reponse: doc.reponse, categorie: doc.categorie };
+  // Pas encore traduite : la version d'origine plutôt que rien.
+  const text = textIn(doc, langue) ?? { question: doc.question, reponse: doc.reponse };
+  return { id: doc._id.toString(), question: text.question, reponse: text.reponse, categorie: doc.categorie };
 }
 
 // --- Admin : amélioration de la base ----------------------------------------

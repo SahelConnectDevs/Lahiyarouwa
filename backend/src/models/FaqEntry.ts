@@ -15,6 +15,19 @@ export const FAQ_CATEGORIES = [
 ] as const;
 export type FaqCategorie = (typeof FAQ_CATEGORIES)[number];
 
+/** Traduction d'une question-réponse dans une autre langue (saisie dans l'admin-web). */
+const traductionSchema = new Schema(
+  {
+    question: { type: String, trim: true, maxlength: 300 },
+    variantes: { type: [String], default: undefined },
+    reponse: { type: String, trim: true, maxlength: 3000 },
+  },
+  { _id: false },
+);
+
+/** Vecteurs d'une traduction (même principe que `embeddings`). */
+const vecteursSchema = new Schema({ cle: String, vecteurs: [[Number]] }, { _id: false });
+
 /**
  * Question-réponse validée de l'assistant santé (gérée depuis l'admin-web).
  * L'assistant ne rédige jamais : il retrouve l'entrée la plus proche de la
@@ -38,6 +51,12 @@ const faqEntrySchema = new Schema(
     // le texte ou le modèle change. Jamais renvoyés aux clients.
     embeddings: { type: [[Number]], select: false },
     embeddingsCle: { type: String, select: false },
+    /**
+     * Traductions par langue (clé = code de langue). Une entrée traduite est
+     * proposée aux utilisatrices de cette langue, dans leur langue.
+     */
+    traductions: { type: Map, of: traductionSchema, default: undefined },
+    embeddingsTraductions: { type: Map, of: vecteursSchema, select: false },
   },
   {
     ...baseSchemaOptions,
@@ -47,6 +66,7 @@ const faqEntrySchema = new Schema(
         baseSchemaOptions.toJSON.transform(doc, ret);
         delete ret.embeddings;
         delete ret.embeddingsCle;
+        delete ret.embeddingsTraductions;
         return ret;
       },
     },

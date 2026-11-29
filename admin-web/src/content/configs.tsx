@@ -57,6 +57,45 @@ const yesNo = (value: unknown, yes: string, no: string) =>
 const weeks = (min: unknown, max: unknown) =>
   min == null && max == null ? <span className="muted">Toutes</span> : `${min ?? 0} – ${max ?? '…'} SA`;
 
+/** Champs de traduction d'une question-réponse dans une langue. */
+function translationFields(code: string, name: string): Field[] {
+  return [
+    {
+      name: `traductions.${code}.question`,
+      label: `Question en ${name}`,
+      type: 'text',
+      max: 300,
+      wide: true,
+      section: `Traduction en ${name}`,
+      sectionHint: `Facultatif. Une fois la question et la réponse traduites, elles sont proposées aux utilisatrices qui ont choisi le ${name} (si la langue est activée dans « Assistant santé › Langues et voix »).`,
+    },
+    {
+      name: `traductions.${code}.variantes`,
+      label: `Autres formulations en ${name}`,
+      type: 'list',
+      hint: 'Une par ligne.',
+      wide: true,
+    },
+    { name: `traductions.${code}.reponse`, label: `Réponse en ${name}`, type: 'textarea', max: 3000, rows: 5, wide: true },
+  ];
+}
+
+function translationBadges(item: ContentItem) {
+  const t = (item.traductions ?? {}) as Record<string, { question?: string | null; reponse?: string | null } | null>;
+  const done = (['ha', 'dje'] as const).filter((code) => t[code]?.question && t[code]?.reponse);
+  return done.length ? (
+    <span className="badges">
+      {done.map((code) => (
+        <Badge key={code} tone="blue">
+          {LANGUES[code]}
+        </Badge>
+      ))}
+    </span>
+  ) : (
+    <span className="muted">—</span>
+  );
+}
+
 const CODE_HINT = 'Identifiant stable utilisé par l’app : minuscules, chiffres et tirets. Évitez de le modifier.';
 
 export const CONTENT_CONFIGS: Record<string, ContentConfig> = {
@@ -127,13 +166,16 @@ export const CONTENT_CONFIGS: Record<string, ContentConfig> = {
         placeholder: 'Nom et fonction du professionnel de santé',
         hint: 'Vide = à faire valider.',
       },
-      { name: 'langue', label: 'Langue', type: 'select', options: opts(LANGUES), defaultValue: 'fr' },
+      { name: 'langue', label: 'Langue d’origine', type: 'select', options: opts(LANGUES), defaultValue: 'fr' },
       { name: 'ordre', label: 'Ordre (questions proposées en premier)', type: 'number' },
       { name: 'publie', label: 'Utilisée par l’assistant', type: 'checkbox', defaultValue: false, wide: true },
+      ...translationFields('ha', 'Hausa'),
+      ...translationFields('dje', 'Zarma'),
     ],
     columns: [
       { label: 'Question', render: (f) => <strong>{String(f.question)}</strong> },
       { label: 'Catégorie', render: (f) => label(FAQ_CATEGORIES, f.categorie) },
+      { label: 'Traductions', render: (f) => translationBadges(f) },
       {
         label: 'Validation',
         render: (f) => (f.valideePar ? <Badge tone="green">{String(f.valideePar)}</Badge> : <Badge tone="orange">À valider</Badge>),

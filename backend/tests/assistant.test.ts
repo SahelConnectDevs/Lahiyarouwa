@@ -196,3 +196,130 @@ describe('Assistant : admin', () => {
     expect(list.body.items[0]).not.toHaveProperty('embeddingsCle');
   });
 });
+
+describe('Assistant : autres langues', () => {
+  const HA = {
+    question: 'Na manta da ƙwayar hana haihuwa, me zan yi?',
+    variantes: ['Na manta ƙwaya jiya'],
+    reponse: 'Ki sha ta da zarar kin tuna.',
+  };
+
+  async function translatePill(adminToken: string) {
+    const pill = await FaqEntry.findOne({ question: 'J’ai oublié ma pilule, que faire ?' });
+    const res = await request(app)
+      .patch(`/api/admin/assistant-faq/${pill!._id}`)
+      .set(bearer(adminToken))
+      .send({ traductions: { ha: HA } });
+    expect(res.status).toBe(200);
+    return { id: pill!._id.toString(), body: res.body };
+  }
+
+  it('une question traduite répond dans la langue de l’utilisatrice', async () => {
+    const admin = await loginAdmin();
+    const { id, body } = await translatePill(admin.token);
+    expect(body.traductions.ha.reponse).toBe(HA.reponse);
+
+    const res = await request(app)
+      .post('/api/assistant/question')
+      .set(bearer(token))
+      .send({ question: 'Na manta ƙwaya jiya, me zan yi?', langue: 'ha' });
+    expect(res.body).toMatchObject({ statut: 'repondu' });
+    expect(res.body.reponse).toMatchObject({ id, question: HA.question, reponse: HA.reponse });
+
+    // Seules les questions traduites sont proposées en hausa.
+    const starters = await request(app).get('/api/assistant/suggestions?langue=ha').set(bearer(token));
+    expect(starters.body).toEqual([{ id, question: HA.question }]);
+    const faq = await request(app).get(`/api/assistant/faq/${id}?langue=ha`).set(bearer(token));
+    expect(faq.body.reponse).toBe(HA.reponse);
+  });
+
+  it('avec le modèle, les vecteurs de la traduction sont calculés et gardés à part', async () => {
+    const fake = fakeEmbedder();
+    setEmbedderForTests(fake);
+    const admin = await loginAdmin();
+    await translatePill(admin.token);
+    await request(app)
+      .post('/api/assistant/question')
+      .set(bearer(token))
+      .send({ question: 'pilule', langue: 'ha' });
+    const doc = await FaqEntry.findOne({ question: 'J’ai oublié ma pilule, que faire ?' }).select(
+      '+embeddingsTraductions',
+    );
+    expect(doc?.embeddingsTraductions?.get('ha')?.vecteurs).toHaveLength(2);
+  });
+
+  it('refuse une langue de traduction inconnue', async () => {
+    const admin = await loginAdmin();
+    const pill = await FaqEntry.findOne();
+    const res = await request(app)
+      .patch(`/api/admin/assistant-faq/${pill!._id}`)
+      .set(bearer(admin.token))
+      .send({ traductions: { en: HA } });
+    expect(res.status).toBe(422);
+  });
+
+  it('réglages par langue : textes, mots de danger, voix et activation', async () => {
+    const admin = await loginAdmin();
+    let langues = await request(app).get('/api/assistant/langues').set(bearer(token));
+    expect(langues.body.map((l: { langue: string }) => l.langue)).toEqual(['fr']);
+    expect(langues.body[0]).toMatchObject({ voix: 'fr-FR', libelle: 'Français' });
+
+    const put = await request(app)
+      .patch('/api/admin/assistant/reglages/ha')
+      .set(bearer(admin.token))
+      .send({
+        actif: true,
+        nom: 'Mai taimako',
+        messageInconnu: 'Ban da amsa tukuna.',
+        messageUrgence: 'Ki je asibiti yanzu.',
+        motsDanger: ['zubar jini'],
+        voix: 'ha-NG',
+        vitesse: 0.4,
+      });
+    expect(put.status).toBe(200);
+
+    langues = await request(app).get('/api/assistant/langues').set(bearer(token));
+    expect(langues.body.find((l: { langue: string }) => l.langue === 'ha')).toMatchObject({
+      nom: 'Mai taimako',
+      voix: 'ha-NG',
+      vitesse: 0.4,
+    });
+
+    const res = await request(app)
+      .post('/api/assistant/question')
+      .set(bearer(token))
+      .send({ question: 'Ina zubar jini sosai', langue: 'ha' });
+    expect(res.body).toMatchObject({
+      statut: 'inconnu',
+      urgence: true,
+      messageUrgence: 'Ki je asibiti yanzu.',
+      message: 'Ban da amsa tukuna.',
+    });
+
+    const list = await request(app).get('/api/admin/assistant/reglages').set(bearer(admin.token));
+    expect(list.body.map((r: { langue: string }) => r.langue)).toEqual(['fr', 'ha', 'dje']);
+    expect(list.body[0]).toMatchObject({ actif: true, questionsTraduites: list.body[0].questionsTotal });
+  });
+
+  it('le français reste toujours actif, et les réglages sont réservés aux admins', async () => {
+    const admin = await loginAdmin();
+    await request(app)
+      .patch('/api/admin/assistant/reglages/fr')
+      .set(bearer(admin.token))
+      .send({ actif: false });
+    const langues = await request(app).get('/api/assistant/langues').set(bearer(token));
+    expect(langues.body.map((l: { langue: string }) => l.langue)).toEqual(['fr']);
+
+    const denied = await request(app)
+      .patch('/api/admin/assistant/reglages/ha')
+      .set(bearer(token))
+      .send({ actif: true });
+    expect(denied.status).toBe(403);
+    const bad = await request(app)
+      .patch('/api/admin/assistant/reglages/ha')
+      .set(bearer(admin.token))
+      .send({ voix: 'pas une voix !', vitesse: 3 });
+    expect(bad.status).toBe(422);
+    expect(Object.keys(bad.body.errors)).toEqual(expect.arrayContaining(['voix', 'vitesse']));
+  });
+});

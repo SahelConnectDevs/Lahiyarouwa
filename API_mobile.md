@@ -260,7 +260,8 @@ L'assistant **ne rédige jamais** : il retrouve, parmi les questions-réponses v
 | POST | `/assistant/question` | `{ question (3 à 500 caractères), langue? }` (30 par 10 min et par compte) | voir ci-dessous |
 | POST | `/assistant/avis` | `{ id, utile: bool }` | 204 (un seul avis par question) |
 | GET | `/assistant/suggestions` | `?langue=` | `[{ id, question }]` : 6 questions fréquentes |
-| GET | `/assistant/faq/:id` | — | `{ id, question, reponse, categorie }` |
+| GET | `/assistant/faq/:id` | `?langue=` | `{ id, question, reponse, categorie }` (version d'origine si pas encore traduite) |
+| GET | `/assistant/langues` | — | `[{ langue, libelle, nom, intro, voix, vitesse }]` : langues activées dans l'admin-web (le français toujours) |
 
 Réponse de `/assistant/question` :
 
@@ -273,8 +274,10 @@ Réponse de `/assistant/question` :
 
 - `urgence: true` : la question évoque un signe de danger (saignement, convulsions, fièvre, perte des eaux, bébé qui ne bouge plus…). L'app affiche `messageUrgence` et un bouton vers le signalement d'alerte (`SignalerSignePage`), quelle que soit la réponse trouvée.
 - `statut: "inconnu"` : aucune réponse validée ne correspond. `message` oriente vers l'agent ou le centre de santé ; la question remonte à l'équipe (admin-web « Assistant santé »).
+- **Langues** : `langue` (`fr`, `ha`, `dje`) choisit les questions-réponses traduites dans cette langue et les messages (`message`, `messageUrgence`) réglés pour elle dans l'admin-web. Les mots de danger de la langue s'ajoutent à la détection en français.
+- **Lecture à haute voix** : faite sur le téléphone (`flutter_tts`), avec la `voix` (code BCP 47) et la `vitesse` de la langue renvoyées par `/assistant/langues`. Si le téléphone n'a pas cette voix, l'app le dit.
 
-**Flutter** : `AssistantRepository`, `AssistantProvider` (conversation en mémoire, avis), écran `features/assistant_ia/screens/assistant_page.dart`, accessible depuis « Plus › Mon suivi ».
+**Flutter** : `AssistantRepository`, `AssistantProvider` (conversation en mémoire, langue, avis, lecture), `services/speech_reader.dart` (`SpeechReader`, injecté pour les tests), écran `features/assistant_ia/screens/assistant_page.dart`, accessible depuis la carte « Une question sur votre santé ? » de l'accueil et depuis « Plus › Mon suivi ».
 
 ## 10. À venir
 

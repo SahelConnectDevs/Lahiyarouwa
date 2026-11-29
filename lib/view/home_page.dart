@@ -15,8 +15,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _currentIndex = 0;
-  final List<Widget> _pages = [
-    const AccueilPage(),
+
+  late final List<Widget> _pages = [
+    AccueilPage(onOpenTab: (index) => setState(() => _currentIndex = index)),
     const CpnPage(),
     const VaccinPage(),
     const ContractionPage(),

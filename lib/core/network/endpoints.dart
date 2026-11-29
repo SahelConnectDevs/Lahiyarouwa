@@ -132,4 +132,7 @@ class AssistantEndpoints {
   /// Questions proposées à l'ouverture.
   String get suggestions => '/assistant/suggestions';
   String faq(String id) => '/assistant/faq/$id';
+
+  /// Langues proposées (textes et voix de lecture réglés dans l'admin-web).
+  String get langues => '/assistant/langues';
 }

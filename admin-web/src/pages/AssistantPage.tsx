@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { api, errorMessage } from '../api/client';
-import type { Paginated } from '../api/types';
+import type { AssistantReglage, Langue, Paginated } from '../api/types';
 import { Badge, Empty, ErrorBox, Loading, PageHeader, Pagination, StatCard } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { formatDateTime } from '../utils/format';
+import { LanguageSettings } from './AssistantLanguages';
 
 interface AssistantStats {
   jours: number;
@@ -59,6 +60,10 @@ export function AssistantPage() {
       api<Paginated<AskedQuestion>>('/admin/assistant/questions', { query: { ...tab.query, page }, signal }),
     `${tab.key}-${page}`,
   );
+  const reglages = useApi(
+    (signal) => api<AssistantReglage[]>('/admin/assistant/reglages', { signal }),
+    'assistant-reglages',
+  );
   const s = stats.data;
 
   return (
@@ -87,7 +92,14 @@ export function AssistantPage() {
         </div>
       )}
 
-      <TryIt />
+      <TryIt languages={reglages.data?.filter((r) => r.actif) ?? []} />
+
+      <LanguageSettings
+        reglages={reglages.data}
+        error={reglages.error}
+        onRetry={reglages.reload}
+        onSaved={reglages.reload}
+      />
 
       <section className="card">
         <div className="tabs" role="tablist">
@@ -150,8 +162,9 @@ export function AssistantPage() {
 }
 
 /** Essai en direct : pose une question comme le ferait une utilisatrice. */
-function TryIt() {
+function TryIt({ languages }: { languages: AssistantReglage[] }) {
   const [question, setQuestion] = useState('');
+  const [langue, setLangue] = useState<Langue>('fr');
   const [answer, setAnswer] = useState<TestAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -161,7 +174,7 @@ function TryIt() {
     setAsking(true);
     setError(null);
     try {
-      setAnswer(await api<TestAnswer>('/assistant/question', { method: 'POST', body: { question: question.trim() } }));
+      setAnswer(await api<TestAnswer>('/assistant/question', { method: 'POST', body: { question: question.trim(), langue } }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -173,6 +186,15 @@ function TryIt() {
     <form className="card" onSubmit={onSubmit}>
       <h2 className="section-title">Essayer l’assistant</h2>
       <div className="try-row">
+        {languages.length > 1 && (
+          <select aria-label="Langue" value={langue} onChange={(e) => setLangue(e.target.value as Langue)}>
+            {languages.map((l) => (
+              <option key={l.langue} value={l.langue}>
+                {l.libelle}
+              </option>
+            ))}
+          </select>
+        )}
         <input
           value={question}
           maxLength={500}

@@ -49,6 +49,7 @@ dependencies:
   # 22.x : compileSdk 36 (la 23 exige le SDK Android 37).
   flutter_local_notifications: ^22.3.3
   workmanager: ^0.10.10
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:

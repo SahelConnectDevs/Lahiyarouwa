@@ -14,16 +14,31 @@ const STOPWORDS = new Set(
   ).split(' '),
 );
 
+const SPECIAL_LETTERS: Record<string, string> = {
+  ɓ: 'b',
+  ƙ: 'k',
+  ɗ: 'd',
+  ƴ: 'y',
+  ŋ: 'n',
+  ɲ: 'ny',
+  ɛ: 'e',
+  ɔ: 'o',
+};
+
 /** Minuscules, sans accents ni ponctuation, apostrophes retirées. */
 export function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[’']/g, ' ')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[’']/g, ' ')
+      // Lettres du hausa et du zarma, sinon effacées par le filtre ci-dessous.
+      .replace(/[ɓƙɗƴŋɲɛɔ]/g, (c) => SPECIAL_LETTERS[c] ?? c)
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 /** Racine grossière : retire pluriels et quelques terminaisons courantes. */

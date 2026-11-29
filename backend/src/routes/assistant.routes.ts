@@ -20,5 +20,6 @@ router.post('/question', assistantRateLimit, askValidator, validate, assistant.a
 router.post('/avis', feedbackValidator, validate, assistant.feedback);
 router.get('/suggestions', starterValidator, validate, assistant.starter);
 router.get('/faq/:id', faqIdParam, validate, assistant.getFaq);
+router.get('/langues', assistant.languages);
 
 export default router;

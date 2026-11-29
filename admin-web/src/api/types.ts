@@ -124,6 +124,28 @@ export interface ContentItem {
   [field: string]: unknown;
 }
 
+// --- Assistant santé (backend/src/services/assistantReglage.service.ts) ---
+
+export type Langue = 'fr' | 'ha' | 'dje';
+
+/** Personnalisation de l'assistant pour une langue. */
+export interface AssistantReglage {
+  langue: Langue;
+  libelle: string;
+  actif: boolean;
+  nom: string;
+  intro: string;
+  messageInconnu: string;
+  messageUrgence: string;
+  motsDanger: string[];
+  /** Voix de synthèse du téléphone (code BCP 47), ou null. */
+  voix: string | null;
+  /** 0,2 (lent) à 1 (normal). */
+  vitesse: number;
+  questionsTraduites: number;
+  questionsTotal: number;
+}
+
 // --- Espace agent communautaire (backend/src/services/relais.service.ts) ---
 
 export type FollowUpType = 'appel' | 'visite' | 'orientation' | 'autre';

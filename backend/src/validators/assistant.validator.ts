@@ -26,7 +26,7 @@ export const feedbackValidator = [
 
 export const starterValidator = [langue(query)];
 
-export const faqIdParam = [param('id').isMongoId().withMessage('Identifiant invalide.')];
+export const faqIdParam = [param('id').isMongoId().withMessage('Identifiant invalide.'), langue(query)];
 
 // --- Admin -------------------------------------------------------------------
 
@@ -59,6 +59,44 @@ export const faqValidator = (partial: boolean) => [
   optionalText('valideePar', 120),
   body('ordre').optional().isInt().toInt(),
   body('publie').optional().isBoolean({ strict: true }).withMessage('publie doit valoir true ou false.'),
+  body('traductions')
+    .optional({ values: 'null' })
+    .isObject()
+    .withMessage('Traductions invalides.')
+    .bail()
+    .custom((value: Record<string, unknown>) =>
+      Object.keys(value).every((k) => (LANGUES as readonly string[]).includes(k)),
+    )
+    .withMessage('Langue de traduction inconnue.'),
+  ...LANGUES.flatMap((l) => [
+    optionalText(`traductions.${l}.question`, 300),
+    optionalText(`traductions.${l}.reponse`, 3000),
+    body(`traductions.${l}.variantes`)
+      .optional({ values: 'null' })
+      .isArray({ max: 30 })
+      .withMessage('Liste invalide.'),
+    body(`traductions.${l}.variantes.*`).isString().trim().notEmpty().isLength({ max: 300 }),
+  ]),
+];
+
+export const reglageParam = [param('langue').isIn(LANGUES).withMessage('Langue invalide.')];
+
+export const reglageValidator = [
+  ...reglageParam,
+  body('actif').optional().isBoolean({ strict: true }).withMessage('actif doit valoir true ou false.'),
+  optionalText('nom', 60),
+  optionalText('intro', 600),
+  optionalText('messageInconnu', 600),
+  optionalText('messageUrgence', 600),
+  body('motsDanger').optional().isArray({ max: 100 }).withMessage('Liste invalide.'),
+  body('motsDanger.*').isString().trim().notEmpty().isLength({ max: 80 }),
+  body('voix')
+    .optional({ values: 'null' })
+    .isString()
+    .trim()
+    .matches(/^$|^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/)
+    .withMessage('Code de voix invalide (ex. fr-FR, ha-NG).'),
+  body('vitesse').optional().isFloat({ min: 0.2, max: 1 }).withMessage('Vitesse entre 0,2 et 1.').toFloat(),
 ];
 
 export const faqListValidator = [

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+/// Carte « Prochain CPN » / « Prochain vaccin » de l'accueil : un titre,
+/// puis trois lignes d'information. Toute la carte est cliquable.
 class InfoCardWidget extends StatelessWidget {
   const InfoCardWidget({
     super.key,
@@ -22,127 +24,94 @@ class InfoCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 120),
-      padding: const EdgeInsets.all(10),
-
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF0E6EC)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFF0E6EC)),
       ),
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // =========================
-          // TITRE
-          // =========================
-          Row(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF172033),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 5),
-
-              GestureDetector(
-                onTap: onTap,
-                child: const Text(
-                  'Voir tout',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFFD81B60),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          // =========================
-          // CONTENU
-          // =========================
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ICÔNE
-              Container(
-                width: 45,
-                height: 55,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE7F0),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(icon, size: 23, color: iconColor),
-              ),
-
-              const SizedBox(width: 8),
-
-              // INFORMATIONS
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      info1,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
+                        color: Color(0xFF172033),
                       ),
                     ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      info2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: Color(0xFFD81B60),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE7F0),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      info3,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Icon(icon, size: 22, color: iconColor),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          info1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF172033),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          info2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFD81B60),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                info3,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF7A8190)),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
