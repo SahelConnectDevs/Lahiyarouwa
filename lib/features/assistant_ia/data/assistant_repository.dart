@@ -1,5 +1,6 @@
 import '../../../core/network/api_client.dart';
 import '../../../core/network/endpoints.dart';
+import '../../../core/services/voice_recorder.dart';
 import 'models/assistant_models.dart';
 
 /// Assistant santé : réponses validées retrouvées par l'API (modèle local
@@ -44,11 +45,15 @@ class AssistantRepository {
     return FaqAnswer.fromJson(response.data as Map<String, dynamic>);
   }
 
-  /// Langues activées par l'équipe, avec leur voix de lecture.
-  Future<List<AssistantLanguage>> fetchLanguages() async {
-    final response = await _apiClient.get(ApiEndpoints.assistant.langues);
-    return (response.data as List)
-        .map((e) => AssistantLanguage.fromJson(e as Map<String, dynamic>))
-        .toList();
+  /// Message vocal pour l'agent (l'assistant ne l'écoute pas : il le
+  /// transmet). Renvoie le message de confirmation à afficher.
+  Future<String> sendVoice(RecordedVoice voice, {String langue = 'fr'}) async {
+    final response = await _apiClient.postBytes(
+      ApiEndpoints.assistant.vocal,
+      voice.bytes,
+      contentType: voice.mimeType,
+      queryParameters: {'duree': voice.seconds, 'langue': langue},
+    );
+    return (response.data as Map<String, dynamic>)['message'] as String;
   }
 }

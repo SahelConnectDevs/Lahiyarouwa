@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/utils/load_status.dart';
 import '../features/conseils/data/models/conseil_model.dart';
 import '../features/conseils/providers/conseil_provider.dart';
+import 'listen_button.dart';
 
 /// Onglet « Conseils » du suivi de grossesse : conseils publiés depuis
 /// l'admin-web, adaptés à la semaine de grossesse.
@@ -141,9 +142,17 @@ class _ConseilCard extends StatelessWidget {
               Text(
                 conseil.contenu,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
                   height: 1.4,
                   color: Color(0xFF55515A),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ListenButton(
+                  id: 'conseil:${conseil.id}',
+                  text: '${conseil.titre}. ${conseil.contenu}',
+                  langue: conseil.langue,
                 ),
               ),
             ],

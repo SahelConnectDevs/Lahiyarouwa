@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/services/voice_recorder.dart';
 import '../../../core/network/endpoints.dart';
 
 /// Signalement d'un signe inquiétant (transmis à l'équipe et à l'agent
@@ -22,14 +23,26 @@ class AlerteRepository {
     'Autre signe',
   ];
 
-  Future<void> signal({required String signe, String? details}) async {
-    await _apiClient.post(
+  /// Enregistre le signalement et renvoie l'identifiant de l'alerte.
+  Future<String> signal({required String signe, String? details}) async {
+    final response = await _apiClient.post(
       ApiEndpoints.alertes.list,
       data: {
         'signe': signe,
         if (details != null && details.trim().isNotEmpty)
           'details': details.trim(),
       },
+    );
+    return (response.data as Map<String, dynamic>)['id'].toString();
+  }
+
+  /// Joint un message vocal (enregistré à la place du texte) à l'alerte.
+  Future<void> attachVoice(String alertId, RecordedVoice voice) async {
+    await _apiClient.postBytes(
+      ApiEndpoints.alertes.vocal(alertId),
+      voice.bytes,
+      contentType: voice.mimeType,
+      queryParameters: {'duree': voice.seconds},
     );
   }
 }

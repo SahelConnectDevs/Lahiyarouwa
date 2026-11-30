@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import * as pf from '../controllers/pf.controller';
+import * as voice from '../controllers/voice.controller';
 import { audit } from '../middlewares/audit.middleware';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
@@ -47,6 +48,7 @@ router.post(
   pf.relaisAddFollowUp,
 );
 router.get('/alertes', relaisAlertsQueryValidator, validate, pf.relaisAlerts);
+router.get('/vocaux', voice.relaisList);
 router.patch(
   '/alertes/:id',
   objectIdParam(),

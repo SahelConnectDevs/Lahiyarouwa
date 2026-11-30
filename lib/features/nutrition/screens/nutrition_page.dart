@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/utils/load_status.dart';
 import '../../../widgets/feature_ui.dart';
+import '../../../widgets/language_menu_button.dart';
+import '../../../widgets/listen_button.dart';
 import '../data/models/nutrition_models.dart';
 import '../providers/nutrition_provider.dart';
 
@@ -41,6 +43,7 @@ class _NutritionPageState extends State<NutritionPage> {
           surfaceTintColor: Colors.white,
           centerTitle: true,
           foregroundColor: AppColors.textDark,
+          actions: const [LanguageMenuButton()],
           title: const Text(
             'Nutrition',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
@@ -271,6 +274,14 @@ class FicheCard extends StatelessWidget {
               const SizedBox(height: 6),
               _Chips(items: fiche.aEviter, color: AppColors.danger),
             ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ListenButton(
+                id: 'nutrition:${fiche.code}',
+                text: fiche.spokenText,
+                langue: fiche.langue,
+              ),
+            ),
           ],
         ),
       ),

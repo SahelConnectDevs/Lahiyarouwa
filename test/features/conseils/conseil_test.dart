@@ -64,7 +64,10 @@ void main() {
       repository = MockConseilRepository();
       provider = ConseilProvider(repository);
       when(
-        () => repository.fetch(semaine: any(named: 'semaine')),
+        () => repository.fetch(
+          semaine: any(named: 'semaine'),
+          langue: any(named: 'langue'),
+        ),
       ).thenAnswer((_) async => conseils);
     });
 
@@ -81,7 +84,7 @@ void main() {
       await provider.load(semaine: 22);
       await provider.refresh();
 
-      verify(() => repository.fetch(semaine: 22)).called(2);
+      verify(() => repository.fetch(semaine: 22, langue: 'fr')).called(2);
     });
 
     test('aucun conseil du jour sans conseils', () {

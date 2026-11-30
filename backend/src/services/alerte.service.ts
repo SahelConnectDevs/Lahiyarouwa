@@ -31,7 +31,8 @@ export async function listAll(
       .limit(pagination.limit)
       .populate('user', 'name phone')
       .populate('relais', 'name phone')
-      .populate('traiteePar', 'name'),
+      .populate('traiteePar', 'name')
+      .populate('vocal', 'duree ecouteLe'),
     Alert.countDocuments(query),
   ]);
   return paginated(items, total, pagination);

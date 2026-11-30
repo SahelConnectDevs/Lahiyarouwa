@@ -114,8 +114,23 @@ export interface Alert {
   noteSuivi?: string;
   traiteePar?: UserRef | null;
   traiteeLe?: string;
+  /** Message vocal joint par l'utilisatrice. */
+  vocal?: { id: string; duree?: number | null; ecouteLe?: string | null } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Message vocal d'une utilisatrice (backend/src/services/voice.service.ts). */
+export interface VoiceMessage {
+  id: string;
+  user: (UserRef & { secteur?: string | null }) | null;
+  contexte: 'alerte' | 'assistant';
+  alerte?: { id: string; signe: string; statut: AlertStatus } | null;
+  langue?: 'fr' | 'ha' | 'dje' | null;
+  duree?: number | null;
+  ecouteLe?: string | null;
+  ecoutePar?: { name: string } | null;
+  date: string;
 }
 
 /** Document de contenu éditable (conseil, vaccin, étape CPN, méthode PF). */

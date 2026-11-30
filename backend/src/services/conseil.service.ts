@@ -44,6 +44,8 @@ export const methodeAdmin = makeContentService<ContraceptiveMethodDocument>(Cont
 /**
  * Conseils publiés pour l'app. `semaine` (semaine de grossesse en cours)
  * garde les conseils sans fenêtre + ceux dont la fenêtre inclut cette semaine.
+ * Sans conseil traduit dans la langue demandée, les conseils en français sont
+ * renvoyés (chaque conseil indique sa `langue`, pour la voix de lecture).
  */
 export async function listPublished(filter: {
   categorie?: ConseilCategorie;
@@ -59,5 +61,7 @@ export async function listPublished(filter: {
       { $or: [{ semaineMax: null }, { semaineMax: { $gte: filter.semaine } }] },
     ];
   }
-  return Conseil.find(query).sort({ ordre: 1, createdAt: -1 }).limit(200);
+  const found = await Conseil.find(query).sort({ ordre: 1, createdAt: -1 }).limit(200);
+  if (found.length || query.langue === 'fr') return found;
+  return listPublished({ ...filter, langue: 'fr' });
 }

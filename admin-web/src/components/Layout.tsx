@@ -14,6 +14,7 @@ const AGENT_NAV: NavGroup[] = [
       { to: '/beneficiaires', label: 'Mes bénéficiaires', icon: '♀' },
       { to: '/beneficiaires/nouvelle', label: 'Inscrire une femme', icon: '+' },
       { to: '/alertes', label: 'Mes alertes', icon: '!' },
+      { to: '/vocaux', label: 'Messages vocaux', icon: '🎤' },
     ],
   },
 ];
@@ -26,6 +27,7 @@ const NAV: NavGroup[] = [
       { to: '/indicateurs', label: 'Indicateurs et exports', icon: '▤' },
       { to: '/alertes', label: 'Alertes', icon: '!' },
       { to: '/messages', label: 'Messages', icon: '✉' },
+      { to: '/vocaux', label: 'Messages vocaux', icon: '🎤' },
     ],
   },
   {

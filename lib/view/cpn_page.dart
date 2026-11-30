@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/utils/dates.dart';
 import '../features/grossesse/data/models/cpn_visit_model.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
+import '../widgets/listen_button.dart';
 import 'ddr_page.dart';
 
 class CpnPage extends StatefulWidget {
@@ -423,7 +424,22 @@ class _CpnDetailPage extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          Center(
+            // Étapes CPN rédigées en français : voix française.
+            child: ListenButton(
+              id: 'cpn:${visit.numero}',
+              langue: 'fr',
+              text: [
+                'Consultation prénatale ${visit.numero}. ${visit.titre}, '
+                    '${visit.periode}.',
+                if (visit.examens.isNotEmpty)
+                  'Examens et soins : ${visit.examens.join('. ')}.',
+                if (visit.aApporter.isNotEmpty)
+                  'À apporter : ${visit.aApporter.join('. ')}.',
+              ].join(' '),
+            ),
+          ),
+          const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(

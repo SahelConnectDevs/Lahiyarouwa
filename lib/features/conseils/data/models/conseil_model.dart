@@ -6,6 +6,7 @@ class ConseilModel {
     required this.contenu,
     required this.categorie,
     this.icone,
+    this.langue = 'fr',
   });
 
   factory ConseilModel.fromJson(Map<String, dynamic> json) => ConseilModel(
@@ -14,6 +15,7 @@ class ConseilModel {
     contenu: json['contenu'] as String,
     categorie: (json['categorie'] as String?) ?? 'general',
     icone: json['icone'] as String?,
+    langue: (json['langue'] as String?) ?? 'fr',
   );
 
   final String id;
@@ -25,4 +27,8 @@ class ConseilModel {
 
   /// Nom d'icône Material choisi dans l'admin (ex: `water_drop`), facultatif.
   final String? icone;
+
+  /// Langue du texte (voix de lecture) : celle demandée, ou `fr` si le
+  /// conseil n'est pas encore traduit.
+  final String langue;
 }

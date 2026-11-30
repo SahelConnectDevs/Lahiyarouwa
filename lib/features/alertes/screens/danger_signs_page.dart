@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../view/contraction_page.dart' show SignalerSignePage;
 import '../../../widgets/feature_ui.dart';
+import '../../../widgets/listen_button.dart';
 
 /// « Signes de danger » (Plus › Santé & assistance) : quand consulter sans
 /// attendre, pendant la grossesse et pour le nouveau-né, avec un accès
@@ -87,6 +88,18 @@ class DangerSignsPage extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ListenButton(
+            id: 'signes-danger',
+            langue: 'fr',
+            text:
+                'Signes de danger. Si vous avez un de ces signes, allez tout '
+                'de suite au centre de santé. Pendant la grossesse : '
+                '${_grossesse.map((s) => s.$2).join('. ')}. Chez le '
+                'nouveau-né : ${_bebe.map((s) => s.$2).join('. ')}.',
           ),
         ),
         const SectionLabel('Pendant la grossesse'),

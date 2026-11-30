@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api, errorMessage } from '../api/client';
 import type { Alert, AlertStatus, Paginated } from '../api/types';
 import { Badge, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination } from '../components/ui';
+import { VoicePlayer } from '../components/VoicePlayer';
 import { useApi } from '../hooks/useApi';
 import { ALERT_STATUS_LABELS, formatDateTime } from '../utils/format';
 
@@ -100,6 +101,7 @@ export function AlertsPage() {
                       </td>
                       <td>
                         <strong>{alert.signe}</strong>
+                        {alert.vocal && <Badge tone="blue">🎤 Message vocal</Badge>}
                         {alert.details && <div className="muted small clamp">{alert.details}</div>}
                       </td>
                       <td>{alert.relais?.name ?? <span className="muted">Aucun</span>}</td>
@@ -213,6 +215,12 @@ export function AlertForm({
         )}
       </ul>
       {alert.details && <blockquote className="quote">{alert.details}</blockquote>}
+      {alert.vocal && (
+        <div className="voice-block">
+          <span className="small">Message vocal de la bénéficiaire :</span>
+          <VoicePlayer id={alert.vocal.id} duree={alert.vocal.duree} />
+        </div>
+      )}
 
       {error && <ErrorBox message={error} />}
       <label className="field">

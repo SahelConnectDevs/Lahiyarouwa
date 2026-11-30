@@ -8,12 +8,12 @@ class ConseilRepository {
 
   final ApiClient _apiClient;
 
-  /// Conseils publiés en français ; avec [semaine], seulement ceux
-  /// pertinents à ce stade de la grossesse.
-  Future<List<ConseilModel>> fetch({int? semaine}) async {
+  /// Conseils publiés dans [langue] (en français s'il n'y en a pas encore) ;
+  /// avec [semaine], seulement ceux pertinents à ce stade de la grossesse.
+  Future<List<ConseilModel>> fetch({int? semaine, String langue = 'fr'}) async {
     final response = await _apiClient.get(
       ApiEndpoints.conseils.list,
-      queryParameters: {'langue': 'fr', 'semaine': ?semaine},
+      queryParameters: {'langue': langue, 'semaine': ?semaine},
     );
     return (response.data as List)
         .map((e) => ConseilModel.fromJson(e as Map<String, dynamic>))

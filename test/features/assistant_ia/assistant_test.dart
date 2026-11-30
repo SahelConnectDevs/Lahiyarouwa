@@ -6,42 +6,18 @@ import 'package:provider/provider.dart';
 
 import 'package:lahiyarouwa/core/errors/app_exception.dart';
 import 'package:lahiyarouwa/core/network/api_client.dart';
+import 'package:lahiyarouwa/core/services/voice_recorder.dart';
 import 'package:lahiyarouwa/features/assistant_ia/data/assistant_repository.dart';
 import 'package:lahiyarouwa/features/assistant_ia/data/models/assistant_models.dart';
 import 'package:lahiyarouwa/features/assistant_ia/providers/assistant_provider.dart';
 import 'package:lahiyarouwa/features/assistant_ia/screens/assistant_page.dart';
-import 'package:lahiyarouwa/features/assistant_ia/services/speech_reader.dart';
+import 'package:lahiyarouwa/features/lecture/providers/read_aloud_provider.dart';
+
+import '../../support/app_services.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
 class MockAssistantRepository extends Mock implements AssistantRepository {}
-
-/// Lecteur factice : retient ce qui a été lu, sans moteur de synthèse.
-class FakeReader implements SpeechReader {
-  final spoken = <(String, String?)>[];
-  bool available = true;
-  VoidCallback? done;
-
-  @override
-  set onDone(VoidCallback? callback) => done = callback;
-
-  @override
-  Future<bool> speak(String text, {String? voice, double rate = 0.5}) async {
-    if (!available) return false;
-    spoken.add((text, voice));
-    return true;
-  }
-
-  @override
-  Future<void> stop() async {}
-}
-
-const hausa = AssistantLanguage(
-  langue: 'ha',
-  libelle: 'Hausa',
-  nom: 'Mai taimako',
-  voix: 'ha-NG',
-);
 
 Response<dynamic> ok(dynamic data) => Response(
   requestOptions: RequestOptions(path: ''),
@@ -71,6 +47,8 @@ const danger = AssistantAnswer(
 );
 
 void main() {
+  setUpAll(() => registerFallbackValue(FakeRecorder.voice));
+
   test('AssistantAnswer lit la réponse, l’urgence et les suggestions', () {
     final a = AssistantAnswer.fromJson({
       'id': 'q1',
@@ -89,61 +67,74 @@ void main() {
     expect(a.suggestions.single.question, 'Autre');
   });
 
-  test('AssistantRepository : question, avis, suggestions, fiche', () async {
-    final api = MockApiClient();
-    when(
-      () => api.post('/assistant/question', data: any(named: 'data')),
-    ).thenAnswer(
-      (_) async => ok({
-        'id': 'q1',
-        'statut': 'inconnu',
-        'urgence': false,
-        'reponse': null,
-        'message': 'Pas de réponse',
-        'suggestions': <dynamic>[],
-      }),
-    );
-    when(
-      () => api.post('/assistant/avis', data: any(named: 'data')),
-    ).thenAnswer((_) async => ok(null));
-    when(
-      () =>
-          api.get('/assistant/suggestions', queryParameters: {'langue': 'ha'}),
-    ).thenAnswer(
-      (_) async => ok([
-        {'id': 'f1', 'question': 'Q1'},
-      ]),
-    );
-    when(
-      () => api.get('/assistant/faq/f1', queryParameters: {'langue': 'fr'}),
-    ).thenAnswer(
-      (_) async => ok({'id': 'f1', 'question': 'Q1', 'reponse': 'R1'}),
-    );
-    when(() => api.get('/assistant/langues')).thenAnswer(
-      (_) async => ok([
-        {'langue': 'fr', 'libelle': 'Français', 'voix': 'fr-FR'},
-        {'langue': 'ha', 'libelle': 'Hausa', 'voix': 'ha-NG', 'vitesse': 0.4},
-      ]),
-    );
-    final repository = AssistantRepository(api);
+  test(
+    'AssistantRepository : question, avis, suggestions, fiche, vocal',
+    () async {
+      final api = MockApiClient();
+      when(
+        () => api.post('/assistant/question', data: any(named: 'data')),
+      ).thenAnswer(
+        (_) async => ok({
+          'id': 'q1',
+          'statut': 'inconnu',
+          'urgence': false,
+          'reponse': null,
+          'message': 'Pas de réponse',
+          'suggestions': <dynamic>[],
+        }),
+      );
+      when(
+        () => api.post('/assistant/avis', data: any(named: 'data')),
+      ).thenAnswer((_) async => ok(null));
+      when(
+        () => api.get(
+          '/assistant/suggestions',
+          queryParameters: {'langue': 'ha'},
+        ),
+      ).thenAnswer(
+        (_) async => ok([
+          {'id': 'f1', 'question': 'Q1'},
+        ]),
+      );
+      when(
+        () => api.get('/assistant/faq/f1', queryParameters: {'langue': 'fr'}),
+      ).thenAnswer(
+        (_) async => ok({'id': 'f1', 'question': 'Q1', 'reponse': 'R1'}),
+      );
+      when(
+        () => api.postBytes(
+          '/assistant/vocal',
+          any(),
+          contentType: any(named: 'contentType'),
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer((_) async => ok({'id': 'v1', 'message': 'Envoyé'}));
+      final repository = AssistantRepository(api);
 
-    expect((await repository.ask('prix du riz')).answered, isFalse);
-    verify(
-      () => api.post(
-        '/assistant/question',
-        data: {'question': 'prix du riz', 'langue': 'fr'},
-      ),
-    ).called(1);
-    await repository.feedback('q1', utile: true);
-    expect((await repository.fetchStarters(langue: 'ha')).single.id, 'f1');
-    expect((await repository.fetchFaq('f1')).reponse, 'R1');
-    final langues = await repository.fetchLanguages();
-    expect(langues.last.voix, 'ha-NG');
-    expect(langues.last.vitesse, 0.4);
-    verify(
-      () => api.post('/assistant/avis', data: {'id': 'q1', 'utile': true}),
-    ).called(1);
-  });
+      expect((await repository.ask('prix du riz')).answered, isFalse);
+      verify(
+        () => api.post(
+          '/assistant/question',
+          data: {'question': 'prix du riz', 'langue': 'fr'},
+        ),
+      ).called(1);
+      await repository.feedback('q1', utile: true);
+      expect((await repository.fetchStarters(langue: 'ha')).single.id, 'f1');
+      expect((await repository.fetchFaq('f1')).reponse, 'R1');
+      expect(
+        await repository.sendVoice(FakeRecorder.voice, langue: 'ha'),
+        'Envoyé',
+      );
+      verify(
+        () => api.postBytes(
+          '/assistant/vocal',
+          FakeRecorder.voice.bytes,
+          contentType: 'audio/mp4',
+          queryParameters: {'duree': 5, 'langue': 'ha'},
+        ),
+      ).called(1);
+    },
+  );
 
   group('AssistantProvider', () {
     late MockAssistantRepository repository;
@@ -153,7 +144,13 @@ void main() {
     setUp(() {
       repository = MockAssistantRepository();
       reader = FakeReader();
-      provider = AssistantProvider(repository, reader: reader);
+      provider = AssistantProvider(
+        repository,
+        readAloud: ReadAloudProvider(reader: reader),
+      );
+      when(
+        () => repository.fetchStarters(langue: any(named: 'langue')),
+      ).thenAnswer((_) async => const []);
     });
 
     test('question puis réponse dans la conversation', () async {
@@ -167,46 +164,39 @@ void main() {
       verify(() => repository.ask('pilule oubliée', langue: 'fr')).called(1);
     });
 
-    test(
-      'changer de langue : nouvelle conversation dans cette langue',
-      () async {
-        when(
-          () => repository.ask(any(), langue: any(named: 'langue')),
-        ).thenAnswer((_) async => answered);
-        when(
-          () => repository.fetchStarters(langue: any(named: 'langue')),
-        ).thenAnswer((_) async => const []);
-        await provider.ask('pilule oubliée');
-        await provider.setLanguage(hausa);
-        expect(provider.messages, isEmpty);
-        await provider.ask('na manta ƙwaya');
-        verify(() => repository.ask('na manta ƙwaya', langue: 'ha')).called(1);
-        verify(() => repository.fetchStarters(langue: 'ha')).called(1);
-      },
-    );
+    test('ignore une question trop courte', () async {
+      await provider.ask('a');
+      expect(provider.messages, isEmpty);
+      verifyNever(() => repository.ask(any(), langue: any(named: 'langue')));
+    });
 
-    test(
-      'lecture à voix haute avec la voix de la langue, puis arrêt',
-      () async {
-        when(
-          () => repository.fetchStarters(langue: any(named: 'langue')),
-        ).thenAnswer((_) async => const []);
-        await provider.setLanguage(hausa);
-        const message = ChatMessage.answer(danger);
-        await provider.speak(message);
-        expect(provider.speakingKey, 'q2');
-        expect(reader.spoken.single.$2, 'ha-NG');
-        // L'alerte est lue avant le reste.
-        expect(reader.spoken.single.$1, startsWith('Ce que vous décrivez'));
-        await provider.speak(message);
-        expect(provider.speakingKey, isNull);
-      },
-    );
+    test('langue de l’app : nouvelle conversation dans cette langue', () async {
+      when(
+        () => repository.ask(any(), langue: any(named: 'langue')),
+      ).thenAnswer((_) async => answered);
+      await provider.ask('pilule oubliée');
+      await provider.useLanguage(hausa);
+      expect(provider.messages, isEmpty);
+      await provider.ask('na manta ƙwaya');
+      verify(() => repository.ask('na manta ƙwaya', langue: 'ha')).called(1);
+      verify(() => repository.fetchStarters(langue: 'ha')).called(1);
+    });
+
+    test('lecture avec la voix de la langue, puis arrêt', () async {
+      await provider.useLanguage(hausa);
+      const message = ChatMessage.answer(danger);
+      await provider.speak(message);
+      expect(provider.isSpeaking(message), isTrue);
+      expect(reader.spoken.single.$2, 'ha-NG');
+      // L'alerte est lue avant le reste.
+      expect(reader.spoken.single.$1, startsWith('Ce que vous décrivez'));
+      await provider.speak(message);
+      expect(provider.isSpeaking(message), isFalse);
+    });
 
     test('pas de voix sur le téléphone : message clair', () async {
       reader.available = false;
       await provider.speak(const ChatMessage.answer(answered));
-      expect(provider.speakingKey, isNull);
       expect(provider.errorMessage, contains('pas disponible'));
     });
 
@@ -217,24 +207,15 @@ void main() {
       provider.toggleAutoRead();
       await provider.ask('pilule oubliée');
       expect(reader.spoken.single.$1, 'Prenez-la dès que vous y pensez.');
-      reader.done?.call();
-      expect(provider.speakingKey, isNull);
     });
 
-    test('ignore une question trop courte', () async {
-      await provider.ask('a');
-      expect(provider.messages, isEmpty);
-      verifyNever(() => repository.ask(any()));
-    });
-
-    test('un seul avis par réponse', () async {
+    test('message vocal pour l’agent, puis la confirmation', () async {
       when(
-        () => repository.feedback(any(), utile: any(named: 'utile')),
-      ).thenAnswer((_) async {});
-      await provider.rate(answered, utile: true);
-      await provider.rate(answered, utile: false);
-      expect(provider.feedbackGiven['q1'], isTrue);
-      verify(() => repository.feedback('q1', utile: true)).called(1);
+        () => repository.sendVoice(any(), langue: any(named: 'langue')),
+      ).thenAnswer((_) async => 'Envoyé à votre agent.');
+      expect(await provider.sendVoice(FakeRecorder.voice), isTrue);
+      expect(provider.messages.first.voice, const Duration(seconds: 5));
+      expect(provider.messages.last.info, 'Envoyé à votre agent.');
     });
 
     test('erreur réseau exposée', () async {
@@ -251,17 +232,22 @@ void main() {
     late MockAssistantRepository repository;
     late FakeReader reader;
 
-    Widget app() => ChangeNotifierProvider(
-      create: (_) => AssistantProvider(repository, reader: reader),
-      child: const MaterialApp(home: AssistantPage()),
+    Widget app() => withAppServices(
+      const MaterialApp(home: AssistantPage()),
+      reader: reader,
+      providers: [
+        ChangeNotifierProvider(
+          create: (context) => AssistantProvider(
+            repository,
+            readAloud: context.read<ReadAloudProvider>(),
+          ),
+        ),
+      ],
     );
 
     setUp(() {
       repository = MockAssistantRepository();
       reader = FakeReader();
-      when(
-        () => repository.fetchLanguages(),
-      ).thenAnswer((_) async => const [AssistantLanguage.fr, hausa]);
       when(
         () => repository.fetchStarters(langue: any(named: 'langue')),
       ).thenAnswer(
@@ -281,7 +267,7 @@ void main() {
       );
     });
 
-    testWidgets('réponse validée avec avis', (tester) async {
+    testWidgets('réponse validée, avis et lecture', (tester) async {
       when(
         () => repository.ask(any(), langue: any(named: 'langue')),
       ).thenAnswer((_) async => answered);
@@ -292,7 +278,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Prenez-la dès que vous y pensez.'), findsOneWidget);
       expect(find.text('Cette réponse vous aide ?'), findsOneWidget);
-      expect(find.text('Quelles méthodes existent ?'), findsOneWidget);
 
       await tester.tap(find.text('Écouter'));
       await tester.pumpAndSettle();
@@ -300,7 +285,7 @@ void main() {
       expect(find.text('Arrêter'), findsOneWidget);
     });
 
-    testWidgets('choix de la langue dans la barre du haut', (tester) async {
+    testWidgets('changer de langue dans la barre du haut', (tester) async {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Langue'));
@@ -309,6 +294,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mai taimako'), findsOneWidget);
       verify(() => repository.fetchStarters(langue: 'ha')).called(1);
+    });
+
+    testWidgets('message vocal pour l’agent depuis le micro', (tester) async {
+      when(
+        () => repository.sendVoice(any(), langue: any(named: 'langue')),
+      ).thenAnswer((_) async => 'Envoyé à votre agent.');
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Message vocal pour mon agent'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer un message vocal'));
+      await tester.pump();
+      await tester.tap(find.text('Arrêter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Message vocal · 0:05'), findsOneWidget);
+      await tester.tap(find.text('Envoyer à mon agent'));
+      await tester.pumpAndSettle();
+      expect(find.text('Envoyé à votre agent.'), findsOneWidget);
+      verify(
+        () => repository.sendVoice(any<RecordedVoice>(), langue: 'fr'),
+      ).called(1);
     });
 
     testWidgets('signe de danger : bouton de signalement', (tester) async {

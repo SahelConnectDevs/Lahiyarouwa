@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../support/app_services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:lahiyarouwa/core/errors/app_exception.dart';
@@ -55,11 +57,16 @@ void main() {
 
   test('NutritionRepository : pour moi et par période', () async {
     final api = MockApiClient();
-    when(() => api.get('/nutrition/pour-moi')).thenAnswer(
+    when(
+      () => api.get('/nutrition/pour-moi', queryParameters: {'langue': 'fr'}),
+    ).thenAnswer(
       (_) async => ok({'grossesse': null, 'allaitement': [], 'enfants': []}),
     );
     when(
-      () => api.get('/nutrition', queryParameters: {'periode': 'enfant'}),
+      () => api.get(
+        '/nutrition',
+        queryParameters: {'periode': 'enfant', 'langue': 'fr'},
+      ),
     ).thenAnswer((_) async => ok([fiche]));
     final repository = NutritionRepository(api);
 
@@ -81,7 +88,7 @@ void main() {
 
     test('erreur réseau', () async {
       when(
-        () => repository.fetchForMe(),
+        () => repository.fetchForMe(langue: any(named: 'langue')),
       ).thenThrow(const NetworkException('Pas de connexion.'));
       await provider.load();
       expect(provider.status, LoadStatus.error);
@@ -90,11 +97,13 @@ void main() {
 
     test('une période n’est chargée qu’une fois', () async {
       when(
-        () => repository.fetchByPeriod('enfant'),
+        () => repository.fetchByPeriod('enfant', langue: any(named: 'langue')),
       ).thenAnswer((_) async => [NutritionFicheModel.fromJson(fiche)]);
       await provider.loadPeriod('enfant');
       await provider.loadPeriod('enfant');
-      verify(() => repository.fetchByPeriod('enfant')).called(1);
+      verify(
+        () => repository.fetchByPeriod('enfant', langue: any(named: 'langue')),
+      ).called(1);
       expect(provider.byPeriod('enfant'), hasLength(1));
     });
   });
@@ -102,18 +111,24 @@ void main() {
   group('NutritionPage', () {
     late MockNutritionRepository repository;
 
-    Widget app() => ChangeNotifierProvider(
-      create: (_) => NutritionProvider(repository),
-      child: const MaterialApp(home: NutritionPage()),
+    Widget app() => withAppServices(
+      const MaterialApp(home: NutritionPage()),
+      providers: [
+        ChangeNotifierProvider(create: (_) => NutritionProvider(repository)),
+      ],
     );
 
     setUp(() {
       repository = MockNutritionRepository();
-      when(() => repository.fetchByPeriod(any())).thenAnswer((_) async => []);
+      when(
+        () => repository.fetchByPeriod(any(), langue: any(named: 'langue')),
+      ).thenAnswer((_) async => []);
     });
 
     testWidgets('fiches de l’enfant, dépliables', (tester) async {
-      when(() => repository.fetchForMe()).thenAnswer(
+      when(
+        () => repository.fetchForMe(langue: any(named: 'langue')),
+      ).thenAnswer(
         (_) async => NutritionForMe(
           enfants: [
             ChildNutrition(
@@ -137,7 +152,7 @@ void main() {
 
     testWidgets('rien de personnalisé', (tester) async {
       when(
-        () => repository.fetchForMe(),
+        () => repository.fetchForMe(langue: any(named: 'langue')),
       ).thenAnswer((_) async => const NutritionForMe());
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
@@ -146,7 +161,7 @@ void main() {
 
     testWidgets('erreur : Réessayer', (tester) async {
       when(
-        () => repository.fetchForMe(),
+        () => repository.fetchForMe(langue: any(named: 'langue')),
       ).thenThrow(const NetworkException('Pas de connexion.'));
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();

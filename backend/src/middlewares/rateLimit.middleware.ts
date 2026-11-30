@@ -63,6 +63,16 @@ export const apiRateLimit = rateLimit({
  * Assistant santé : 30 questions / 10 min par compte (le calcul se fait sur
  * le VPS). La clé est l'utilisatrice connectée, pas l'IP (réseaux mobiles partagés).
  */
+/** Messages vocaux : 20 envois par heure et par compte. */
+export const voiceRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: isTest ? 1000 : 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?._id.toString() ?? 'anonyme',
+  message: { message: 'Vous avez envoyé beaucoup de messages vocaux. Réessayez dans un moment.' },
+});
+
 export const assistantRateLimit = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: isTest ? 1000 : 30,

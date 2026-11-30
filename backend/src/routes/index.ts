@@ -13,6 +13,7 @@ import grossesseRoutes from './grossesse.routes';
 import planificationRoutes from './planification.routes';
 import rappelRoutes from './rappel.routes';
 import relaisRoutes from './relais.routes';
+import voiceRoutes from './voice.routes';
 import { vaccinationRoutes, vaccinRoutes } from './vaccination.routes';
 
 const router = Router();
@@ -31,6 +32,7 @@ router.use('/rappels', rappelRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/assistant', assistantRoutes);
 router.use('/relais', relaisRoutes);
+router.use('/vocaux', voiceRoutes);
 router.use('/admin', adminRoutes);
 
 // Restent à brancher sur le même modèle (un router dédié, des validators,

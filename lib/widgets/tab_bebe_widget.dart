@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../features/grossesse/providers/grossesse_provider.dart';
 import 'fetus_widget.dart';
+import 'listen_button.dart';
 
 /// Onglet « Bébé » : taille et poids moyens du bébé à la semaine en cours,
 /// avec une illustration qui grandit au fil de la grossesse.
@@ -134,13 +135,29 @@ class TabBebeWidget extends StatelessWidget {
           // =====================================================
           // DÉVELOPPEMENT
           // =====================================================
-          const Text(
-            'Développement cette semaine',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF252333),
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Développement cette semaine',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF252333),
+                  ),
+                ),
+              ),
+              // Texte écrit en français (calcul de l'API) : voix française.
+              ListenButton(
+                id: 'bebe:${pregnancy.semaine}',
+                langue: 'fr',
+                text:
+                    'Semaine ${pregnancy.semaine}. Votre bébé est de la taille '
+                    'd’${fetus.comparaison}. Il pèse environ '
+                    '${fetus.poidsLabel} et mesure environ ${fetus.tailleLabel}. '
+                    '${fetus.developpement}',
+              ),
+            ],
           ),
 
           const SizedBox(height: 10),

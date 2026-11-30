@@ -31,6 +31,8 @@ const alertSchema = new Schema(
     noteSuivi: { type: String, trim: true, maxlength: 2000 },
     traiteePar: { type: Schema.Types.ObjectId, ref: 'User' },
     traiteeLe: { type: Date },
+    /** Message vocal joint par l'utilisatrice (à la place ou en plus des précisions écrites). */
+    vocal: { type: Schema.Types.ObjectId, ref: 'VoiceMessage' },
   },
   baseSchemaOptions,
 );

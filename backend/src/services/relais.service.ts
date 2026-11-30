@@ -129,7 +129,8 @@ export async function listAlerts(relaisId: string, statut?: AlertStatus): Promis
   return Alert.find({ relais: relaisId, ...(statut ? { statut } : {}) })
     .sort({ createdAt: -1 })
     .limit(200)
-    .populate('user', 'name phone secteur');
+    .populate('user', 'name phone secteur')
+    .populate('vocal', 'duree ecouteLe');
 }
 
 export async function updateAlert(

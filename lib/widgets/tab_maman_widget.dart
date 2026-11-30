@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import 'listen_button.dart';
+
 class TabMamanWidget extends StatelessWidget {
   const TabMamanWidget({super.key});
 
@@ -107,13 +109,27 @@ class TabMamanWidget extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          const Text(
-            'Les changements cette semaine',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFFD81B60),
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Les changements cette semaine',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFD81B60),
+                  ),
+                ),
+              ),
+              ListenButton(
+                id: 'maman:changements',
+                langue: 'fr',
+                text:
+                    'Les changements cette semaine. '
+                    '${changements.map((c) => c.texte).join(' ')} '
+                    'Ces changements peuvent varier d’une femme à l’autre.',
+              ),
+            ],
           ),
 
           const SizedBox(height: 10),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lahiyarouwa/widgets/tab_bebe_widget.dart';
 import 'package:lahiyarouwa/widgets/tab_conseils_widget.dart';
 import 'package:lahiyarouwa/widgets/tab_maman_widget.dart';
+import 'package:lahiyarouwa/widgets/language_menu_button.dart';
 
 class MatherInfoPage extends StatelessWidget {
   const MatherInfoPage({super.key, this.initialIndex = 0});
@@ -19,6 +20,7 @@ class MatherInfoPage extends StatelessWidget {
           backgroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
+          actions: const [LanguageMenuButton()],
           title: const Text(
             'Suivi de grossesse',
             style: TextStyle(

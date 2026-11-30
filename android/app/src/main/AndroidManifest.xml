@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Rappels (CPN, vaccins, PF) et messages affichés comme notifications ; demandée à l'utilisatrice (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Messages vocaux (signalement, assistant) : demandé seulement quand
+         l'utilisatrice touche « Enregistrer un message vocal ». -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="Lahiyar Ouwa"
         android:name="${applicationName}"

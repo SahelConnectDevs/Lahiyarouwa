@@ -8,6 +8,7 @@ class NutritionFicheModel {
     this.aliments = const [],
     this.aEviter = const [],
     this.icone,
+    this.langue = 'fr',
   });
 
   factory NutritionFicheModel.fromJson(Map<String, dynamic> json) {
@@ -21,6 +22,7 @@ class NutritionFicheModel {
       aliments: list('aliments'),
       aEviter: list('aEviter'),
       icone: json['icone'] as String?,
+      langue: (json['langue'] as String?) ?? 'fr',
     );
   }
 
@@ -35,6 +37,17 @@ class NutritionFicheModel {
   final List<String> aliments;
   final List<String> aEviter;
   final String? icone;
+
+  /// Langue du texte : celle demandée, ou `fr` si la fiche n'est pas traduite.
+  final String langue;
+
+  /// Texte lu à haute voix.
+  String get spokenText => [
+    titre,
+    contenu,
+    if (aliments.isNotEmpty) 'Aliments conseillés : ${aliments.join(', ')}.',
+    if (aEviter.isNotEmpty) 'À éviter : ${aEviter.join(', ')}.',
+  ].join(' ');
 }
 
 /// Fiches de l'âge d'un enfant.

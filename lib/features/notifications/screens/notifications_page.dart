@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/load_status.dart';
 import '../../../widgets/feature_ui.dart';
+import '../../../widgets/listen_button.dart';
 import '../../enfant/screens/enfant_detail_page.dart';
 import '../../../view/tab_bar_page.dart';
 import '../../planning_familial/screens/planning_familial_page.dart';
@@ -156,12 +157,24 @@ class _NotificationTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  _when(n.date),
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _when(n.date),
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                    ListenButton(
+                      id: 'notification:${n.id}',
+                      text: '${n.titre}. ${n.corps}',
+                      langue: 'fr',
+                      compact: true,
+                    ),
+                  ],
                 ),
               ],
             ),

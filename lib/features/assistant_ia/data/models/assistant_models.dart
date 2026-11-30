@@ -18,51 +18,6 @@ class FaqAnswer {
   final String reponse;
 }
 
-/// Langue proposée par l'assistant (`GET /assistant/langues`).
-class AssistantLanguage {
-  const AssistantLanguage({
-    required this.langue,
-    required this.libelle,
-    this.nom,
-    this.intro,
-    this.voix,
-    this.vitesse = 0.5,
-  });
-
-  factory AssistantLanguage.fromJson(Map<String, dynamic> json) =>
-      AssistantLanguage(
-        langue: json['langue'] as String,
-        libelle: json['libelle'] as String,
-        nom: json['nom'] as String?,
-        intro: json['intro'] as String?,
-        voix: json['voix'] as String?,
-        vitesse: (json['vitesse'] as num?)?.toDouble() ?? 0.5,
-      );
-
-  /// Français par défaut, tant que la liste n'est pas chargée.
-  static const fr = AssistantLanguage(
-    langue: 'fr',
-    libelle: 'Français',
-    voix: 'fr-FR',
-  );
-
-  /// Code de langue (`fr`, `ha`, `dje`).
-  final String langue;
-  final String libelle;
-
-  /// Nom de l'assistant dans cette langue.
-  final String? nom;
-
-  /// Avertissement affiché en haut de l'écran.
-  final String? intro;
-
-  /// Voix de synthèse du téléphone (code BCP 47), ou null.
-  final String? voix;
-
-  /// Vitesse de lecture, de 0,2 (lent) à 1.
-  final double vitesse;
-}
-
 /// Question proposée en un toucher.
 class FaqSuggestion {
   const FaqSuggestion({required this.id, required this.question});

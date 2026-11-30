@@ -63,6 +63,26 @@ class ApiClient {
   Future<Response<dynamic>> post(String path, {dynamic data}) =>
       _request(() => _dio.post(path, data: data));
 
+  /// Envoie un fichier brut (ex. message vocal) : [bytes] est le corps de
+  /// la requête, avec son [contentType].
+  Future<Response<dynamic>> postBytes(
+    String path,
+    List<int> bytes, {
+    required String contentType,
+    Map<String, dynamic>? queryParameters,
+  }) => _request(
+    () => _dio.post(
+      path,
+      data: Stream.fromIterable([bytes]),
+      queryParameters: queryParameters,
+      options: Options(
+        contentType: contentType,
+        headers: {Headers.contentLengthHeader: bytes.length},
+        sendTimeout: const Duration(minutes: 1),
+      ),
+    ),
+  );
+
   Future<Response<dynamic>> put(String path, {dynamic data}) =>
       _request(() => _dio.put(path, data: data));
 

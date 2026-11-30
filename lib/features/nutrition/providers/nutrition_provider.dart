@@ -16,6 +16,9 @@ class NutritionProvider extends ChangeNotifier {
   NutritionForMe forMe = const NutritionForMe();
   String? errorMessage;
 
+  /// Langue des contenus choisie dans l'app (voir LanguageProvider).
+  String langue = 'fr';
+
   final Map<String, List<NutritionFicheModel>> _byPeriod = {};
   List<NutritionFicheModel>? byPeriod(String periode) => _byPeriod[periode];
 
@@ -24,7 +27,7 @@ class NutritionProvider extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
-      forMe = await _repository.fetchForMe();
+      forMe = await _repository.fetchForMe(langue: langue);
       status = LoadStatus.loaded;
     } on AppException catch (e) {
       errorMessage = e.message;
@@ -37,12 +40,23 @@ class NutritionProvider extends ChangeNotifier {
   Future<void> loadPeriod(String periode) async {
     if (_byPeriod.containsKey(periode)) return;
     try {
-      _byPeriod[periode] = await _repository.fetchByPeriod(periode);
+      _byPeriod[periode] = await _repository.fetchByPeriod(
+        periode,
+        langue: langue,
+      );
       notifyListeners();
     } on AppException catch (e) {
       errorMessage = e.message;
       notifyListeners();
     }
+  }
+
+  /// Nouvelle langue : les fiches déjà chargées sont rechargées dans celle-ci.
+  Future<void> changeLanguage(String value) async {
+    if (value == langue) return;
+    langue = value;
+    _byPeriod.clear();
+    if (status != LoadStatus.initial) await load();
   }
 
   void reset() {

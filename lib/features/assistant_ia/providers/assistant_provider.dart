@@ -1,17 +1,44 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/services/voice_recorder.dart';
+import '../../langues/data/models/app_language.dart';
+import '../../lecture/providers/read_aloud_provider.dart';
 import '../data/assistant_repository.dart';
 import '../data/models/assistant_models.dart';
-import '../services/speech_reader.dart';
 
-/// Un message de la conversation : question de l'utilisatrice ou réponse.
+/// Un message de la conversation : question de l'utilisatrice, réponse de
+/// l'assistant, fiche ouverte, message vocal envoyé ou confirmation.
 class ChatMessage {
-  const ChatMessage.question(this.text) : answer = null, faq = null;
+  const ChatMessage.question(this.text)
+    : answer = null,
+      faq = null,
+      voice = null,
+      info = null;
   const ChatMessage.answer(AssistantAnswer this.answer)
     : text = null,
-      faq = null;
-  const ChatMessage.faq(FaqAnswer this.faq) : text = null, answer = null;
+      faq = null,
+      voice = null,
+      info = null;
+  const ChatMessage.faq(FaqAnswer this.faq)
+    : text = null,
+      answer = null,
+      voice = null,
+      info = null;
+
+  /// Message vocal envoyé à l'agent (durée).
+  const ChatMessage.voice(Duration this.voice)
+    : text = null,
+      answer = null,
+      faq = null,
+      info = null;
+
+  /// Réponse simple de l'app (ex. confirmation d'envoi du message vocal).
+  const ChatMessage.info(String this.info)
+    : text = null,
+      answer = null,
+      faq = null,
+      voice = null;
 
   /// Question tapée par l'utilisatrice.
   final String? text;
@@ -21,17 +48,20 @@ class ChatMessage {
 
   /// Fiche ouverte depuis une suggestion.
   final FaqAnswer? faq;
+  final Duration? voice;
+  final String? info;
 
-  bool get fromUser => text != null;
+  bool get fromUser => text != null || voice != null;
 
   /// Identifiant stable (lecture à voix haute en cours).
-  String get key => answer?.id ?? faq?.id ?? 'q:$text';
+  String get key =>
+      answer?.id ?? faq?.id ?? 'q:${text ?? info ?? voice.toString()}';
 
   /// Ce qui est lu à haute voix : l'alerte d'abord, puis la réponse.
   String get spokenText {
     if (faq != null) return '${faq!.question}. ${faq!.reponse}';
     final a = answer;
-    if (a == null) return text ?? '';
+    if (a == null) return text ?? info ?? '';
     return [
       if (a.urgence && a.messageUrgence != null) a.messageUrgence!,
       if (a.reponse != null) a.reponse!.reponse else a.message ?? '',
@@ -39,59 +69,29 @@ class ChatMessage {
   }
 }
 
-/// Conversation avec l'assistant (gardée en mémoire le temps de la session),
-/// langue choisie et lecture des réponses à haute voix.
+/// Conversation avec l'assistant (gardée en mémoire le temps de la session).
+/// La langue est celle choisie dans l'app ([useLanguage]) ; la lecture à
+/// haute voix passe par le [ReadAloudProvider] partagé.
 class AssistantProvider extends ChangeNotifier {
-  AssistantProvider(this._repository, {SpeechReader? reader})
-    : _reader = reader ?? DeviceSpeechReader() {
-    _reader.onDone = () {
-      if (_disposed || speakingKey == null) return;
-      speakingKey = null;
-      notifyListeners();
-    };
-  }
+  AssistantProvider(this._repository, {ReadAloudProvider? readAloud})
+    : _readAloud = readAloud ?? ReadAloudProvider();
 
   final AssistantRepository _repository;
-  final SpeechReader _reader;
-  bool _disposed = false;
+  final ReadAloudProvider _readAloud;
 
   List<ChatMessage> messages = const [];
   List<FaqSuggestion> starters = const [];
   bool isAsking = false;
   String? errorMessage;
-
-  /// Langues proposées (au moins le français).
-  List<AssistantLanguage> languages = const [AssistantLanguage.fr];
-  AssistantLanguage language = AssistantLanguage.fr;
+  AppLanguage language = AppLanguage.fr;
 
   /// Lire chaque nouvelle réponse automatiquement.
   bool autoRead = false;
 
-  /// Message en cours de lecture ([ChatMessage.key]), ou null.
-  String? speakingKey;
-
   /// Avis déjà donnés (id de question → utile ?).
   final Map<String, bool> feedbackGiven = {};
 
-  /// Langues puis questions fréquentes, à l'ouverture de l'écran.
-  Future<void> load() async {
-    if (languages.length == 1) {
-      try {
-        final list = await _repository.fetchLanguages();
-        if (list.isNotEmpty) {
-          languages = list;
-          language = list.firstWhere(
-            (l) => l.langue == language.langue,
-            orElse: () => list.first,
-          );
-          notifyListeners();
-        }
-      } on AppException {
-        // Hors ligne : on reste en français.
-      }
-    }
-    await loadStarters();
-  }
+  bool isSpeaking(ChatMessage message) => _readAloud.isSpeaking(message.key);
 
   Future<void> loadStarters() async {
     if (starters.isNotEmpty) return;
@@ -103,10 +103,14 @@ class AssistantProvider extends ChangeNotifier {
     }
   }
 
-  /// Change de langue : nouvelle conversation, questions fréquentes de la langue.
-  Future<void> setLanguage(AssistantLanguage value) async {
-    if (value.langue == language.langue) return;
-    await stopSpeaking();
+  /// Langue choisie dans l'app : nouvelle conversation dans cette langue.
+  Future<void> useLanguage(AppLanguage value) async {
+    if (value == language) {
+      // Mêmes langue, réglages peut-être mis à jour (voix, nom).
+      language = value;
+      return;
+    }
+    await _readAloud.stop();
     language = value;
     messages = const [];
     starters = const [];
@@ -117,7 +121,7 @@ class AssistantProvider extends ChangeNotifier {
 
   void toggleAutoRead() {
     autoRead = !autoRead;
-    if (!autoRead) stopSpeaking();
+    if (!autoRead) _readAloud.stop();
     notifyListeners();
   }
 
@@ -143,8 +147,21 @@ class AssistantProvider extends ChangeNotifier {
     );
   }
 
+  /// Message vocal pour l'agent. Renvoie true s'il est parti.
+  Future<bool> sendVoice(RecordedVoice voice) async {
+    if (isAsking) return false;
+    messages = [...messages, ChatMessage.voice(voice.duration)];
+    final before = messages.length;
+    await _run(
+      () async => ChatMessage.info(
+        await _repository.sendVoice(voice, langue: language.langue),
+      ),
+    );
+    return messages.length > before;
+  }
+
   Future<void> _run(Future<ChatMessage> Function() call) async {
-    await stopSpeaking();
+    await _readAloud.stop();
     isAsking = true;
     errorMessage = null;
     notifyListeners();
@@ -163,35 +180,18 @@ class AssistantProvider extends ChangeNotifier {
 
   /// Lit un message à haute voix (ou l'arrête s'il est déjà en lecture).
   Future<void> speak(ChatMessage message) async {
-    if (speakingKey == message.key) {
-      await stopSpeaking();
-      return;
-    }
-    await _reader.stop();
-    speakingKey = message.key;
-    errorMessage = null;
-    notifyListeners();
-    final ok = await _reader.speak(
+    final error = await _readAloud.toggle(
+      message.key,
       message.spokenText,
-      voice: language.voix,
-      rate: language.vitesse,
+      language,
     );
-    if (!ok) {
-      speakingKey = null;
-      errorMessage =
-          'La lecture à haute voix en ${language.libelle.toLowerCase()} n’est pas '
-          'disponible sur ce téléphone.';
+    if (error != errorMessage) {
+      errorMessage = error;
       notifyListeners();
     }
   }
 
-  Future<void> stopSpeaking() async {
-    await _reader.stop();
-    if (!_disposed && speakingKey != null) {
-      speakingKey = null;
-      notifyListeners();
-    }
-  }
+  Future<void> stopSpeaking() => _readAloud.stop();
 
   Future<void> rate(AssistantAnswer answer, {required bool utile}) async {
     if (feedbackGiven.containsKey(answer.id)) return;
@@ -204,22 +204,12 @@ class AssistantProvider extends ChangeNotifier {
     }
   }
 
-  @override
-  void dispose() {
-    _disposed = true;
-    _reader.onDone = null;
-    _reader.stop();
-    super.dispose();
-  }
-
   void reset() {
-    _reader.stop();
+    _readAloud.stop();
     messages = const [];
     starters = const [];
-    languages = const [AssistantLanguage.fr];
-    language = AssistantLanguage.fr;
+    language = AppLanguage.fr;
     autoRead = false;
-    speakingKey = null;
     isAsking = false;
     errorMessage = null;
     feedbackGiven.clear();

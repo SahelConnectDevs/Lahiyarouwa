@@ -27,7 +27,7 @@ void main() {
     api = MockApiClient();
     when(
       () => api.post(any(), data: any(named: 'data')),
-    ).thenAnswer((_) async => ok({}));
+    ).thenAnswer((_) async => ok({'id': 'a1'}));
   });
 
   group('AlerteRepository', () {
@@ -65,7 +65,7 @@ void main() {
 
     final sent = await provider.signal('Convulsions');
 
-    expect(sent, isFalse);
+    expect(sent, SignalResult.failed);
     expect(provider.errorMessage, isNotNull);
     expect(provider.isSending, isFalse);
   });

@@ -11,6 +11,8 @@ import { PasswordReset } from '../models/PasswordReset';
 import { Pregnancy } from '../models/Pregnancy';
 import { User } from '../models/User';
 import { VaccinationRecord } from '../models/VaccinationRecord';
+import { VoiceMessage } from '../models/VoiceMessage';
+import { deleteForUser as deleteVoiceMessages } from './voice.service';
 
 /**
  * Supprime un compte et TOUTES les données qui lui sont rattachées.
@@ -31,12 +33,15 @@ export async function deleteUserAndData(userId: Types.ObjectId | string): Promis
     LoginChallenge.deleteMany({ user: userId }),
     PasswordReset.deleteMany({ user: userId }),
     Notification.deleteMany({ user: userId }),
+    // Messages vocaux : documents et fichiers audio sur le disque.
+    deleteVoiceMessages(userId),
     // Si le compte supprimé est un agent : ses bénéficiaires et alertes
     // ouvertes perdent leur agent (à réassigner depuis l'admin) ; ses notes
     // de suivi restent dans le dossier des bénéficiaires, sans auteur.
     User.updateMany({ relais: userId }, { $unset: { relais: '' } }),
     Alert.updateMany({ relais: userId }, { $unset: { relais: '' } }),
     FollowUp.updateMany({ relais: userId }, { $unset: { relais: '' } }),
+    VoiceMessage.updateMany({ relais: userId }, { $unset: { relais: '' } }),
   ]);
   await User.deleteOne({ _id: userId });
 }

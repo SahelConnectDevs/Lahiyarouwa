@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/langues/data/models/app_language.dart';
+import '../features/langues/providers/language_provider.dart';
 import '../features/alertes/screens/danger_signs_page.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/assistant_ia/screens/assistant_page.dart';
@@ -82,7 +84,6 @@ class _PlusPageState extends State<PlusPage> {
   static const Color textDark = Color(0xFF25242A);
   static const Color textMuted = Color(0xFF777780);
 
-  String selectedLanguage = 'Français';
   String selectedTheme = 'Clair';
 
   // ============================================================
@@ -90,6 +91,8 @@ class _PlusPageState extends State<PlusPage> {
   // ============================================================
 
   void _showLanguageDialog() {
+    final languages = context.read<LanguageProvider>();
+    final active = {for (final l in languages.languages) l.langue: l};
     showDialog(
       context: context,
       builder: (context) {
@@ -98,41 +101,31 @@ class _PlusPageState extends State<PlusPage> {
             borderRadius: BorderRadius.circular(22),
           ),
           title: const Text(
-            'Choisir la langue',
+            'Langue des contenus et de la lecture',
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _LanguageOption(
-                title: 'Français',
-                selected: selectedLanguage == 'Français',
-                onTap: () {
-                  setState(() {
-                    selectedLanguage = 'Français';
-                  });
-                  Navigator.pop(context);
-                },
-              ),
-              _LanguageOption(
-                title: 'Hausa',
-                selected: selectedLanguage == 'Hausa',
-                onTap: () {
-                  setState(() {
-                    selectedLanguage = 'Hausa';
-                  });
-                  Navigator.pop(context);
-                },
-              ),
-              _LanguageOption(
-                title: 'Zarma',
-                selected: selectedLanguage == 'Zarma',
-                onTap: () {
-                  setState(() {
-                    selectedLanguage = 'Zarma';
-                  });
-                  Navigator.pop(context);
-                },
+              for (final entry in AppLanguage.libelles.entries)
+                _LanguageOption(
+                  title: active.containsKey(entry.key)
+                      ? entry.value
+                      : '${entry.value} (bientôt)',
+                  selected: languages.current.langue == entry.key,
+                  onTap: active.containsKey(entry.key)
+                      ? () {
+                          languages.setLanguage(active[entry.key]!);
+                          Navigator.pop(context);
+                        }
+                      : null,
+                ),
+              const SizedBox(height: 8),
+              const Text(
+                'Les conseils, fiches et réponses de l’assistant traduits par '
+                'l’équipe s’affichent et se lisent dans cette langue ; les '
+                'autres restent en français.',
+                style: TextStyle(fontSize: 12, color: textMuted, height: 1.4),
               ),
             ],
           ),
@@ -533,7 +526,7 @@ class _PlusPageState extends State<PlusPage> {
                     iconBackground: const Color(0xFFEDEAFF),
                     iconColor: const Color(0xFF7357C8),
                     title: 'Langue',
-                    subtitle: selectedLanguage,
+                    subtitle: context.watch<LanguageProvider>().current.libelle,
                     onTap: _showLanguageDialog,
                   ),
 
@@ -1012,13 +1005,16 @@ class _LanguageOption extends StatelessWidget {
 
   final String title;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// null : option indisponible (grisée).
+  final VoidCallback? onTap;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
+      enabled: onTap != null,
       leading: Icon(
         icon ??
             (selected ? Icons.radio_button_checked : Icons.radio_button_off),

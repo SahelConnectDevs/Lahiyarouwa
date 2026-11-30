@@ -36,7 +36,8 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 | **Nutrition** | `nutrition` | ✅ Branché (écran « Nutrition ») |
 | **Assistant santé** | `assistant_ia` | ✅ Branché (écran « Assistant santé ») |
 | **Notifications** | `notifications` | ✅ Branché (cloche, centre de notifications, notifications du téléphone) |
-| Alertes (signes de danger) | `alertes` | ✅ Création. ⏳ Liste « Mes alertes » |
+| Alertes (signes de danger) | `alertes` | ✅ Création, avec message vocal. ⏳ Liste « Mes alertes » |
+| **Langue et lecture à haute voix** | `langues`, `lecture` | ✅ Langue des contenus (Plus › Paramètres › Langue, bouton « langue » des écrans), « Écouter » sur les conseils, fiches, CPN, signes de danger, Bébé/Maman, notifications, assistant |
 | Contractions | `contractions` | ✅ Enregistrement. ⏳ Historique, suppression |
 
 ---
@@ -177,7 +178,7 @@ Méthode suivie : `{ id, statut: "en_cours"|"arretee", methode, dateDebut, dateF
 
 | Méthode | Route | Paramètres | Réponse |
 |---|---|---|---|
-| GET | `/conseils` | `?semaine=0..45`, `?categorie=`, `?langue=fr\|ha\|dje` | conseils publiés (accessibles sans compte) |
+| GET | `/conseils` | `?semaine=0..45`, `?categorie=`, `?langue=fr\|ha\|dje` | conseils publiés (accessibles sans compte) ; s'il n'y en a aucun dans la langue demandée, ceux en français. Chaque conseil a sa `langue` (voix de lecture). |
 
 ## 7 bis. Nutrition — `/nutrition` ✅
 
@@ -186,7 +187,9 @@ Méthode suivie : `{ id, statut: "en_cours"|"arretee", methode, dateDebut, dateF
 | GET | `/nutrition` | `?periode=grossesse\|allaitement\|enfant`, `?semaine=0..45`, `?ageMois=0..60`, `?langue=fr\|ha\|dje` (accessible sans compte) | fiches publiées |
 | GET 🔒 | `/nutrition/pour-moi` | `?langue=` | `{ grossesse: { semaine, fiches[] } \| null, allaitement: fiches[], enfants: [{ enfant: { id, prenom, ageMois }, fiches[] }] }` |
 
-Une fiche contient `{ id, code, titre, contenu, periode, semaineMin?, semaineMax?, ageMinMois?, ageMaxMois?, aliments[], aEviter[], langue, icone? }`.
+Une fiche contient `{ id, code, titre, contenu, periode, semaineMin?, semaineMax?, ageMinMois?, ageMaxMois?, aliments[], aEviter[], langue, icone? }`. Sans fiche dans la langue demandée, les fiches en français sont renvoyées.
+
+Les traductions des conseils et des fiches se font dans l'admin-web (action « Traduire » : copie à traduire, publiée une fois relue). L'app envoie la langue choisie (`LanguageProvider`) et recharge conseils et fiches quand elle change.
 
 `/pour-moi` regroupe 3 blocs :
 - les fiches de la semaine de grossesse en cours ;
@@ -200,7 +203,10 @@ Une fiche contient `{ id, code, titre, contenu, periode, semaineMin?, semaineMax
 | Méthode | Route | Corps | Réponse | Mobile |
 |---|---|---|---|---|
 | POST | `/alertes` | `{ signe, details? }` | 201, l'alerte (transmise à l'agent de la bénéficiaire) | ✅ |
+| POST | `/alertes/:id/vocal` | corps = l'audio (`Content-Type: audio/mp4`, 2 Mo max), `?duree=` (s) | 201 `{ id, duree, date }` ; 409 si un vocal est déjà joint | ✅ |
 | GET | `/alertes` | — | alertes de l'utilisatrice | ⏳ |
+
+**Message vocal** : l'app enregistre en AAC mono 16 kHz 32 kb/s (`record`), crée d'abord l'alerte puis envoie l'audio ; si l'audio échoue, l'alerte est quand même partie (`SignalResult.sentWithoutVoice`). 20 envois par heure et par compte. L'agent l'écoute dans l'admin-web (lien signé de 5 min), l'équipe aussi depuis « Alertes ».
 
 `signe` doit être l'une des valeurs suivantes :
 - `Saignement vaginal`
@@ -261,7 +267,8 @@ L'assistant **ne rédige jamais** : il retrouve, parmi les questions-réponses v
 | POST | `/assistant/avis` | `{ id, utile: bool }` | 204 (un seul avis par question) |
 | GET | `/assistant/suggestions` | `?langue=` | `[{ id, question }]` : 6 questions fréquentes |
 | GET | `/assistant/faq/:id` | `?langue=` | `{ id, question, reponse, categorie }` (version d'origine si pas encore traduite) |
-| GET | `/assistant/langues` | — | `[{ langue, libelle, nom, intro, voix, vitesse }]` : langues activées dans l'admin-web (le français toujours) |
+| GET | `/assistant/langues` | — | `[{ langue, libelle, nom, intro, voix, vitesse }]` : langues activées dans l'admin-web (le français toujours). Sert à toute l'app : langue des contenus et voix de lecture. |
+| POST | `/assistant/vocal` | corps = l'audio, `?duree=&langue=` | 201 `{ id, duree, date, message }` : le vocal est transmis à l'agent (ou à l'équipe sans agent) ; l'assistant ne l'écoute pas |
 
 Réponse de `/assistant/question` :
 

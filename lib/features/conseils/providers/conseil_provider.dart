@@ -15,6 +15,9 @@ class ConseilProvider extends ChangeNotifier {
   List<ConseilModel> conseils = const [];
   String? errorMessage;
 
+  /// Langue des contenus choisie dans l'app (voir LanguageProvider).
+  String langue = 'fr';
+
   /// Conseil mis en avant sur l'accueil : change chaque jour.
   ConseilModel? conseilDuJour({DateTime? now}) {
     if (conseils.isEmpty) return null;
@@ -34,13 +37,20 @@ class ConseilProvider extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
-      conseils = await _repository.fetch(semaine: semaine);
+      conseils = await _repository.fetch(semaine: semaine, langue: langue);
       status = LoadStatus.loaded;
     } on AppException catch (e) {
       errorMessage = e.message;
       status = LoadStatus.error;
     }
     notifyListeners();
+  }
+
+  /// Nouvelle langue : les conseils déjà chargés sont rechargés dans celle-ci.
+  Future<void> changeLanguage(String value) async {
+    if (value == langue) return;
+    langue = value;
+    if (status != LoadStatus.initial) await refresh();
   }
 
   void reset() {

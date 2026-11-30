@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/network/api_client.dart';
+import 'core/services/voice_recorder.dart';
 import 'core/utils/load_status.dart';
 import 'features/alertes/data/alerte_repository.dart';
 import 'features/alertes/providers/alerte_provider.dart';
@@ -20,6 +21,9 @@ import 'features/enfant/data/enfant_repository.dart';
 import 'features/enfant/providers/enfant_provider.dart';
 import 'features/grossesse/data/grossesse_repository.dart';
 import 'features/grossesse/providers/grossesse_provider.dart';
+import 'features/langues/data/langue_repository.dart';
+import 'features/langues/providers/language_provider.dart';
+import 'features/lecture/providers/read_aloud_provider.dart';
 import 'features/notifications/data/notification_repository.dart';
 import 'features/notifications/data/notification_sync.dart';
 import 'features/notifications/providers/notification_provider.dart';
@@ -68,6 +72,22 @@ class LahiyarouwaApp extends StatelessWidget {
       providers: [
         // ApiClient : instance unique, injectée dans chaque repository.
         Provider<ApiClient>(create: (_) => ApiClient()),
+        // Micro et réécoute des messages vocaux (remplacés dans les tests).
+        Provider<VoiceRecorder>(create: (_) => DeviceVoiceRecorder()),
+        Provider<VoicePlayer>(create: (_) => DeviceVoicePlayer()),
+        // Lecture à haute voix, partagée par tous les écrans.
+        ChangeNotifierProvider<ReadAloudProvider>(
+          create: (_) => ReadAloudProvider(),
+        ),
+        ProxyProvider<ApiClient, LangueRepository>(
+          update: (_, api, _) => LangueRepository(api),
+        ),
+        ChangeNotifierProxyProvider<LangueRepository, LanguageProvider>(
+          create: (context) =>
+              LanguageProvider(context.read<LangueRepository>()),
+          update: (_, repository, previous) =>
+              previous ?? LanguageProvider(repository),
+        ),
         ProxyProvider<ApiClient, AuthRepository>(
           update: (_, api, _) => AuthRepository(api),
         ),
@@ -176,10 +196,16 @@ class LahiyarouwaApp extends StatelessWidget {
           update: (_, _, previous) => previous!,
         ),
         ChangeNotifierProxyProvider<AssistantRepository, AssistantProvider>(
-          create: (context) =>
-              AssistantProvider(context.read<AssistantRepository>()),
-          update: (_, repository, previous) =>
-              previous ?? AssistantProvider(repository),
+          create: (context) => AssistantProvider(
+            context.read<AssistantRepository>(),
+            readAloud: context.read<ReadAloudProvider>(),
+          ),
+          update: (context, repository, previous) =>
+              previous ??
+              AssistantProvider(
+                repository,
+                readAloud: context.read<ReadAloudProvider>(),
+              ),
         ),
         ChangeNotifierProxyProvider<NutritionRepository, NutritionProvider>(
           create: (context) =>
@@ -212,7 +238,9 @@ class _AppRoot extends StatefulWidget {
 
 class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
   late final AuthProvider _auth;
+  late final LanguageProvider _languages;
   AuthStatus _lastStatus = AuthStatus.unknown;
+  String _lastLangue = 'fr';
 
   /// Vérifie les nouvelles notifications tant que l'app est ouverte.
   static const _pollInterval = Duration(minutes: 5);
@@ -224,13 +252,28 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
     _auth = context.read<AuthProvider>();
     context.read<ApiClient>().onUnauthorized = _auth.forceLogout;
     _auth.addListener(_onAuthChanged);
+    _languages = context.read<LanguageProvider>();
+    _languages.addListener(_onLanguageChanged);
     WidgetsBinding.instance.addObserver(this);
+    _languages.load();
     _auth.restoreSession();
+  }
+
+  /// Langue changée (n'importe quel écran) : contenus rechargés dans
+  /// cette langue, lecture en cours arrêtée.
+  void _onLanguageChanged() {
+    final langue = _languages.current.langue;
+    if (langue == _lastLangue) return;
+    _lastLangue = langue;
+    context.read<ReadAloudProvider>().stop();
+    context.read<ConseilProvider>().changeLanguage(langue);
+    context.read<NutritionProvider>().changeLanguage(langue);
   }
 
   @override
   void dispose() {
     _auth.removeListener(_onAuthChanged);
+    _languages.removeListener(_onLanguageChanged);
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     super.dispose();
@@ -288,12 +331,15 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
       context.read<RappelProvider>().reset();
       context.read<NutritionProvider>().reset();
       context.read<AssistantProvider>().reset();
+      context.read<ReadAloudProvider>().stop();
     }
   }
 
   Future<void> _loadUserData() async {
     final grossesse = context.read<GrossesseProvider>();
-    final conseils = context.read<ConseilProvider>();
+    final conseils = context.read<ConseilProvider>()
+      ..langue = _languages.current.langue;
+    context.read<NutritionProvider>().langue = _languages.current.langue;
     context.read<VaccinationProvider>().load();
     context.read<RappelProvider>().load();
     await grossesse.load();

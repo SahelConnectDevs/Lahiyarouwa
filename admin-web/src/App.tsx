@@ -23,6 +23,7 @@ import { ZonesPage } from './pages/ZonesPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { UserDetailPage } from './pages/UserDetailPage';
 import { UsersPage } from './pages/UsersPage';
+import { VoiceMessagesPage } from './pages/VoiceMessagesPage';
 
 function Root() {
   const { status, user } = useAuth();
@@ -56,6 +57,7 @@ function Root() {
           <Route path="beneficiaires/nouvelle" element={<RegisterBeneficiaryPage />} />
           <Route path="beneficiaires/:id" element={<BeneficiaryPage />} />
           <Route path="alertes" element={<AgentAlertsPage />} />
+          <Route path="vocaux" element={<VoiceMessagesPage scope="relais" />} />
           <Route path="mon-compte" element={<AccountPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
@@ -67,6 +69,7 @@ function Root() {
       <Route element={<Layout />}>
         <Route index element={<DashboardPage />} />
         <Route path="alertes" element={<AlertsPage />} />
+        <Route path="vocaux" element={<VoiceMessagesPage scope="admin" />} />
         <Route path="indicateurs" element={<IndicatorsPage />} />
         <Route path="zones" element={<ZonesPage />} />
         <Route path="messages" element={<MessagesPage />} />

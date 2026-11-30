@@ -4,3 +4,5 @@ coverage/
 .env
 .env.*.local
 *.log
+# Messages vocaux en développement (VOICE_DIR par défaut)
+data/

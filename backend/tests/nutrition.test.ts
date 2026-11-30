@@ -24,6 +24,28 @@ describe('Nutrition (app)', () => {
     expect(codes(pregnant.body)).toEqual(['grossesse-manger-varie', 'grossesse-fer-acide-folique']);
   });
 
+  it('fiches de la langue choisie, ou en français si rien n’est traduit', async () => {
+    const fallback = await request(app)
+      .get('/api/nutrition')
+      .query({ periode: 'enfant', ageMois: 7, langue: 'ha' });
+    expect(codes(fallback.body)).toEqual(['enfant-6-8-mois']);
+    expect(fallback.body[0].langue).toBe('fr');
+
+    const fr = await NutritionFiche.findOne({ code: 'enfant-6-8-mois' }).lean();
+    await NutritionFiche.create({
+      ...fr,
+      _id: undefined,
+      code: 'enfant-6-8-mois-ha',
+      titre: 'Abincin jariri daga wata 6 zuwa 8',
+      langue: 'ha',
+    });
+    const hausa = await request(app)
+      .get('/api/nutrition')
+      .query({ periode: 'enfant', ageMois: 7, langue: 'ha' });
+    expect(codes(hausa.body)).toEqual(['enfant-6-8-mois-ha']);
+    expect(hausa.body[0].langue).toBe('ha');
+  });
+
   it('ne montre pas les fiches dépubliées', async () => {
     await NutritionFiche.updateOne({ code: 'enfant-6-8-mois' }, { publie: false });
     const res = await request(app).get('/api/nutrition').query({ periode: 'enfant', ageMois: 7 });

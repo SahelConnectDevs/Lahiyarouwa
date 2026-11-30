@@ -9,17 +9,23 @@ class NutritionRepository {
 
   final ApiClient _apiClient;
 
-  Future<NutritionForMe> fetchForMe() async {
-    final response = await _apiClient.get(ApiEndpoints.nutrition.pourMoi);
+  Future<NutritionForMe> fetchForMe({String langue = 'fr'}) async {
+    final response = await _apiClient.get(
+      ApiEndpoints.nutrition.pourMoi,
+      queryParameters: {'langue': langue},
+    );
     return NutritionForMe.fromJson(response.data as Map<String, dynamic>);
   }
 
   /// Toutes les fiches publiées d'une période (`grossesse`, `allaitement`,
   /// `enfant`).
-  Future<List<NutritionFicheModel>> fetchByPeriod(String periode) async {
+  Future<List<NutritionFicheModel>> fetchByPeriod(
+    String periode, {
+    String langue = 'fr',
+  }) async {
     final response = await _apiClient.get(
       ApiEndpoints.nutrition.list,
-      queryParameters: {'periode': periode},
+      queryParameters: {'periode': periode, 'langue': langue},
     );
     return (response.data as List)
         .map((e) => NutritionFicheModel.fromJson(e as Map<String, dynamic>))

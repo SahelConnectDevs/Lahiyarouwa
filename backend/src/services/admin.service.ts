@@ -7,6 +7,7 @@ import { ContraceptionRecord } from '../models/ContraceptionRecord';
 import { ContraceptiveMethod } from '../models/ContraceptiveMethod';
 import { Pregnancy } from '../models/Pregnancy';
 import { LoginChallenge } from '../models/LoginChallenge';
+import { VoiceMessage } from '../models/VoiceMessage';
 import { User, type Role, type UserDocument } from '../models/User';
 import { VaccinationRecord } from '../models/VaccinationRecord';
 import { AppError } from '../utils/AppError';
@@ -234,6 +235,11 @@ export async function updateUser(
       { user: user._id, statut: { $ne: 'traitee' } },
       input.relais ? { $set: { relais: input.relais } } : { $unset: { relais: '' } },
     );
+    // De même pour ses messages vocaux pas encore écoutés.
+    await VoiceMessage.updateMany(
+      { user: user._id, ecouteLe: { $exists: false } },
+      input.relais ? { $set: { relais: input.relais } } : { $unset: { relais: '' } },
+    );
   }
   if (input.zone !== undefined) {
     // Une zone de la liste remplace le texte libre ; null retire la zone et son libellé.
@@ -267,6 +273,7 @@ async function releaseBeneficiaries(relaisId: string): Promise<void> {
   await Promise.all([
     User.updateMany({ relais: relaisId }, { $unset: { relais: '' } }),
     Alert.updateMany({ relais: relaisId, statut: { $ne: 'traitee' } }, { $unset: { relais: '' } }),
+    VoiceMessage.updateMany({ relais: relaisId, ecouteLe: { $exists: false } }, { $unset: { relais: '' } }),
   ]);
 }
 

@@ -62,6 +62,9 @@ class AlerteEndpoints {
   const AlerteEndpoints();
 
   String get list => '/alertes';
+
+  /// POST (corps = audio) : message vocal joint à l'alerte.
+  String vocal(String id) => '/alertes/$id/vocal';
 }
 
 class ContractionEndpoints {
@@ -135,4 +138,7 @@ class AssistantEndpoints {
 
   /// Langues proposées (textes et voix de lecture réglés dans l'admin-web).
   String get langues => '/assistant/langues';
+
+  /// POST (corps = audio) : message vocal pour l'agent.
+  String get vocal => '/assistant/vocal';
 }

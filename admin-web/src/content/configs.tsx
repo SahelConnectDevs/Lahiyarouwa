@@ -16,6 +16,11 @@ export interface ContentConfig {
   fields: Field[];
   columns: { label: string; render(item: ContentItem): ReactNode; className?: string }[];
   filters?: { name: string; label: string; options: Option[] }[];
+  /**
+   * Contenu traduisible : chaque ligne en français a une action « Traduire »
+   * qui crée une copie dans une autre langue, à traduire puis publier.
+   */
+  translatable?: boolean;
 }
 
 const opts = (labels: Record<string, string>): Option[] =>
@@ -101,6 +106,7 @@ const CODE_HINT = 'Identifiant stable utilisé par l’app : minuscules, chiffre
 export const CONTENT_CONFIGS: Record<string, ContentConfig> = {
   conseils: {
     path: 'conseils',
+    translatable: true,
     title: 'Conseils santé',
     subtitle: 'Les conseils affichés aux femmes dans l’application. Seuls les conseils publiés sont visibles.',
     singular: 'conseil',
@@ -190,6 +196,7 @@ export const CONTENT_CONFIGS: Record<string, ContentConfig> = {
 
   nutrition: {
     path: 'nutrition',
+    translatable: true,
     title: 'Fiches nutrition',
     subtitle:
       'Conseils alimentaires pendant la grossesse, l’allaitement et selon l’âge de l’enfant, avec des aliments locaux.',

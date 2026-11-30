@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../support/app_services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:lahiyarouwa/core/errors/app_exception.dart';
@@ -233,12 +235,16 @@ void main() {
   group('NotificationsPage', () {
     late MockNotificationRepository repository;
 
-    Widget app() => ChangeNotifierProvider(
-      create: (_) => NotificationProvider(
-        repository,
-        NotificationSync(repository, FakeDisplay(), MemoryStore()),
-      ),
-      child: const MaterialApp(home: NotificationsPage()),
+    Widget app() => withAppServices(
+      const MaterialApp(home: NotificationsPage()),
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => NotificationProvider(
+            repository,
+            NotificationSync(repository, FakeDisplay(), MemoryStore()),
+          ),
+        ),
+      ],
     );
 
     setUp(() => repository = MockNotificationRepository());

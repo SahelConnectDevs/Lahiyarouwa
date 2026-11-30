@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/services/voice_recorder.dart';
 import '../../../view/contraction_page.dart' show SignalerSignePage;
 import '../../../widgets/feature_ui.dart';
+import '../../../widgets/language_menu_button.dart';
+import '../../../widgets/listen_button.dart';
+import '../../../widgets/voice_note_recorder.dart';
+import '../../langues/providers/language_provider.dart';
 import '../data/models/assistant_models.dart';
 import '../providers/assistant_provider.dart';
 
@@ -31,7 +36,12 @@ class _AssistantPageState extends State<AssistantPage> {
   void initState() {
     super.initState();
     _provider = context.read<AssistantProvider>();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _provider.load());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final languages = context.read<LanguageProvider>();
+      await languages.load();
+      await _provider.useLanguage(languages.current);
+      await _provider.loadStarters();
+    });
   }
 
   @override
@@ -64,6 +74,20 @@ class _AssistantPageState extends State<AssistantPage> {
     _scrollToEnd();
   }
 
+  /// Message vocal pour l'agent, enregistré dans une feuille du bas.
+  Future<void> _recordVoice() async {
+    final voice = await showModalBottomSheet<RecordedVoice>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _VoiceSheet(),
+    );
+    if (voice == null) return;
+    _scrollToEnd();
+    await _provider.sendVoice(voice);
+    _scrollToEnd();
+  }
+
   Future<void> _openSuggestion(FaqSuggestion s) async {
     _scrollToEnd();
     await _provider.openSuggestion(s);
@@ -75,36 +99,22 @@ class _AssistantPageState extends State<AssistantPage> {
     final provider = context.watch<AssistantProvider>();
     final messages = provider.messages;
     final language = provider.language;
+    // Langue changée ailleurs dans l'app (ou réglages mis à jour) : suivre.
+    final appLanguage = context.watch<LanguageProvider>().current;
+    if (appLanguage != language ||
+        appLanguage.voix != language.voix ||
+        appLanguage.nom != language.nom) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _provider.useLanguage(appLanguage),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: featureAppBar(
         language.nom ?? 'Assistant santé',
         actions: [
-          if (provider.languages.length > 1)
-            PopupMenuButton<AssistantLanguage>(
-              tooltip: 'Langue',
-              initialValue: language,
-              onSelected: provider.setLanguage,
-              itemBuilder: (_) => [
-                for (final l in provider.languages)
-                  PopupMenuItem(value: l, child: Text(l.libelle)),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.translate_rounded, size: 20),
-                    const SizedBox(width: 4),
-                    Text(
-                      language.langue.toUpperCase(),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          const LanguageMenuButton(),
           IconButton(
             tooltip: provider.autoRead
                 ? 'Ne plus lire les réponses automatiquement'
@@ -143,13 +153,42 @@ class _AssistantPageState extends State<AssistantPage> {
                     ),
                   ],
                   for (final m in messages)
-                    if (m.fromUser)
+                    if (m.voice != null)
+                      _UserBubble(
+                        text: 'Message vocal envoyé à votre agent',
+                        voice: m.voice,
+                      )
+                    else if (m.fromUser)
                       _UserBubble(text: m.text!)
+                    else if (m.info != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, right: 24),
+                        child: SurfaceCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m.info!,
+                                style: const TextStyle(height: 1.4),
+                              ),
+                              ListenButton(
+                                id: m.key,
+                                text: m.spokenText,
+                                langue: 'fr',
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
                     else if (m.faq != null)
                       _AnswerCard(
                         question: m.faq!.question,
                         text: m.faq!.reponse,
-                        listen: _ListenButton(message: m),
+                        listen: ListenButton(
+                          id: m.key,
+                          text: m.spokenText,
+                          langue: language.langue,
+                        ),
                       )
                     else
                       _AssistantReply(
@@ -209,6 +248,14 @@ class _AssistantPageState extends State<AssistantPage> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Message vocal pour mon agent',
+                    onPressed: provider.isAsking ? null : _recordVoice,
+                    icon: const Icon(
+                      Icons.mic_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  IconButton(
                     tooltip: 'Envoyer',
                     onPressed: provider.isAsking ? null : _send,
                     icon: const Icon(
@@ -248,32 +295,6 @@ class _Intro extends StatelessWidget {
   );
 }
 
-/// « Écouter » / « Arrêter » : lit le message à haute voix.
-class _ListenButton extends StatelessWidget {
-  const _ListenButton({required this.message});
-
-  final ChatMessage message;
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<AssistantProvider>();
-    final speaking = provider.speakingKey == message.key;
-    return TextButton.icon(
-      onPressed: () => provider.speak(message),
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-      ),
-      icon: Icon(
-        speaking ? Icons.stop_circle_outlined : Icons.volume_up_rounded,
-        size: 20,
-      ),
-      label: Text(speaking ? 'Arrêter' : 'Écouter'),
-    );
-  }
-}
-
 /// Question proposée en un toucher ; le texte passe à la ligne s'il est long.
 class _QuestionChip extends StatelessWidget {
   const _QuestionChip({required this.text, required this.onTap});
@@ -303,9 +324,12 @@ class _QuestionChip extends StatelessWidget {
 }
 
 class _UserBubble extends StatelessWidget {
-  const _UserBubble({required this.text});
+  const _UserBubble({required this.text, this.voice});
 
   final String text;
+
+  /// Durée d'un message vocal envoyé (affiché avec une icône micro).
+  final Duration? voice;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -317,7 +341,75 @@ class _UserBubble extends StatelessWidget {
         color: AppColors.primary,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Text(text, style: const TextStyle(color: Colors.white)),
+      child: voice == null
+          ? Text(text, style: const TextStyle(color: Colors.white))
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.mic_rounded, color: Colors.white, size: 18),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '$text · ${voice!.inMinutes}:'
+                    '${(voice!.inSeconds % 60).toString().padLeft(2, '0')}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+    ),
+  );
+}
+
+/// Feuille d'enregistrement du message vocal destiné à l'agent.
+class _VoiceSheet extends StatefulWidget {
+  const _VoiceSheet();
+
+  @override
+  State<_VoiceSheet> createState() => _VoiceSheetState();
+}
+
+class _VoiceSheetState extends State<_VoiceSheet> {
+  RecordedVoice? _voice;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      0,
+      20,
+      20 + MediaQuery.of(context).viewInsets.bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Message vocal pour votre agent',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Parlez dans votre langue. Le message est envoyé avec votre nom à '
+          'votre agent communautaire (ou à l’équipe de santé), qui vous '
+          'rappellera. L’assistant ne l’écoute pas.',
+          style: TextStyle(color: AppColors.textMuted, height: 1.4),
+        ),
+        const SizedBox(height: 16),
+        VoiceNoteRecorder(onChanged: (voice) => setState(() => _voice = voice)),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: _voice == null
+              ? null
+              : () => Navigator.pop(context, _voice),
+          icon: const Icon(Icons.send_rounded),
+          label: const Text('Envoyer à mon agent'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            minimumSize: const Size.fromHeight(48),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -406,7 +498,11 @@ class _AssistantReply extends StatelessWidget {
               ],
             ),
     );
-    final listen = _ListenButton(message: message);
+    final listen = ListenButton(
+      id: message.key,
+      text: message.spokenText,
+      langue: context.watch<AssistantProvider>().language.langue,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

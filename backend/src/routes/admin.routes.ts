@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 
 import * as admin from '../controllers/admin.controller';
+import * as voice from '../controllers/voice.controller';
 import * as assistant from '../controllers/assistant.controller';
 import * as notification from '../controllers/notification.controller';
 import { audit } from '../middlewares/audit.middleware';
@@ -107,6 +108,8 @@ router.patch(
   admin.updateAlert,
 );
 
+// Messages vocaux des femmes sans agent (ceux des alertes sont dans /alertes).
+router.get('/vocaux', voice.adminList);
 router.get('/assistant/stats', assistantStatsValidator, validate, assistant.stats);
 router.get('/assistant/questions', assistantQuestionsValidator, validate, assistant.questions);
 router.get('/assistant/reglages', assistant.reglages);

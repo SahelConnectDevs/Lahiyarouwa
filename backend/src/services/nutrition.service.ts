@@ -22,7 +22,10 @@ export function ageInMonths(birth: Date, now = new Date()): number {
   return Math.max(0, months);
 }
 
-/** Fiches publiées ; `semaine` / `ageMois` gardent celles dont la fenêtre les inclut (ou sans fenêtre). */
+/**
+ * Fiches publiées ; `semaine` / `ageMois` gardent celles dont la fenêtre les
+ * inclut (ou sans fenêtre). Sans fiche dans la langue demandée : en français.
+ */
 export async function listPublished(filter: {
   periode?: NutritionPeriode;
   semaine?: number;
@@ -45,7 +48,9 @@ export async function listPublished(filter: {
     );
   }
   if (and.length) query.$and = and;
-  return NutritionFiche.find(query).sort({ ordre: 1, createdAt: -1 }).limit(100);
+  const found = await NutritionFiche.find(query).sort({ ordre: 1, createdAt: -1 }).limit(100);
+  if (found.length || query.langue === 'fr') return found;
+  return listPublished({ ...filter, langue: 'fr' });
 }
 
 /**

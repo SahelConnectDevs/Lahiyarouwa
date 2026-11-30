@@ -17,7 +17,20 @@ export function ContentPage() {
   return <ContentList key={config.path} config={config} />;
 }
 
-type Editing = { mode: 'create' } | { mode: 'update'; item: ContentItem };
+/** `from` : copie à traduire (action « Traduire »), préremplie. */
+type Editing = { mode: 'create'; from?: ContentItem } | { mode: 'update'; item: ContentItem };
+
+/** Copie d'un contenu français, prête à être traduite en hausa (langue modifiable). */
+function translationDraft(item: ContentItem): ContentItem {
+  const { id: _id, ...rest } = item;
+  return {
+    ...rest,
+    id: '',
+    langue: 'ha',
+    publie: false,
+    ...(typeof item.code === 'string' && { code: `${item.code}-ha` }),
+  };
+}
 
 function ContentList({ config }: { config: ContentConfig }) {
   const [params, setParams] = useSearchParams();
@@ -105,6 +118,18 @@ function ContentList({ config }: { config: ContentConfig }) {
                         </td>
                       ))}
                       <td className="actions-col">
+                        {config.translatable && (item.langue ?? 'fr') === 'fr' && (
+                          <button
+                            type="button"
+                            className="btn btn-small"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditing({ mode: 'create', from: translationDraft(item) });
+                            }}
+                          >
+                            Traduire
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-small btn-ghost-danger"
@@ -133,13 +158,19 @@ function ContentList({ config }: { config: ContentConfig }) {
 
       <Modal
         wide
-        title={editing?.mode === 'update' ? `Modifier ${config.thisOne}` : `Nouveau contenu : ${config.singular}`}
+        title={
+          editing?.mode === 'update'
+            ? `Modifier ${config.thisOne}`
+            : editing?.from
+              ? `Traduire : ${String(editing.from[config.titleField] ?? '')}`
+              : `Nouveau contenu : ${config.singular}`
+        }
         open={editing !== null}
         onClose={() => setEditing(null)}
       >
         {editing && (
           <ContentForm
-            key={editing.mode === 'update' ? editing.item.id : 'new'}
+            key={editing.mode === 'update' ? editing.item.id : editing.from ? `trad-${String(editing.from.code ?? editing.from.titre)}` : 'new'}
             config={config}
             editing={editing}
             onCancel={() => setEditing(null)}
@@ -180,7 +211,7 @@ function ContentForm({
   onSaved(): void;
 }) {
   const [values, setValues] = useState<FormValues>(() =>
-    toFormValues(config.fields, editing.mode === 'update' ? editing.item : undefined),
+    toFormValues(config.fields, editing.mode === 'update' ? editing.item : editing.from),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -207,6 +238,13 @@ function ContentForm({
 
   return (
     <form onSubmit={onSubmit}>
+      {editing.mode === 'create' && editing.from && (
+        <div className="notice notice-info">
+          Copie du texte français : choisissez la langue, traduisez chaque champ, puis cochez la publication une fois
+          la traduction relue. Les utilisatrices qui ont choisi cette langue le verront et pourront l’écouter ; les
+          autres gardent la version française.
+        </div>
+      )}
       {error && <ErrorBox message={error} />}
       <div className="form-grid">
         {config.fields.map((field) => (

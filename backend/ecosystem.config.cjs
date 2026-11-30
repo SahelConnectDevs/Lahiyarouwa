@@ -26,6 +26,9 @@ module.exports = {
         NODE_ENV: 'production',
         BACKUP_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/backups',
         ASSISTANT_MODEL_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/models',
+        // VOICE_DIR : messages vocaux des utilisatrices (données de santé),
+        // gardés entre les déploiements.
+        VOICE_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/vocaux',
       },
       kill_timeout: 10000,
       time: true,
@@ -61,7 +64,8 @@ module.exports = {
       instances: 1,
       cron_restart: '0 7,17 * * *',
       autorestart: false,
-      env: { NODE_ENV: 'production' },
+      // VOICE_DIR : la même tâche efface les messages vocaux de plus d'un an.
+      env: { NODE_ENV: 'production', VOICE_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/vocaux' },
       time: true,
     },
   ],

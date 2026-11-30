@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/services/voice_recorder.dart';
 import '../features/alertes/data/alerte_repository.dart';
 import '../features/alertes/providers/alerte_provider.dart';
 import '../features/contractions/data/contraction_repository.dart';
 import '../features/contractions/providers/contraction_provider.dart';
+import '../widgets/voice_note_recorder.dart';
 
 class ContractionPage extends StatefulWidget {
   const ContractionPage({super.key});
@@ -647,6 +649,9 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
   final _detailsController = TextEditingController();
   String? selected;
 
+  /// Message vocal enregistré à la place (ou en plus) des précisions écrites.
+  RecordedVoice? _voice;
+
   @override
   void dispose() {
     _detailsController.dispose();
@@ -657,8 +662,18 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
     final signe = selected;
     if (signe == null) return;
     final alertes = context.read<AlerteProvider>();
-    final ok = await alertes.signal(signe, details: _detailsController.text);
+    final result = await alertes.signal(
+      signe,
+      details: _detailsController.text,
+      voice: _voice,
+    );
     if (!mounted) return;
+    final ok = result != SignalResult.failed;
+    final voiceLost = result == SignalResult.sentWithoutVoice
+        ? '\n\nLe message vocal n’a pas pu être envoyé '
+              '(${alertes.errorMessage ?? 'erreur'}) : précisez-le par '
+              'téléphone à votre agent.'
+        : '';
 
     await showDialog<void>(
       context: context,
@@ -671,8 +686,9 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
         content: Text(
           ok
               ? '« $signe » a été transmis à l’équipe et à votre agent '
-                    'communautaire.\n\nSans attendre leur appel, contactez '
-                    'rapidement votre centre de santé ou un professionnel.'
+                    'communautaire.$voiceLost\n\nSans attendre leur appel, '
+                    'contactez rapidement votre centre de santé ou un '
+                    'professionnel.'
               : '${alertes.errorMessage ?? 'Une erreur est survenue.'}\n\n'
                     'En cas d’urgence, rendez-vous sans attendre dans votre '
                     'centre de santé.',
@@ -757,7 +773,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
             maxLines: 3,
             maxLength: 1000,
             decoration: InputDecoration(
-              labelText: 'Précisions (facultatif)',
+              labelText: 'Précisions écrites (facultatif)',
               hintText: 'Depuis quand ? Avec d’autres signes ?',
               filled: true,
               fillColor: Colors.white,
@@ -765,6 +781,20 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
+          ),
+
+          const SizedBox(height: 4),
+          const Text(
+            'Ou expliquez de vive voix, dans votre langue :',
+            style: TextStyle(color: Color(0xFF6F6A72), fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          VoiceNoteRecorder(onChanged: (voice) => _voice = voice),
+          const SizedBox(height: 6),
+          const Text(
+            'Le message vocal est envoyé avec le signalement à votre agent '
+            'et à l’équipe de santé.',
+            style: TextStyle(color: Color(0xFF9A949A), fontSize: 11.5),
           ),
         ],
       ),

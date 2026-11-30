@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api } from '../../api/client';
 import type { Alert, AlertStatus } from '../../api/types';
 import { Badge, Empty, ErrorBox, Loading, Modal, PageHeader } from '../../components/ui';
+import { VoicePlayer } from '../../components/VoicePlayer';
 import { useApi } from '../../hooks/useApi';
 import { ALERT_STATUS_LABELS, formatDateTime, telHref } from '../../utils/format';
 import { AlertForm } from '../AlertsPage';
@@ -78,6 +79,7 @@ export function AgentAlertsPage() {
                     <span className="muted">Compte supprimé</span>
                   )}
                   {a.details && <span className="small">{a.details}</span>}
+                  {a.vocal && <VoicePlayer id={a.vocal.id} duree={a.vocal.duree} />}
                   <span className="muted small">
                     {formatDateTime(a.createdAt)}{' '}
                     <Badge tone={STATUS_TONES[a.statut]}>{ALERT_STATUS_LABELS[a.statut]}</Badge>
