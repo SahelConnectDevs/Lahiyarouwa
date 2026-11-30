@@ -719,12 +719,15 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
 
           const SizedBox(height: 12),
 
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
+          // Material (et non un Container décoré) : les ListTile y
+          // dessinent leur effet de toucher.
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFF1E7EA)),
+              side: const BorderSide(color: Color(0xFFF1E7EA)),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 for (final signe in AlerteRepository.signes)
@@ -763,10 +766,15 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
               ),
             ),
           ),
+        ],
+      ),
 
-          const SizedBox(height: 8),
-
-          SizedBox(
+      // Bouton toujours visible, même sur un petit écran (sous la liste des
+      // signes et le champ de précisions, il fallait faire défiler).
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+          child: SizedBox(
             height: 52,
             child: ElevatedButton(
               onPressed: selected == null || isSending ? null : _send,
@@ -796,7 +804,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
                     ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

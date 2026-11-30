@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/alertes/screens/danger_signs_page.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/assistant_ia/screens/assistant_page.dart';
 import '../features/auth/screens/change_password_page.dart';
@@ -502,8 +503,13 @@ class _PlusPageState extends State<PlusPage> {
                     iconBackground: const Color(0xFFFFE8E8),
                     iconColor: pink,
                     title: 'Signes de danger',
-                    subtitle: 'Quand consulter rapidement',
-                    onTap: () {},
+                    subtitle: 'Quand consulter, signaler à mon agent',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DangerSignsPage(),
+                      ),
+                    ),
                   ),
                 ],
               ),
