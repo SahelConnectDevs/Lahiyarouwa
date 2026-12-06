@@ -25,7 +25,17 @@ class ListenButton extends StatelessWidget {
   /// Icône seule (dans une liste serrée).
   final bool compact;
 
-  Future<void> _toggle(BuildContext context) async {
+  Future<void> _toggle(BuildContext context) =>
+      toggle(context, id, text, langue);
+
+  /// Lance ou arrête la lecture de [text] ; affiche l'erreur éventuelle
+  /// (voix absente du téléphone...). Partagé avec [TabGuideButton].
+  static Future<void> toggle(
+    BuildContext context,
+    String id,
+    String text,
+    String? langue,
+  ) async {
     final read = context.read<ReadAloudProvider>();
     final language = context.read<LanguageProvider>().byCode(langue);
     final messenger = ScaffoldMessenger.maybeOf(context);

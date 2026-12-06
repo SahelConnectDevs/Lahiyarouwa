@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/utils/dates.dart';
 import '../core/utils/load_status.dart';
 import '../features/vaccination/data/models/vaccine_entry_model.dart';
+import '../features/lecture/tab_guides.dart';
 import '../features/vaccination/providers/vaccination_provider.dart';
+import '../widgets/tab_guide_button.dart';
 
 /// Onglet « Vaccin » : calendrier vaccinal de la maman, servi par l'API
 /// (contenu géré depuis l'admin-web) avec les doses déjà enregistrées.
@@ -58,6 +60,14 @@ class VaccinPage extends StatelessWidget {
           style: TextStyle(color: _darkGreen, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
+        actions: const [
+          TabGuideButton(
+            id: 'guide:vaccins',
+            text: TabGuides.vaccins,
+            color: _green,
+          ),
+          SizedBox(width: 8),
+        ],
       ),
       body: RefreshIndicator(
         color: _green,

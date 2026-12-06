@@ -5,6 +5,7 @@ import '../core/utils/dates.dart';
 import '../features/assistant_ia/screens/assistant_page.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/conseils/providers/conseil_provider.dart';
+import '../features/lecture/tab_guides.dart';
 import '../features/grossesse/data/models/cpn_visit_model.dart';
 import '../features/grossesse/data/models/pregnancy_model.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
@@ -16,6 +17,7 @@ import '../widgets/drawer_widegt.dart';
 import '../widgets/fetus_widget.dart';
 import '../widgets/info_card_widget.dart';
 import '../widgets/menu_card_widget.dart';
+import '../widgets/tab_guide_button.dart';
 import 'ddr_page.dart';
 import 'tab_bar_page.dart';
 
@@ -124,7 +126,10 @@ class _AccueilPageState extends State<AccueilPage> {
             ),
           ],
         ),
-        actions: const [NotificationBell(color: _pink)],
+        actions: const [
+          TabGuideButton(id: 'guide:accueil', text: TabGuides.accueil),
+          NotificationBell(color: _pink),
+        ],
       ),
       drawer: DrawerWidget(),
       body: RefreshIndicator(

@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/utils/dates.dart';
 import '../features/grossesse/data/models/cpn_visit_model.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
+import '../features/lecture/tab_guides.dart';
 import '../widgets/listen_button.dart';
+import '../widgets/tab_guide_button.dart';
 import 'ddr_page.dart';
 
 class CpnPage extends StatefulWidget {
@@ -50,6 +52,10 @@ class _CpnPageState extends State<CpnPage> {
           ),
         ),
         centerTitle: true,
+        actions: const [
+          TabGuideButton(id: 'guide:cpn', text: TabGuides.cpn),
+          SizedBox(width: 8),
+        ],
       ),
       body: !grossesse.hasPregnancy
           ? const _NoPregnancy()

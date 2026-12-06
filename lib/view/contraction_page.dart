@@ -8,6 +8,8 @@ import '../features/alertes/data/alerte_repository.dart';
 import '../features/alertes/providers/alerte_provider.dart';
 import '../features/contractions/data/contraction_repository.dart';
 import '../features/contractions/providers/contraction_provider.dart';
+import '../features/lecture/tab_guides.dart';
+import '../widgets/tab_guide_button.dart';
 import '../widgets/voice_note_recorder.dart';
 
 class ContractionPage extends StatefulWidget {
@@ -273,307 +275,317 @@ class _ContractionPageState extends State<ContractionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-      children: [
-        // --------------------------------------------------------
-        // EN-TÊTE
-        // --------------------------------------------------------
-
-        Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: pink.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.timer_rounded, color: pink),
-            ),
-
-            const SizedBox(width: 12),
-
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Contractions',
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  SizedBox(height: 3),
-                  Text(
-                    'Suivez vos contractions simplement',
-                    style: TextStyle(color: muted, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-
-            IconButton(
-              tooltip: 'Informations',
-              onPressed: _showInfo,
-              icon: const Icon(Icons.info_outline_rounded, color: muted),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 18),
-
-        // --------------------------------------------------------
-        // STATUT
-        // --------------------------------------------------------
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: _running ? pink.withValues(alpha: 0.10) : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: _running
-                  ? pink.withValues(alpha: 0.20)
-                  : const Color(0xFFF1E7EA),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: _running ? pink : const Color(0xFFBDB8BC),
-                  shape: BoxShape.circle,
-                ),
-              ),
-
-              const SizedBox(width: 9),
-
-              Text(
-                _running
-                    ? 'Contraction en cours'
-                    : _tracking
-                    ? 'Suivi en cours'
-                    : 'Prêt à commencer',
-                style: const TextStyle(
-                  color: ink,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // --------------------------------------------------------
-        // COMPTEUR PRINCIPAL
-        // --------------------------------------------------------
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFF1E7EA)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.035),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Text(
-                _format(_elapsed),
-                style: const TextStyle(
-                  color: ink,
-                  fontSize: 46,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              const Text(
-                'Durée de la contraction',
-                style: TextStyle(color: muted, fontSize: 12),
-              ),
-
-              const SizedBox(height: 20),
-
-              Container(height: 1, width: 60, color: const Color(0xFFEFE7EA)),
-
-              const SizedBox(height: 18),
-
-              Text(
-                _format(_sinceStart),
-                style: const TextStyle(
-                  color: ink,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              const Text(
-                'Depuis le début du suivi',
-                style: TextStyle(color: muted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 14),
-
-        // --------------------------------------------------------
-        // STATISTIQUES
-        // --------------------------------------------------------
-        Row(
-          children: [
-            Expanded(
-              child: _StatisticCard(
-                icon: Icons.sync_rounded,
-                title: 'Intervalle moyen',
-                value: _format(_averageInterval),
-              ),
-            ),
-
-            const SizedBox(width: 10),
-
-            Expanded(
-              child: _StatisticCard(
-                icon: Icons.timer_outlined,
-                title: 'Durée moyenne',
-                value: _format(_averageLength),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 18),
-
-        // --------------------------------------------------------
-        // BOUTON PRINCIPAL
-        // --------------------------------------------------------
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: ElevatedButton.icon(
-            onPressed: _toggleContraction,
-            icon: Icon(
-              _running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-              color: Colors.white,
-            ),
-            label: Text(
-              _running
-                  ? 'Terminer la contraction'
-                  : 'Commencer une contraction',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: pink,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-        ),
-
-        // --------------------------------------------------------
-        // ACTIONS
-        // --------------------------------------------------------
-        if (_tracking) ...[
-          const SizedBox(height: 10),
+    // SafeArea : l'onglet n'a pas d'AppBar, l'en-tête passait sous la barre
+    // d'état. Marge du bas : le contenu défile au-dessus de la barre
+    // d'onglets flottante (extendBody dans HomePage).
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+        children: [
+          // --------------------------------------------------------
+          // EN-TÊTE
+          // --------------------------------------------------------
 
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _clearMeasurements,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Réinitialiser'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: pink,
-                    side: const BorderSide(color: Color(0xFFF5D5DD)),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: pink.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.timer_rounded, color: pink),
+              ),
+
+              const SizedBox(width: 12),
+
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Contractions',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Suivez vos contractions simplement',
+                      style: TextStyle(color: muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+
+              const TabGuideButton(
+                id: 'guide:contractions',
+                text: TabGuides.contractions,
+              ),
+              IconButton(
+                tooltip: 'Informations',
+                onPressed: _showInfo,
+                icon: const Icon(Icons.info_outline_rounded, color: muted),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          // --------------------------------------------------------
+          // STATUT
+          // --------------------------------------------------------
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: _running ? pink.withValues(alpha: 0.10) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _running
+                    ? pink.withValues(alpha: 0.20)
+                    : const Color(0xFFF1E7EA),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: _running ? pink : const Color(0xFFBDB8BC),
+                    shape: BoxShape.circle,
                   ),
+                ),
+
+                const SizedBox(width: 9),
+
+                Text(
+                  _running
+                      ? 'Contraction en cours'
+                      : _tracking
+                      ? 'Suivi en cours'
+                      : 'Prêt à commencer',
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // --------------------------------------------------------
+          // COMPTEUR PRINCIPAL
+          // --------------------------------------------------------
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFF1E7EA)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Text(
+                  _format(_elapsed),
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 46,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  'Durée de la contraction',
+                  style: TextStyle(color: muted, fontSize: 12),
+                ),
+
+                const SizedBox(height: 20),
+
+                Container(height: 1, width: 60, color: const Color(0xFFEFE7EA)),
+
+                const SizedBox(height: 18),
+
+                Text(
+                  _format(_sinceStart),
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  'Depuis le début du suivi',
+                  style: TextStyle(color: muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // --------------------------------------------------------
+          // STATISTIQUES
+          // --------------------------------------------------------
+          Row(
+            children: [
+              Expanded(
+                child: _StatisticCard(
+                  icon: Icons.sync_rounded,
+                  title: 'Intervalle moyen',
+                  value: _format(_averageInterval),
                 ),
               ),
 
               const SizedBox(width: 10),
 
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _endTracking,
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('Terminer'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: ink,
-                    side: const BorderSide(color: Color(0xFFE8E1E4)),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                child: _StatisticCard(
+                  icon: Icons.timer_outlined,
+                  title: 'Durée moyenne',
+                  value: _format(_averageLength),
                 ),
               ),
             ],
           ),
-        ],
 
-        const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
-        // --------------------------------------------------------
-        // SIGNALEMENT
-        // --------------------------------------------------------
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: OutlinedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const SignalerSignePage(),
+          // --------------------------------------------------------
+          // BOUTON PRINCIPAL
+          // --------------------------------------------------------
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton.icon(
+              onPressed: _toggleContraction,
+              icon: Icon(
+                _running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                color: Colors.white,
+              ),
+              label: Text(
+                _running
+                    ? 'Terminer la contraction'
+                    : 'Commencer une contraction',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
                 ),
-              );
-            },
-            icon: const Icon(Icons.warning_amber_rounded, size: 19),
-            label: const Text('Signaler un signe inquiétant'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: pink,
-              side: const BorderSide(color: Color(0xFFF5D5DD)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: pink,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
           ),
-        ),
 
-        const SizedBox(height: 16),
+          // --------------------------------------------------------
+          // ACTIONS
+          // --------------------------------------------------------
+          if (_tracking) ...[
+            const SizedBox(height: 10),
 
-        const Text(
-          'Les mesures sont indicatives et ne remplacent pas '
-          'l’avis d’un professionnel de santé.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 11, height: 1.4),
-        ),
-      ],
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _clearMeasurements,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Réinitialiser'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: pink,
+                      side: const BorderSide(color: Color(0xFFF5D5DD)),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 10),
+
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _endTracking,
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Terminer'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ink,
+                      side: const BorderSide(color: Color(0xFFE8E1E4)),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // --------------------------------------------------------
+          // SIGNALEMENT
+          // --------------------------------------------------------
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SignalerSignePage(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.warning_amber_rounded, size: 19),
+              label: const Text('Signaler un signe inquiétant'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: pink,
+                side: const BorderSide(color: Color(0xFFF5D5DD)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          const Text(
+            'Les mesures sont indicatives et ne remplacent pas '
+            'l’avis d’un professionnel de santé.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -719,6 +731,10 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
           'Signaler un signe',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: const [
+          TabGuideButton(id: 'guide:signalement', text: TabGuides.signalement),
+          SizedBox(width: 8),
+        ],
       ),
 
       body: ListView(
