@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/utils/dates.dart';
 import '../core/utils/load_status.dart';
 import '../features/vaccination/data/models/vaccine_entry_model.dart';
-import '../features/lecture/tab_guides.dart';
 import '../features/vaccination/providers/vaccination_provider.dart';
 import '../widgets/tab_guide_button.dart';
 
@@ -61,11 +60,7 @@ class VaccinPage extends StatelessWidget {
         ),
         centerTitle: true,
         actions: const [
-          TabGuideButton(
-            id: 'guide:vaccins',
-            text: TabGuides.vaccins,
-            color: _green,
-          ),
+          TabGuideButton(onglet: 'vaccins', color: _green),
           SizedBox(width: 8),
         ],
       ),

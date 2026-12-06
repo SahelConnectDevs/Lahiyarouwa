@@ -155,6 +155,24 @@ export interface ContentItem {
 
 export type Langue = 'fr' | 'ha' | 'dje';
 
+/** Écrans de l'app qui ont un haut-parleur « Comment ça marche ? ». */
+export type Onglet = 'accueil' | 'cpn' | 'vaccins' | 'contractions' | 'plus' | 'signalement';
+
+/** GET /admin/guides : un écran, ce qu'il montre, le français et ses traductions. */
+export interface TabGuideAdmin {
+  onglet: Onglet;
+  titre: string;
+  indications: string;
+  francais: string;
+  francaisModifie: boolean;
+  traductions: Record<'ha' | 'dje', { texte: string; publie: boolean; updatedAt?: string } | null>;
+}
+
+export interface TabGuidesAdmin {
+  langues: { langue: Langue; libelle: string }[];
+  guides: TabGuideAdmin[];
+}
+
 /** Personnalisation de l'assistant pour une langue. */
 export interface AssistantReglage {
   langue: Langue;

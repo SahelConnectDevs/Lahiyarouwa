@@ -8,6 +8,7 @@ class ApiEndpoints {
   static const GrossesseEndpoints grossesse = GrossesseEndpoints();
   static const VaccinationEndpoints vaccination = VaccinationEndpoints();
   static const ConseilEndpoints conseils = ConseilEndpoints();
+  static const GuideEndpoints guides = GuideEndpoints();
   static const AlerteEndpoints alertes = AlerteEndpoints();
   static const ContractionEndpoints contractions = ContractionEndpoints();
   static const EnfantEndpoints enfants = EnfantEndpoints();
@@ -56,6 +57,13 @@ class ConseilEndpoints {
   const ConseilEndpoints();
 
   String get list => '/conseils';
+}
+
+class GuideEndpoints {
+  const GuideEndpoints();
+
+  /// `?langue=` : explications des écrans (haut-parleur « Comment ça marche ? »).
+  String get list => '/guides';
 }
 
 class AlerteEndpoints {

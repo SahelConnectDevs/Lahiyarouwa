@@ -23,7 +23,9 @@ import 'features/grossesse/data/grossesse_repository.dart';
 import 'features/grossesse/providers/grossesse_provider.dart';
 import 'features/langues/data/langue_repository.dart';
 import 'features/langues/providers/language_provider.dart';
+import 'features/lecture/data/tab_guide_repository.dart';
 import 'features/lecture/providers/read_aloud_provider.dart';
+import 'features/lecture/providers/tab_guide_provider.dart';
 import 'features/notifications/data/notification_repository.dart';
 import 'features/notifications/data/notification_sync.dart';
 import 'features/notifications/providers/notification_provider.dart';
@@ -100,6 +102,9 @@ class LahiyarouwaApp extends StatelessWidget {
         ProxyProvider<ApiClient, ConseilRepository>(
           update: (_, api, _) => ConseilRepository(api),
         ),
+        ProxyProvider<ApiClient, TabGuideRepository>(
+          update: (_, api, _) => TabGuideRepository(api),
+        ),
         ProxyProvider<ApiClient, AlerteRepository>(
           update: (_, api, _) => AlerteRepository(api),
         ),
@@ -146,6 +151,12 @@ class LahiyarouwaApp extends StatelessWidget {
               ConseilProvider(context.read<ConseilRepository>()),
           update: (_, repository, previous) =>
               previous ?? ConseilProvider(repository),
+        ),
+        ChangeNotifierProxyProvider<TabGuideRepository, TabGuideProvider>(
+          create: (context) =>
+              TabGuideProvider(context.read<TabGuideRepository>()),
+          update: (_, repository, previous) =>
+              previous ?? TabGuideProvider(repository),
         ),
         ChangeNotifierProxyProvider<AlerteRepository, AlerteProvider>(
           create: (context) => AlerteProvider(context.read<AlerteRepository>()),
@@ -256,6 +267,9 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
     _languages.addListener(_onLanguageChanged);
     WidgetsBinding.instance.addObserver(this);
     _languages.load();
+    // Contenu public : chargé même déconnecté (français d'abord, puis la
+    // langue enregistrée via _onLanguageChanged).
+    context.read<TabGuideProvider>().load();
     _auth.restoreSession();
   }
 
@@ -268,6 +282,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
     context.read<ReadAloudProvider>().stop();
     context.read<ConseilProvider>().changeLanguage(langue);
     context.read<NutritionProvider>().changeLanguage(langue);
+    context.read<TabGuideProvider>().changeLanguage(langue);
   }
 
   @override

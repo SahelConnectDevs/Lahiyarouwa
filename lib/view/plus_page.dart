@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/langues/data/models/app_language.dart';
-import '../features/lecture/tab_guides.dart';
 import '../widgets/tab_guide_button.dart';
 import '../features/langues/providers/language_provider.dart';
 import '../features/alertes/screens/danger_signs_page.dart';
@@ -311,11 +310,7 @@ class _PlusPageState extends State<PlusPage> {
                       ),
                     ),
 
-                    const TabGuideButton(
-                      id: 'guide:plus',
-                      text: TabGuides.plus,
-                      color: primary,
-                    ),
+                    const TabGuideButton(onglet: 'plus', color: primary),
                     const NotificationBell(),
                   ],
                 ),

@@ -19,6 +19,7 @@ import { AssistantPage } from './pages/AssistantPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { JournalPage, SystemPage } from './pages/SupervisionPages';
+import { TabGuidesPage } from './pages/TabGuidesPage';
 import { ZonesPage } from './pages/ZonesPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { UserDetailPage } from './pages/UserDetailPage';
@@ -75,6 +76,7 @@ function Root() {
         <Route path="zones" element={<ZonesPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="assistant" element={<AssistantPage />} />
+        <Route path="explications" element={<TabGuidesPage />} />
         <Route path="journal" element={<JournalPage />} />
         <Route path="systeme" element={<SystemPage />} />
         <Route path="utilisateurs" element={<UsersPage />} />

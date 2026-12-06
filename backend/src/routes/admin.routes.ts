@@ -4,6 +4,7 @@ import * as admin from '../controllers/admin.controller';
 import * as voice from '../controllers/voice.controller';
 import * as assistant from '../controllers/assistant.controller';
 import * as notification from '../controllers/notification.controller';
+import * as tabGuide from '../controllers/tabGuide.controller';
 import { audit } from '../middlewares/audit.middleware';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
@@ -28,6 +29,7 @@ import {
   vaccinValidator,
   zoneValidator,
 } from '../validators/admin.validator';
+import { saveGuideValidator } from '../validators/tabGuide.validator';
 import { objectIdParam, paginationQuery } from '../validators/common';
 import {
   assistantQuestionsValidator,
@@ -127,6 +129,16 @@ router.patch(
   validate,
   audit('assistant.reglages'),
   assistant.updateReglage,
+);
+
+// Explications lues par le haut-parleur de chaque écran de l'app, et leurs traductions.
+router.get('/guides', tabGuide.adminList);
+router.patch(
+  '/guides/:onglet/:langue',
+  saveGuideValidator,
+  validate,
+  audit('guide.update'),
+  tabGuide.adminSave,
 );
 
 router.get('/messages', notification.broadcastHistory);

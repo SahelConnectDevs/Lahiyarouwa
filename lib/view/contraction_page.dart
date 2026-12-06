@@ -8,7 +8,6 @@ import '../features/alertes/data/alerte_repository.dart';
 import '../features/alertes/providers/alerte_provider.dart';
 import '../features/contractions/data/contraction_repository.dart';
 import '../features/contractions/providers/contraction_provider.dart';
-import '../features/lecture/tab_guides.dart';
 import '../widgets/tab_guide_button.dart';
 import '../widgets/voice_note_recorder.dart';
 
@@ -322,10 +321,7 @@ class _ContractionPageState extends State<ContractionPage> {
                 ),
               ),
 
-              const TabGuideButton(
-                id: 'guide:contractions',
-                text: TabGuides.contractions,
-              ),
+              const TabGuideButton(onglet: 'contractions'),
               IconButton(
                 tooltip: 'Informations',
                 onPressed: _showInfo,
@@ -732,7 +728,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: const [
-          TabGuideButton(id: 'guide:signalement', text: TabGuides.signalement),
+          TabGuideButton(onglet: 'signalement'),
           SizedBox(width: 8),
         ],
       ),

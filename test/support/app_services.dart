@@ -9,7 +9,9 @@ import 'package:lahiyarouwa/core/services/voice_recorder.dart';
 import 'package:lahiyarouwa/features/langues/data/langue_repository.dart';
 import 'package:lahiyarouwa/features/langues/data/models/app_language.dart';
 import 'package:lahiyarouwa/features/langues/providers/language_provider.dart';
+import 'package:lahiyarouwa/features/lecture/data/tab_guide_repository.dart';
 import 'package:lahiyarouwa/features/lecture/providers/read_aloud_provider.dart';
+import 'package:lahiyarouwa/features/lecture/providers/tab_guide_provider.dart';
 
 /// Lecteur factice : retient ce qui a été lu, sans moteur de synthèse.
 class FakeReader implements SpeechReader {
@@ -73,6 +75,8 @@ class FakePlayer implements VoicePlayer {
 
 class MockLangueRepository extends Mock implements LangueRepository {}
 
+class MockTabGuideRepository extends Mock implements TabGuideRepository {}
+
 const hausa = AppLanguage(
   langue: 'ha',
   libelle: 'Hausa',
@@ -99,6 +103,7 @@ List<SingleChildWidget> appServices({
   FakePlayer? player,
   LangueRepository? langues,
   ReadAloudProvider? readAloud,
+  TabGuideProvider? guides,
 }) => [
   Provider<VoiceRecorder>.value(value: recorder ?? FakeRecorder()),
   Provider<VoicePlayer>.value(value: player ?? FakePlayer()),
@@ -109,6 +114,10 @@ List<SingleChildWidget> appServices({
   ChangeNotifierProvider<LanguageProvider>(
     create: (_) => LanguageProvider(langues ?? fakeLangues()),
   ),
+  // Explications des écrans non chargées : copie française intégrée.
+  ChangeNotifierProvider<TabGuideProvider>(
+    create: (_) => guides ?? TabGuideProvider(MockTabGuideRepository()),
+  ),
 ];
 
 /// Enveloppe [child] avec [appServices] et des providers propres au test.
@@ -118,9 +127,15 @@ Widget withAppServices(
   FakeReader? reader,
   FakeRecorder? recorder,
   LangueRepository? langues,
+  TabGuideProvider? guides,
 }) => MultiProvider(
   providers: [
-    ...appServices(reader: reader, recorder: recorder, langues: langues),
+    ...appServices(
+      reader: reader,
+      recorder: recorder,
+      langues: langues,
+      guides: guides,
+    ),
     ...providers,
   ],
   child: child,

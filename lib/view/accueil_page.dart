@@ -5,7 +5,6 @@ import '../core/utils/dates.dart';
 import '../features/assistant_ia/screens/assistant_page.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/conseils/providers/conseil_provider.dart';
-import '../features/lecture/tab_guides.dart';
 import '../features/grossesse/data/models/cpn_visit_model.dart';
 import '../features/grossesse/data/models/pregnancy_model.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
@@ -127,7 +126,7 @@ class _AccueilPageState extends State<AccueilPage> {
           ],
         ),
         actions: const [
-          TabGuideButton(id: 'guide:accueil', text: TabGuides.accueil),
+          TabGuideButton(onglet: 'accueil'),
           NotificationBell(color: _pink),
         ],
       ),

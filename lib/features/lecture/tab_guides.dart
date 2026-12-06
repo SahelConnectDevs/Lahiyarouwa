@@ -1,8 +1,22 @@
 /// Explications lues à haute voix par le bouton « Comment ça marche ? » de
 /// chaque onglet ([TabGuideButton]). Phrases courtes et simples : elles
-/// s'adressent aussi aux femmes qui lisent peu. En français seulement pour
-/// l'instant (lues avec la voix française).
+/// s'adressent aussi aux femmes qui lisent peu.
+///
+/// Copie française intégrée, lue hors ligne : les textes à jour et leurs
+/// traductions (hausa, zarma) viennent de l'API (`GET /guides`), gérés dans
+/// l'admin-web (« Explications des écrans »). Garder ces textes identiques
+/// à `GUIDE_TABS` dans `backend/src/services/tabGuide.service.ts`.
 abstract final class TabGuides {
+  /// Écran → texte, mêmes clés que l'API.
+  static const byOnglet = {
+    'accueil': accueil,
+    'cpn': cpn,
+    'vaccins': vaccins,
+    'contractions': contractions,
+    'plus': plus,
+    'signalement': signalement,
+  };
+
   static const accueil =
       'Bienvenue sur l’accueil. '
       'En haut, vous voyez votre semaine de grossesse, la date prévue de '
