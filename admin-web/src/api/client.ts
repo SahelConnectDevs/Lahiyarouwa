@@ -63,7 +63,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 export type QueryValue = string | number | boolean | null | undefined;
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
@@ -80,7 +80,11 @@ export function buildUrl(path: string, query?: Record<string, QueryValue>): stri
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  // Un Blob (fichier audio) part tel quel, avec son propre type.
+  const raw = options.body instanceof Blob;
+  if (options.body !== undefined) {
+    headers['Content-Type'] = raw ? (options.body as Blob).type : 'application/json';
+  }
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
@@ -88,7 +92,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     response = await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: raw ? (options.body as Blob) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     });
   } catch (error) {
@@ -147,4 +151,26 @@ export async function download(path: string, query?: Record<string, QueryValue>)
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Fichier de l'API (audio...) lu avec le token de la session, en adresse
+ * locale `blob:` à révoquer après usage : une balise <audio src> ne
+ * porterait pas l'en-tête Authorization.
+ */
+export async function fetchBlobUrl(path: string): Promise<string> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), { headers });
+  } catch {
+    throw new ApiError(0, 'Serveur injoignable. Vérifiez votre connexion.');
+  }
+  if (!response.ok) {
+    const payload = ((await response.json().catch(() => null)) ?? {}) as { message?: string };
+    if (response.status === 401 && token) onUnauthorized?.();
+    throw new ApiError(response.status, payload.message || `Erreur ${response.status}`);
+  }
+  return URL.createObjectURL(await response.blob());
 }

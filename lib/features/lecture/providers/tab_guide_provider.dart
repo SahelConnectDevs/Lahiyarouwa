@@ -18,7 +18,7 @@ class TabGuideProvider extends ChangeNotifier {
   /// Texte et langue de lecture de l'écran [onglet].
   TabGuideText guide(String onglet) =>
       _guides[onglet] ??
-      (texte: TabGuides.byOnglet[onglet] ?? '', langue: 'fr');
+      (texte: TabGuides.byOnglet[onglet] ?? '', langue: 'fr', audio: null);
 
   Future<void> load() async {
     try {

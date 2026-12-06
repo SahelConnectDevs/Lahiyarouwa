@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/lecture/data/tab_guide_repository.dart';
 import '../features/lecture/providers/read_aloud_provider.dart';
 import '../features/lecture/providers/tab_guide_provider.dart';
 import 'listen_button.dart';
@@ -21,6 +22,23 @@ class TabGuideButton extends StatelessWidget {
   final String onglet;
   final Color color;
 
+  /// Enregistrement s'il y en a un, sinon (ou s'il ne se lit pas, hors
+  /// ligne...) le texte par la voix de synthèse.
+  Future<void> _toggle(
+    BuildContext context,
+    String id,
+    TabGuideText guide,
+  ) async {
+    final audio = guide.audio;
+    if (audio != null) {
+      if (await context.read<ReadAloudProvider>().toggleAudio(id, audio)) {
+        return;
+      }
+      if (!context.mounted) return;
+    }
+    await ListenButton.toggle(context, id, guide.texte, guide.langue);
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = 'guide:$onglet';
@@ -35,8 +53,7 @@ class TabGuideButton extends StatelessWidget {
           message: speaking ? 'Arrêter l’explication' : 'Comment ça marche ?',
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: () =>
-                ListenButton.toggle(context, id, guide.texte, guide.langue),
+            onTap: () => _toggle(context, id, guide),
             child: SizedBox(
               width: 40,
               height: 40,

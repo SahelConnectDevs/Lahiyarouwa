@@ -146,7 +146,7 @@ void main() {
       reader = FakeReader();
       provider = AssistantProvider(
         repository,
-        readAloud: ReadAloudProvider(reader: reader),
+        readAloud: ReadAloudProvider(reader: reader, player: FakePlayer()),
       );
       when(
         () => repository.fetchStarters(langue: any(named: 'langue')),

@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
-import { api, ApiError, errorMessage } from '../api/client';
-import type { Langue, TabGuideAdmin, TabGuidesAdmin } from '../api/types';
+import { api, ApiError, errorMessage, fetchBlobUrl } from '../api/client';
+import type { GuideAudio, Langue, TabGuideAdmin, TabGuidesAdmin } from '../api/types';
+import { AudioRecorder } from '../components/AudioRecorder';
 import { Badge, ErrorBox, Loading, PageHeader } from '../components/ui';
 import { useApi } from '../hooks/useApi';
-import { formatDateTime } from '../utils/format';
+import { formatDateTime, formatSeconds } from '../utils/format';
 
 const MAX_LENGTH = 3000;
 
@@ -23,6 +24,10 @@ export function TabGuidesPage() {
   const libelle = langue === 'fr' ? 'Français' : (langues.find((l) => l.langue === langue)?.libelle ?? langue);
   const guides = data.data?.guides ?? [];
   const published = langue === 'fr' ? guides.length : guides.filter((g) => g.traductions[langue]?.publie).length;
+  const voiced =
+    langue === 'fr'
+      ? guides.filter((g) => g.francaisAudio).length
+      : guides.filter((g) => g.traductions[langue]?.publie && g.traductions[langue]?.audio).length;
 
   return (
     <>
@@ -31,10 +36,12 @@ export function TabGuidesPage() {
         subtitle="Textes lus par le haut-parleur « Comment ça marche ? » en haut de chaque onglet de l’application."
       />
       <div className="notice notice-info">
-        Choisissez une langue, puis traduisez chaque écran en vous aidant de la description de ce qu’il montre et du texte
-        français. Écrivez comme on parle : la femme écoute le texte, elle ne le lit pas. Cochez « Publier » une fois la
-        traduction relue par une personne qui parle la langue : avant, l’application lit le français. La voix utilisée
-        se règle dans <Link to="/assistant">Assistant santé › Langues et voix</Link>.
+        Choisissez une langue, puis, pour chaque écran, <strong>enregistrez l’explication à voix haute</strong> (micro
+        de l’ordinateur, ou fichier audio enregistré sur un téléphone) en vous aidant de ce que montre l’écran et du
+        texte français. C’est cette voix que la femme entend en touchant le haut-parleur. Le texte écrit est facultatif
+        : il sert seulement si l’enregistrement ne peut pas être lu (hors connexion). Cochez « Publier » une fois écouté
+        par une personne qui parle la langue : avant, l’application utilise le français. La voix de synthèse se règle
+        dans <Link to="/assistant">Assistant santé › Langues et voix</Link>.
       </div>
 
       {data.error && <ErrorBox message={data.error} onRetry={data.reload} />}
@@ -58,7 +65,7 @@ export function TabGuidesPage() {
           {langue !== 'fr' && (
             <p className="muted small">
               {published} écran{published > 1 ? 's' : ''} sur {guides.length} traduit{published > 1 ? 's' : ''} et
-              publié{published > 1 ? 's' : ''} en {libelle.toLowerCase()}.
+              publié{published > 1 ? 's' : ''} en {libelle.toLowerCase()}, dont {voiced} avec la voix enregistrée.
             </p>
           )}
           {guides.map((guide) => (
@@ -77,6 +84,40 @@ export function TabGuidesPage() {
   );
 }
 
+/** Écoute de l'enregistrement déjà envoyé (brouillon compris : chargé avec le token). */
+function GuideAudioPreview({ path, audio }: { path: string; audio: GuideAudio }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+
+  if (url) {
+    return (
+      <audio className="voice-audio" controls autoPlay src={url}>
+        Votre navigateur ne peut pas lire cet enregistrement.
+      </audio>
+    );
+  }
+  return (
+    <span className="voice-player">
+      <button
+        type="button"
+        className="btn btn-small"
+        onClick={async () => {
+          setError(null);
+          try {
+            setUrl(await fetchBlobUrl(path));
+          } catch (err) {
+            setError(errorMessage(err));
+          }
+        }}
+      >
+        ▶ Écouter{audio.duree ? ` (${formatSeconds(audio.duree)})` : ''}
+      </button>
+      {error && <span className="field-error small">{error}</span>}
+    </span>
+  );
+}
+
 function GuideCard({
   guide,
   langue,
@@ -90,21 +131,26 @@ function GuideCard({
 }) {
   const isFr = langue === 'fr';
   const saved = isFr ? null : guide.traductions[langue];
+  const audio = isFr ? guide.francaisAudio : (saved?.audio ?? null);
   const [texte, setTexte] = useState(isFr ? guide.francais : (saved?.texte ?? ''));
   const [publie, setPublie] = useState(saved?.publie ?? false);
+  const [replacing, setReplacing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  const base = `/admin/guides/${guide.onglet}/${langue}`;
   const initialTexte = isFr ? guide.francais : (saved?.texte ?? '');
   const dirty = texte.trim() !== initialTexte.trim() || (!isFr && publie !== (saved?.publie ?? false));
+  const hasContent = Boolean(texte.trim() || audio);
+  const lower = libelle.toLowerCase();
 
-  async function save(body: { texte: string; publie?: boolean }, message: string) {
+  async function run(action: () => Promise<unknown>, message: string) {
     setSaving(true);
     setError(null);
     setDone(null);
     try {
-      await api(`/admin/guides/${guide.onglet}/${langue}`, { method: 'PATCH', body });
+      await action();
       setDone(message);
       onSaved();
     } catch (err) {
@@ -114,16 +160,30 @@ function GuideCard({
     }
   }
 
+  const saveText = (body: { texte: string; publie?: boolean }, message: string) =>
+    run(() => api(base, { method: 'PATCH', body }), message);
+
+  async function uploadAudio(blob: Blob, duree: number | null) {
+    // Erreur levée vers l'enregistreur, qui l'affiche sous ses boutons.
+    await api(`${base}/audio`, { method: 'PUT', body: blob, query: { duree: duree ? Math.round(duree) : null } });
+    setReplacing(false);
+    setDone(
+      isFr || saved?.publie
+        ? 'Enregistrement envoyé : l’application le fait écouter maintenant.'
+        : 'Enregistrement envoyé. Cochez « Publier » puis « Enregistrer » pour qu’il soit écouté dans l’application.',
+    );
+    onSaved();
+  }
+
   const status = isFr ? (
-    guide.francaisModifie ? (
-      <Badge tone="blue">Modifié par l’équipe</Badge>
-    ) : (
-      <Badge>Texte d’origine</Badge>
-    )
+    <>
+      {guide.francaisModifie ? <Badge tone="blue">Texte modifié</Badge> : <Badge>Texte d’origine</Badge>}{' '}
+      {audio && <Badge tone="green">Voix enregistrée</Badge>}
+    </>
   ) : saved?.publie ? (
-    <Badge tone="green">Publiée</Badge>
+    <Badge tone="green">Publiée{saved.audio ? ' · voix enregistrée' : ' · texte seul'}</Badge>
   ) : saved ? (
-    <Badge tone="orange">Brouillon</Badge>
+    <Badge tone="orange">Brouillon{saved.audio ? ' · voix enregistrée' : ''}</Badge>
   ) : (
     <Badge tone="red">À traduire</Badge>
   );
@@ -141,31 +201,79 @@ function GuideCard({
       </p>
       {!isFr && (
         <div className="field">
-          <span>Texte français (référence)</span>
-          <blockquote className="guide-reference">
-            {guide.francais}
-          </blockquote>
+          <span>Texte français (ce qu’il faut dire)</span>
+          <blockquote className="guide-reference">{guide.francais}</blockquote>
         </div>
       )}
+
+      <div className="field">
+        <span>
+          🎙 Voix enregistrée{' '}
+          {isFr ? '(facultatif : sinon la voix du téléphone lit le texte)' : `en ${lower} (recommandé)`}
+        </span>
+        {!isFr && (
+          <small className="hint">
+            Dites l’explication en {lower}, lentement et clairement, dans un endroit calme. Les téléphones lisent mal le{' '}
+            {lower} : c’est cette voix que les femmes entendront.
+          </small>
+        )}
+        {audio && !replacing ? (
+          <div className="audio-recorder-row">
+            <GuideAudioPreview key={`${audio.taille}-${audio.duree}`} path={`${base}/audio`} audio={audio} />
+            <button type="button" className="btn btn-small" disabled={saving} onClick={() => setReplacing(true)}>
+              Remplacer
+            </button>
+            <button
+              type="button"
+              className="btn btn-small btn-ghost-danger"
+              disabled={saving}
+              onClick={() => {
+                if (window.confirm('Supprimer cet enregistrement ?')) {
+                  void run(() => api(`${base}/audio`, { method: 'DELETE' }), 'Enregistrement supprimé.');
+                }
+              }}
+            >
+              Supprimer
+            </button>
+          </div>
+        ) : (
+          <>
+            <AudioRecorder onSubmit={uploadAudio} disabled={saving} />
+            {replacing && (
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => setReplacing(false)}>
+                Garder l’enregistrement actuel
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
       <label className="field">
-        <span>{isFr ? 'Texte français lu dans l’application' : `Traduction en ${libelle.toLowerCase()}`}</span>
+        <span>
+          {isFr ? 'Texte français lu dans l’application' : `Texte en ${lower} (facultatif si la voix est enregistrée)`}
+        </span>
         <textarea
-          rows={7}
+          rows={6}
           maxLength={MAX_LENGTH}
           value={texte}
           lang={langue}
-          placeholder={isFr ? '' : `Écrivez ici l’explication en ${libelle.toLowerCase()}…`}
+          placeholder={isFr ? '' : `Écrivez ici l’explication en ${lower}, si vous le souhaitez…`}
           onChange={(e) => setTexte(e.target.value)}
         />
         <small className="hint">
           {texte.length} / {MAX_LENGTH} caractères
-          {saved?.updatedAt && ` · Enregistré le ${formatDateTime(saved.updatedAt)}`}
+          {saved?.updatedAt && ` · Modifié le ${formatDateTime(saved.updatedAt)}`}
         </small>
       </label>
       {!isFr && (
         <label className="check">
-          <input type="checkbox" checked={publie} onChange={(e) => setPublie(e.target.checked)} />
-          Publier : la traduction a été relue, l’application peut la lire
+          <input
+            type="checkbox"
+            checked={publie}
+            disabled={!hasContent}
+            onChange={(e) => setPublie(e.target.checked)}
+          />
+          Publier : relu et écouté par une personne qui parle le {lower}, l’application peut l’utiliser
         </label>
       )}
       {error && <ErrorBox message={error} />}
@@ -180,7 +288,7 @@ function GuideCard({
             type="button"
             className="btn"
             disabled={saving}
-            onClick={() => save({ texte: '' }, 'Texte d’origine rétabli.')}
+            onClick={() => saveText({ texte: '' }, 'Texte d’origine rétabli.')}
           >
             Revenir au texte d’origine
           </button>
@@ -191,8 +299,11 @@ function GuideCard({
             className="btn btn-ghost-danger"
             disabled={saving}
             onClick={() => {
-              if (window.confirm('Supprimer cette traduction ? L’application lira le français.')) {
-                void save({ texte: '' }, 'Traduction supprimée : l’application lit le français.');
+              if (window.confirm('Supprimer cette traduction (texte et voix) ? L’application utilisera le français.')) {
+                void run(async () => {
+                  if (saved.audio) await api(`${base}/audio`, { method: 'DELETE' });
+                  await api(base, { method: 'PATCH', body: { texte: '' } });
+                }, 'Traduction supprimée : l’application utilise le français.');
               }
             }}
           >
@@ -202,15 +313,15 @@ function GuideCard({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={saving || !dirty || !texte.trim()}
+          disabled={saving || !dirty || (isFr ? !texte.trim() : !hasContent)}
           onClick={() =>
-            save(
+            saveText(
               isFr ? { texte } : { texte, publie },
               isFr
                 ? 'Texte enregistré.'
                 : publie
-                  ? 'Traduction publiée : l’application la lit maintenant dans cette langue.'
-                  : 'Brouillon enregistré (pas encore lu dans l’application).',
+                  ? 'Traduction publiée : l’application l’utilise maintenant dans cette langue.'
+                  : 'Brouillon enregistré (pas encore utilisé dans l’application).',
             )
           }
         >

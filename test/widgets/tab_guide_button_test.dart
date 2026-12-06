@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
+import 'package:lahiyarouwa/features/lecture/data/tab_guide_repository.dart';
 import 'package:lahiyarouwa/features/lecture/providers/tab_guide_provider.dart';
 import 'package:lahiyarouwa/features/lecture/tab_guides.dart';
 import 'package:lahiyarouwa/widgets/tab_guide_button.dart';
@@ -13,6 +15,17 @@ Widget _screen(String onglet) => MaterialApp(
     body: Center(child: TabGuideButton(onglet: onglet)),
   ),
 );
+
+Future<TabGuideProvider> _guidesIn(
+  String langue,
+  Map<String, TabGuideText> guides,
+) async {
+  final repository = MockTabGuideRepository();
+  when(() => repository.fetch(langue)).thenAnswer((_) async => guides);
+  final provider = TabGuideProvider(repository);
+  await provider.changeLanguage(langue);
+  return provider;
+}
 
 void main() {
   testWidgets('lit l’explication française intégrée, puis l’arrête', (
@@ -36,16 +49,11 @@ void main() {
     expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
   });
 
-  testWidgets('lit la traduction publiée, avec la voix de sa langue', (
-    tester,
-  ) async {
+  testWidgets('lit la traduction publiée', (tester) async {
     final reader = FakeReader();
-    final repository = MockTabGuideRepository();
-    when(
-      () => repository.fetch('ha'),
-    ).thenAnswer((_) async => {'cpn': (texte: 'Wannan shafi…', langue: 'ha')});
-    final guides = TabGuideProvider(repository);
-    await guides.changeLanguage('ha');
+    final guides = await _guidesIn('ha', {
+      'cpn': (texte: 'Wannan shafi…', langue: 'ha', audio: null),
+    });
 
     await tester.pumpWidget(
       withAppServices(_screen('cpn'), reader: reader, guides: guides),
@@ -56,6 +64,41 @@ void main() {
 
     expect(reader.spoken.single.$1, 'Wannan shafi…');
     // Écran sans traduction : copie française intégrée.
-    expect(guides.guide('plus'), (texte: TabGuides.plus, langue: 'fr'));
+    expect(guides.guide('plus'), (
+      texte: TabGuides.plus,
+      langue: 'fr',
+      audio: null,
+    ));
+  });
+
+  testWidgets('fait écouter l’enregistrement, et lit le texte s’il échoue', (
+    tester,
+  ) async {
+    final reader = FakeReader();
+    final player = FakePlayer();
+    const url = 'https://api.example/api/guides/cpn/ha/audio?v=1';
+    final guides = await _guidesIn('ha', {
+      'cpn': (texte: TabGuides.cpn, langue: 'fr', audio: url),
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: appServices(reader: reader, player: player, guides: guides),
+        child: _screen('cpn'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.volume_up_rounded));
+    await tester.pumpAndSettle();
+    expect(player.played, [url]);
+    expect(reader.spoken, isEmpty);
+
+    // Arrêt, puis échec de lecture (hors ligne) : repli sur le texte.
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await tester.pumpAndSettle();
+    player.failUrl = true;
+    await tester.tap(find.byIcon(Icons.volume_up_rounded));
+    await tester.pumpAndSettle();
+    expect(reader.spoken.single.$1, TabGuides.cpn);
   });
 }

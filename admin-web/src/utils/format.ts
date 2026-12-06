@@ -62,3 +62,10 @@ export const REMINDER_LABELS: Record<ReminderType, string> = {
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/\s/g, '')}`;
 }
+
+/** Durée « 1:05 » d'un enregistrement (vide si inconnue). */
+export function formatSeconds(seconds: number | null | undefined): string {
+  if (!seconds || !Number.isFinite(seconds)) return '';
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

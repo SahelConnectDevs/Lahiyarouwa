@@ -1,6 +1,14 @@
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
 import { LANGUES, type Langue } from '../models/Conseil';
 import { ONGLETS, TabGuide, type Onglet } from '../models/TabGuide';
+import { AppError } from '../utils/AppError';
 import { LANGUE_LIBELLES } from './assistantReglage.service';
+import { absolutePath, checkAudio } from './voice.service';
+
+/** Taille maximale d'un enregistrement d'explication (≈ 5 min en MP3 128 kb/s). */
+export const MAX_GUIDE_AUDIO_BYTES = 5 * 1024 * 1024;
 
 /**
  * Chaque écran : son nom, ce que la femme y voit (pour que le traducteur
@@ -93,29 +101,60 @@ export const GUIDE_TABS: Record<Onglet, { titre: string; indications: string; te
   },
 };
 
+interface SavedAudio {
+  fichier: string;
+  mime: string;
+  taille: number;
+  duree?: number;
+}
+
 interface SavedGuide {
   onglet: Onglet;
   langue: Langue;
-  texte: string;
+  texte?: string;
+  audio?: SavedAudio;
   publie: boolean;
   updatedAt?: Date;
 }
 
+/** Chemin (relatif à la base de l'API) de l'enregistrement publié ; `v` change à chaque modification. */
+function audioPath(g: SavedGuide): string {
+  return `/guides/${g.onglet}/${g.langue}/audio?v=${g.updatedAt?.getTime() ?? 0}`;
+}
+
+export interface AppGuide {
+  onglet: Onglet;
+  /** Langue du texte (voix de synthèse à utiliser). */
+  langue: Langue;
+  texte: string;
+  /** Enregistrement à faire écouter à la place du texte, s'il y en a un. */
+  audio: { url: string; langue: Langue; duree: number | null } | null;
+}
+
 /**
- * App : l'explication de chaque écran dans la langue demandée si elle est
- * traduite et publiée, sinon en français. `langue` dit avec quelle voix la lire.
+ * App : pour chaque écran, l'explication dans la langue demandée si elle est
+ * traduite et publiée (texte et/ou enregistrement), sinon en français.
  */
-export async function guidesFor(
-  langue: Langue,
-): Promise<{ onglet: Onglet; langue: Langue; texte: string }[]> {
+export async function guidesFor(langue: Langue): Promise<AppGuide[]> {
   const saved = await TabGuide.find({ langue: { $in: ['fr', langue] }, publie: true }).lean<SavedGuide[]>();
   return ONGLETS.map((onglet) => {
-    const translated = langue !== 'fr' && saved.find((g) => g.onglet === onglet && g.langue === langue);
-    if (translated) return { onglet, langue, texte: translated.texte };
     const fr = saved.find((g) => g.onglet === onglet && g.langue === 'fr');
-    return { onglet, langue: 'fr' as Langue, texte: fr?.texte ?? GUIDE_TABS[onglet].texte };
+    const frTexte = fr?.texte || GUIDE_TABS[onglet].texte;
+    const translated =
+      langue !== 'fr' ? saved.find((g) => g.onglet === onglet && g.langue === langue) : undefined;
+    const source = translated && (translated.texte || translated.audio) ? translated : fr;
+    const audio = source?.audio
+      ? { url: audioPath(source), langue: source.langue, duree: source.audio.duree ?? null }
+      : null;
+    if (source === translated && translated?.texte) return { onglet, langue, texte: translated.texte, audio };
+    // Enregistrement seul : le texte français reste la solution de repli (hors ligne...).
+    return { onglet, langue: 'fr', texte: frTexte, audio };
   });
 }
+
+type AdminAudio = { duree: number | null; taille: number; mime: string } | null;
+const adminAudio = (g?: SavedGuide | null): AdminAudio =>
+  g?.audio ? { duree: g.audio.duree ?? null, taille: g.audio.taille, mime: g.audio.mime } : null;
 
 export interface AdminGuide {
   onglet: Onglet;
@@ -124,7 +163,11 @@ export interface AdminGuide {
   /** Texte français lu aujourd'hui (modifié par l'équipe, sinon celui par défaut). */
   francais: string;
   francaisModifie: boolean;
-  traductions: Record<Exclude<Langue, 'fr'>, { texte: string; publie: boolean; updatedAt?: Date } | null>;
+  francaisAudio: AdminAudio;
+  traductions: Record<
+    Exclude<Langue, 'fr'>,
+    { texte: string; publie: boolean; audio: AdminAudio; updatedAt?: Date } | null
+  >;
 }
 
 /** Admin-web : chaque écran, ses indications, le français de référence et ses traductions. */
@@ -133,9 +176,13 @@ export async function listForAdmin(): Promise<{
   guides: AdminGuide[];
 }> {
   const saved = await TabGuide.find().lean<SavedGuide[]>();
-  const pick = (onglet: Onglet, langue: Langue) => {
-    const g = saved.find((s) => s.onglet === onglet && s.langue === langue);
-    return g ? { texte: g.texte, publie: g.publie, updatedAt: g.updatedAt } : null;
+  const find = (onglet: Onglet, langue: Langue) =>
+    saved.find((s) => s.onglet === onglet && s.langue === langue);
+  const translation = (onglet: Onglet, langue: Langue) => {
+    const g = find(onglet, langue);
+    return g
+      ? { texte: g.texte ?? '', publie: g.publie, audio: adminAudio(g), updatedAt: g.updatedAt }
+      : null;
   };
   return {
     langues: LANGUES.filter((l) => l !== 'fr').map((langue) => ({
@@ -143,23 +190,33 @@ export async function listForAdmin(): Promise<{
       libelle: LANGUE_LIBELLES[langue],
     })),
     guides: ONGLETS.map((onglet) => {
-      const fr = pick(onglet, 'fr');
+      const fr = find(onglet, 'fr');
       return {
         onglet,
         titre: GUIDE_TABS[onglet].titre,
         indications: GUIDE_TABS[onglet].indications,
-        francais: fr?.texte ?? GUIDE_TABS[onglet].texte,
-        francaisModifie: Boolean(fr),
-        traductions: { ha: pick(onglet, 'ha'), dje: pick(onglet, 'dje') },
+        francais: fr?.texte || GUIDE_TABS[onglet].texte,
+        francaisModifie: Boolean(fr?.texte),
+        francaisAudio: adminAudio(fr),
+        traductions: { ha: translation(onglet, 'ha'), dje: translation(onglet, 'dje') },
       };
     }),
   };
 }
 
+async function removeFile(fichier?: string): Promise<void> {
+  if (fichier) await unlink(absolutePath(fichier)).catch(() => undefined);
+}
+
+/** Supprime le document s'il ne contient plus ni texte ni enregistrement. */
+async function dropIfEmpty(onglet: Onglet, langue: Langue): Promise<void> {
+  await TabGuide.deleteOne({ onglet, langue, texte: { $in: [null, ''] }, audio: { $exists: false } });
+}
+
 /**
- * Enregistre le texte d'un écran dans une langue. Un texte vide supprime la
- * traduction (ou, en français, revient au texte par défaut). Le français est
- * toujours publié.
+ * Enregistre le texte d'un écran dans une langue et sa publication. Un texte
+ * vide retire le texte (en français : retour au texte par défaut) ; sans
+ * enregistrement non plus, la traduction disparaît. Le français est toujours publié.
  */
 export async function saveGuide(
   adminId: string,
@@ -168,13 +225,82 @@ export async function saveGuide(
   input: { texte?: string; publie?: boolean },
 ): Promise<void> {
   const texte = input.texte?.trim() ?? '';
-  if (!texte) {
-    await TabGuide.deleteOne({ onglet, langue });
-    return;
-  }
+  const publie = langue === 'fr' ? true : Boolean(input.publie);
   await TabGuide.findOneAndUpdate(
     { onglet, langue },
-    { $set: { texte, publie: langue === 'fr' ? true : Boolean(input.publie), modifiePar: adminId } },
-    { upsert: true, runValidators: true },
+    texte
+      ? { $set: { texte, publie, modifiePar: adminId } }
+      : { $set: { publie, modifiePar: adminId }, $unset: { texte: 1 } },
+    { upsert: Boolean(texte), runValidators: true },
   );
+  await dropIfEmpty(onglet, langue);
+}
+
+/**
+ * Enregistrement d'une vraie voix pour un écran et une langue (remplace le
+ * précédent). Une nouvelle traduction reste en brouillon jusqu'à publication.
+ */
+export async function saveGuideAudio(
+  adminId: string,
+  onglet: Onglet,
+  langue: Langue,
+  input: { mime: string; data: Buffer; duree?: number },
+): Promise<void> {
+  const { mime, ext } = checkAudio(
+    input.mime,
+    input.data,
+    MAX_GUIDE_AUDIO_BYTES,
+    'Enregistrement trop lourd (5 Mo au maximum, environ 5 minutes).',
+  );
+  const fichier = `guides/${onglet}-${langue}-${Date.now()}.${ext}`;
+  const full = absolutePath(fichier);
+  await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
+  await writeFile(full, input.data, { mode: 0o600 });
+
+  const previous = await TabGuide.findOne({ onglet, langue }).lean<SavedGuide>();
+  try {
+    await TabGuide.findOneAndUpdate(
+      { onglet, langue },
+      {
+        $set: {
+          audio: {
+            fichier,
+            mime,
+            taille: input.data.length,
+            duree: input.duree ? Math.min(900, Math.max(1, Math.round(input.duree))) : undefined,
+          },
+          modifiePar: adminId,
+        },
+        $setOnInsert: { publie: langue === 'fr' },
+      },
+      { upsert: true, runValidators: true },
+    );
+  } catch (error) {
+    await removeFile(fichier);
+    throw error;
+  }
+  await removeFile(previous?.audio?.fichier);
+}
+
+export async function deleteGuideAudio(onglet: Onglet, langue: Langue): Promise<void> {
+  const previous = await TabGuide.findOneAndUpdate(
+    { onglet, langue },
+    { $unset: { audio: 1 } },
+  ).lean<SavedGuide>();
+  await removeFile(previous?.audio?.fichier);
+  await dropIfEmpty(onglet, langue);
+}
+
+/**
+ * Fichier d'un enregistrement. Public : seulement publié (contenu éditorial,
+ * sans donnée personnelle) ; l'admin écoute aussi les brouillons.
+ */
+export async function openGuideAudio(
+  onglet: Onglet,
+  langue: Langue,
+  { draft = false } = {},
+): Promise<{ path: string; mime: string }> {
+  const g = await TabGuide.findOne({ onglet, langue }).lean<SavedGuide>();
+  if (!g?.audio || (!draft && !g.publie)) throw AppError.notFound('Enregistrement introuvable.');
+  return { path: absolutePath(g.audio.fichier), mime: g.audio.mime };
 }

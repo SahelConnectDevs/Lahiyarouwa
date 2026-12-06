@@ -7,9 +7,18 @@ export const listGuidesValidator = [
   query('langue').optional({ values: 'falsy' }).isIn(LANGUES).withMessage('Langue invalide.'),
 ];
 
-export const saveGuideValidator = [
+export const guideParams = [
   param('onglet').isIn(ONGLETS).withMessage('Écran inconnu.'),
   param('langue').isIn(LANGUES).withMessage('Langue invalide.'),
+];
+
+export const guideAudioValidator = [
+  ...guideParams,
+  query('duree').optional().isFloat({ min: 0, max: 900 }).withMessage('Durée invalide.').toFloat(),
+];
+
+export const saveGuideValidator = [
+  ...guideParams,
   body('texte')
     .isString()
     .withMessage('Texte requis.')

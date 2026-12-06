@@ -29,7 +29,9 @@ import {
   vaccinValidator,
   zoneValidator,
 } from '../validators/admin.validator';
-import { saveGuideValidator } from '../validators/tabGuide.validator';
+import { guideAudioValidator, guideParams, saveGuideValidator } from '../validators/tabGuide.validator';
+import { audioBodyUpTo } from '../middlewares/audioBody.middleware';
+import { MAX_GUIDE_AUDIO_BYTES } from '../services/tabGuide.service';
 import { objectIdParam, paginationQuery } from '../validators/common';
 import {
   assistantQuestionsValidator,
@@ -139,6 +141,24 @@ router.patch(
   validate,
   audit('guide.update'),
   tabGuide.adminSave,
+);
+router.get('/guides/:onglet/:langue/audio', guideParams, validate, tabGuide.adminAudio);
+// Corps = l'enregistrement (5 Mo au plus) : nginx de l'admin doit l'autoriser
+// sur cette route (voir admin-web/deploy/nginx-admin.conf).
+router.put(
+  '/guides/:onglet/:langue/audio',
+  guideAudioValidator,
+  validate,
+  audit('guide.audio'),
+  audioBodyUpTo(MAX_GUIDE_AUDIO_BYTES),
+  tabGuide.adminSaveAudio,
+);
+router.delete(
+  '/guides/:onglet/:langue/audio',
+  guideParams,
+  validate,
+  audit('guide.audio_suppression'),
+  tabGuide.adminDeleteAudio,
 );
 
 router.get('/messages', notification.broadcastHistory);

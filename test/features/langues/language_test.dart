@@ -85,7 +85,7 @@ void main() {
   group('ReadAloudProvider', () {
     test('un seul texte à la fois, arrêt au second toucher', () async {
       final reader = FakeReader();
-      final provider = ReadAloudProvider(reader: reader);
+      final provider = ReadAloudProvider(reader: reader, player: FakePlayer());
       expect(await provider.toggle('a', 'Texte A', AppLanguage.fr), isNull);
       expect(provider.isSpeaking('a'), isTrue);
       await provider.toggle('b', 'Texte B', hausa);
@@ -97,7 +97,7 @@ void main() {
 
     test('fin de lecture et voix absente', () async {
       final reader = FakeReader();
-      final provider = ReadAloudProvider(reader: reader);
+      final provider = ReadAloudProvider(reader: reader, player: FakePlayer());
       await provider.toggle('a', 'Texte', AppLanguage.fr);
       reader.done?.call();
       expect(provider.speakingKey, isNull);

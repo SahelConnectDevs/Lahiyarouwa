@@ -165,7 +165,19 @@ export interface TabGuideAdmin {
   indications: string;
   francais: string;
   francaisModifie: boolean;
-  traductions: Record<'ha' | 'dje', { texte: string; publie: boolean; updatedAt?: string } | null>;
+  /** Voix enregistrée en français (sinon la voix de synthèse lit le texte). */
+  francaisAudio: GuideAudio | null;
+  traductions: Record<
+    'ha' | 'dje',
+    { texte: string; publie: boolean; audio: GuideAudio | null; updatedAt?: string } | null
+  >;
+}
+
+/** Enregistrement d'une vraie voix pour un écran (écouté dans l'app à la place du texte). */
+export interface GuideAudio {
+  duree: number | null;
+  taille: number;
+  mime: string;
 }
 
 export interface TabGuidesAdmin {

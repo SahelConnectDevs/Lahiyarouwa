@@ -44,7 +44,32 @@ export function voiceDir(): string {
     : path.join(process.cwd(), 'data', 'vocaux');
 }
 
-function absolutePath(fichier: string): string {
+/**
+ * Vérifie un fichier audio reçu : format accepté, taille, et premiers octets
+ * conformes au type annoncé. Renvoie le type normalisé et l'extension.
+ */
+export function checkAudio(
+  rawMime: string,
+  data: Buffer,
+  maxBytes = MAX_VOICE_BYTES,
+  tooLong = 'Message vocal trop long (2 minutes au maximum).',
+): { mime: string; ext: string } {
+  const mime = rawMime.split(';')[0]!.trim().toLowerCase();
+  const format = FORMATS[mime];
+  if (!format) throw new AppError('Format audio non pris en charge.', 415);
+  if (!Buffer.isBuffer(data) || data.length < 16) {
+    throw AppError.validation('Données invalides.', { audio: 'Message vocal vide.' });
+  }
+  if (data.length > maxBytes) throw new AppError(tooLong, 413);
+  if (!format.matches(data)) {
+    throw AppError.validation('Données invalides.', {
+      audio: 'Le fichier ne correspond pas au format annoncé.',
+    });
+  }
+  return { mime, ext: format.ext };
+}
+
+export function absolutePath(fichier: string): string {
   const root = path.resolve(voiceDir());
   const full = path.resolve(root, fichier);
   // Défense en profondeur : le chemin stocké reste toujours dans VOICE_DIR.
@@ -68,19 +93,7 @@ export async function saveVoice(
     data: Buffer;
   },
 ): Promise<VoiceMessageDocument> {
-  const mime = input.mime.split(';')[0]!.trim().toLowerCase();
-  const format = FORMATS[mime];
-  if (!format) throw new AppError('Format audio non pris en charge.', 415);
-  if (!Buffer.isBuffer(input.data) || input.data.length < 16) {
-    throw AppError.validation('Données invalides.', { audio: 'Message vocal vide.' });
-  }
-  if (input.data.length > MAX_VOICE_BYTES)
-    throw new AppError('Message vocal trop long (2 minutes au maximum).', 413);
-  if (!format.matches(input.data)) {
-    throw AppError.validation('Données invalides.', {
-      audio: 'Le fichier ne correspond pas au format annoncé.',
-    });
-  }
+  const { mime, ext } = checkAudio(input.mime, input.data);
 
   let alertId: string | undefined;
   if (input.contexte === 'alerte') {
@@ -101,7 +114,7 @@ export async function saveVoice(
     taille: input.data.length,
   });
   const month = new Date().toISOString().slice(0, 7);
-  doc.fichier = `${month}/${doc._id.toString()}.${format.ext}`;
+  doc.fichier = `${month}/${doc._id.toString()}.${ext}`;
   const full = absolutePath(doc.fichier);
   await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
   await writeFile(full, input.data, { mode: 0o600 });

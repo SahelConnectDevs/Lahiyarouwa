@@ -69,6 +69,15 @@ class FakePlayer implements VoicePlayer {
   @override
   Future<void> play(String path) async => played.add(path);
 
+  /// Faux échec de lecture en ligne (réseau...).
+  bool failUrl = false;
+
+  @override
+  Future<void> playUrl(String url) async {
+    if (failUrl) throw Exception('lecture impossible');
+    played.add(url);
+  }
+
   @override
   Future<void> stop() async {}
 }
@@ -109,7 +118,11 @@ List<SingleChildWidget> appServices({
   Provider<VoicePlayer>.value(value: player ?? FakePlayer()),
   ChangeNotifierProvider<ReadAloudProvider>(
     create: (_) =>
-        readAloud ?? ReadAloudProvider(reader: reader ?? FakeReader()),
+        readAloud ??
+        ReadAloudProvider(
+          reader: reader ?? FakeReader(),
+          player: player ?? FakePlayer(),
+        ),
   ),
   ChangeNotifierProvider<LanguageProvider>(
     create: (_) => LanguageProvider(langues ?? fakeLangues()),

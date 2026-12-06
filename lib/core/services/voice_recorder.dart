@@ -94,6 +94,10 @@ class DeviceVoiceRecorder implements VoiceRecorder {
 /// Réécoute d'un message vocal avant envoi.
 abstract class VoicePlayer {
   Future<void> play(String path);
+
+  /// Lit un fichier audio en ligne (enregistrement publié par l'équipe).
+  /// Lève une exception si le fichier ne peut pas être lu.
+  Future<void> playUrl(String url);
   Future<void> stop();
 
   /// Appelé quand la lecture se termine.
@@ -119,6 +123,12 @@ class DeviceVoicePlayer implements VoicePlayer {
   Future<void> play(String path) async {
     await _p.stop();
     await _p.play(DeviceFileSource(path));
+  }
+
+  @override
+  Future<void> playUrl(String url) async {
+    await _p.stop();
+    await _p.play(UrlSource(url));
   }
 
   @override

@@ -179,7 +179,7 @@ Méthode suivie : `{ id, statut: "en_cours"|"arretee", methode, dateDebut, dateF
 | Méthode | Route | Paramètres | Réponse |
 |---|---|---|---|
 | GET | `/conseils` | `?semaine=0..45`, `?categorie=`, `?langue=fr\|ha\|dje` | conseils publiés (accessibles sans compte) ; s'il n'y en a aucun dans la langue demandée, ceux en français. Chaque conseil a sa `langue` (voix de lecture). |
-| GET | `/guides` | `?langue=fr\|ha\|dje` | `[{ onglet, langue, texte }]` : explication lue par le haut-parleur « Comment ça marche ? » de chaque écran (`accueil`, `cpn`, `vaccins`, `contractions`, `plus`, `signalement`), traduite si publiée dans l'admin-web, sinon en français (public, ✅ `TabGuideProvider`) |
+| GET | `/guides` | `?langue=fr\|ha\|dje` | `[{ onglet, langue, texte, audio: { url, langue, duree } \| null }]` (si `audio`, l'app fait écouter `ApiConstants.baseUrl + url`, une vraie voix enregistrée dans l'admin-web, et lit `texte` seulement si l'audio échoue) : explication lue par le haut-parleur « Comment ça marche ? » de chaque écran (`accueil`, `cpn`, `vaccins`, `contractions`, `plus`, `signalement`), traduite si publiée dans l'admin-web, sinon en français (public, ✅ `TabGuideProvider`) |
 
 ## 7 bis. Nutrition — `/nutrition` ✅
 
