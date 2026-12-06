@@ -2,7 +2,11 @@
 import request from 'supertest';
 
 import { LoginChallenge } from '../src/models/LoginChallenge';
+import { PasswordReset } from '../src/models/PasswordReset';
 import { User } from '../src/models/User';
+import * as mailService from '../src/services/mail.service';
+import { testOutbox } from '../src/services/mail.service';
+import { AppError } from '../src/utils/AppError';
 import {
   app,
   bearer,
@@ -15,6 +19,14 @@ import {
 } from './helpers';
 
 useTestDatabase();
+
+/** Jeton du dernier lien « créer mon mot de passe » envoyé à cette adresse. */
+function invitationToken(email: string): string {
+  const mail = [...testOutbox].reverse().find((m) => m.to === email);
+  const token = mail?.text.match(/definir-mot-de-passe#([\w-]+)/)?.[1];
+  if (!token) throw new Error(`Aucune invitation envoyée à ${email}`);
+  return token;
+}
 
 describe('POST /api/admin/users', () => {
   it('crée une bénéficiaire avec un mot de passe provisoire à 8 chiffres, utilisable pour se connecter', async () => {
@@ -80,21 +92,106 @@ describe('POST /api/admin/users', () => {
     expect(notAgent.body.errors).toHaveProperty('relais');
   });
 
-  it("ne permet pas de créer un admin, ni de choisir le consentement à la place de l'utilisatrice", async () => {
+  it("ne permet pas de choisir le consentement à la place de l'utilisatrice", async () => {
     const admin = await loginAdmin();
-    const asAdmin = await request(app)
-      .post('/api/admin/users')
-      .set(bearer(admin.token))
-      .send({ name: 'Z', phone: '90777779', role: 'admin', email: 'z@example.com' });
-    expect(asAdmin.status).toBe(422);
-    expect(asAdmin.body.errors).toHaveProperty('role');
-
     const withConsent = await request(app)
       .post('/api/admin/users')
       .set(bearer(admin.token))
       .send({ name: 'Z', phone: '90777779', role: 'user', partageRelais: true, mustChangePassword: false });
     expect(withConsent.status).toBe(201);
     expect(withConsent.body.user).toMatchObject({ partageRelais: false, mustChangePassword: true });
+  });
+
+  it('envoie un lien pour créer son mot de passe quand le compte a un e-mail, sans mot de passe provisoire', async () => {
+    const admin = await loginAdmin();
+    const response = await request(app)
+      .post('/api/admin/users')
+      .set(bearer(admin.token))
+      .send({ name: 'Aïcha', phone: '90445566', role: 'user', email: 'aicha@example.com' });
+    expect(response.status).toBe(201);
+    expect(response.body.temporaryPassword).toBeUndefined();
+    expect(response.body.invitation.email).toBe('aicha@example.com');
+    expect(response.body.user.mustChangePassword).toBe(false);
+
+    const mail = testOutbox.at(-1)!;
+    expect(mail.subject).toContain('Créez votre mot de passe');
+    expect(mail.text).toContain('https://admin.lahiyarouwadayaro.com/definir-mot-de-passe#');
+    expect(mail.text).toContain('application mobile');
+
+    const set = await request(app)
+      .post('/api/auth/password/reset')
+      .send({ token: invitationToken('aicha@example.com'), newPassword: 'mon-secret' });
+    expect(set.status).toBe(200);
+    expect(set.body).toMatchObject({ role: 'user', invitation: true });
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ phone: '90445566', password: 'mon-secret' });
+    expect(login.status).toBe(200);
+    expect(login.body.user.mustChangePassword).toBe(false);
+
+    // Lien à usage unique.
+    const again = await request(app)
+      .post('/api/auth/password/reset')
+      .send({ token: invitationToken('aicha@example.com'), newPassword: 'autre-secret' });
+    expect(again.status).toBe(400);
+  });
+
+  it('crée un administrateur (e-mail obligatoire) qui se connecte avec le code après avoir choisi son mot de passe', async () => {
+    const admin = await loginAdmin();
+    const noEmail = await request(app)
+      .post('/api/admin/users')
+      .set(bearer(admin.token))
+      .send({ name: 'Zara', phone: '90777779', role: 'admin' });
+    expect(noEmail.status).toBe(422);
+    expect(noEmail.body.errors).toHaveProperty('email');
+
+    const created = await request(app)
+      .post('/api/admin/users')
+      .set(bearer(admin.token))
+      .send({ name: 'Zara', phone: '90777779', role: 'admin', email: 'zara@example.com' });
+    expect(created.status).toBe(201);
+    expect(created.body.user.role).toBe('admin');
+    expect(testOutbox.at(-1)!.text).toContain('administrateur');
+
+    await request(app)
+      .post('/api/auth/password/reset')
+      .send({ token: invitationToken('zara@example.com'), newPassword: 'admin-secret' })
+      .expect(200);
+    const first = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'zara@example.com', password: 'admin-secret' });
+    expect(first.body).toMatchObject({ mfaRequired: true });
+  });
+
+  it("donne un mot de passe provisoire si le lien n'a pas pu être envoyé", async () => {
+    const admin = await loginAdmin();
+    const spy = jest
+      .spyOn(mailService, 'sendMail')
+      .mockRejectedValueOnce(AppError.unavailable('SMTP en panne'));
+    try {
+      const response = await request(app)
+        .post('/api/admin/users')
+        .set(bearer(admin.token))
+        .send({ name: 'Kadi', phone: '90556677', role: 'relais', email: 'kadi@example.com' });
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ invitationFailed: true });
+      expect(response.body.temporaryPassword).toMatch(/^\d{8}$/);
+      expect(response.body.user.mustChangePassword).toBe(true);
+      expect(await PasswordReset.countDocuments()).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('refuse un rôle inconnu', async () => {
+    const admin = await loginAdmin();
+    const response = await request(app)
+      .post('/api/admin/users')
+      .set(bearer(admin.token))
+      .send({ name: 'X', phone: '90777781', role: 'superadmin', email: 'x@example.com' });
+    expect(response.status).toBe(422);
+    expect(response.body.errors).toHaveProperty('role');
   });
 
   it('est réservé aux admins', async () => {
@@ -104,6 +201,37 @@ describe('POST /api/admin/users', () => {
       .set(bearer(agent.token))
       .send({ name: 'X', phone: '90777780', role: 'user' });
     expect(response.status).toBe(403);
+  });
+});
+
+describe('POST /api/admin/users/:id/password-link', () => {
+  it("renvoie un lien sans toucher au mot de passe actuel tant qu'il n'est pas utilisé", async () => {
+    const admin = await loginAdmin();
+    const agent = await registerRelais();
+    await User.updateOne({ _id: agent.userId }, { email: 'agent-lien@example.com' });
+
+    const response = await request(app)
+      .post(`/api/admin/users/${agent.userId}/password-link`)
+      .set(bearer(admin.token));
+    expect(response.status).toBe(200);
+    expect(response.body.email).toBe('agent-lien@example.com');
+    expect(await PasswordReset.countDocuments({ user: agent.userId, invitation: true })).toBe(1);
+    // L'ancienne session marche toujours.
+    expect((await request(app).get('/api/auth/me').set(bearer(agent.token))).status).toBe(200);
+  });
+
+  it('refuse un compte sans e-mail (422) et son propre compte (403)', async () => {
+    const admin = await loginAdmin();
+    const user = await registerUser({ phone: '90999111' });
+    const noEmail = await request(app)
+      .post(`/api/admin/users/${user.userId}/password-link`)
+      .set(bearer(admin.token));
+    expect(noEmail.status).toBe(422);
+
+    const self = await request(app)
+      .post(`/api/admin/users/${admin.userId}/password-link`)
+      .set(bearer(admin.token));
+    expect(self.status).toBe(403);
   });
 });
 
@@ -197,10 +325,15 @@ describe('Agents communautaires : e-mail et code de connexion', () => {
       .send({ name: 'Moussa', phone: '90121212', role: 'relais', email: 'Moussa@Example.com' });
     expect(created.status).toBe(201);
     expect(created.body.user.email).toBe('moussa@example.com');
+    expect(created.body.invitation.email).toBe('moussa@example.com');
 
+    await request(app)
+      .post('/api/auth/password/reset')
+      .send({ token: invitationToken('moussa@example.com'), newPassword: 'agent-secret' })
+      .expect(200);
     const first = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'moussa@example.com', password: created.body.temporaryPassword });
+      .send({ email: 'moussa@example.com', password: 'agent-secret' });
     expect(first.body).toMatchObject({ mfaRequired: true });
     expect(first.body.token).toBeUndefined();
 
@@ -208,12 +341,12 @@ describe('Agents communautaires : e-mail et code de connexion', () => {
       .post('/api/auth/login/verify')
       .send({ challengeToken: first.body.challengeToken, code: lastLoginCode('moussa@example.com') });
     expect(verified.status).toBe(200);
-    expect(verified.body.user).toMatchObject({ role: 'relais', mustChangePassword: true });
+    expect(verified.body.user).toMatchObject({ role: 'relais', mustChangePassword: false });
 
     // Le code est aussi demandé si l'agent saisit son téléphone.
     const byPhone = await request(app)
       .post('/api/auth/login')
-      .send({ phone: '90121212', password: created.body.temporaryPassword });
+      .send({ phone: '90121212', password: 'agent-secret' });
     expect(byPhone.body).toMatchObject({ mfaRequired: true });
   });
 

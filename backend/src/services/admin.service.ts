@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import type { QueryFilter } from 'mongoose';
 
 import { Alert } from '../models/Alert';
@@ -14,6 +16,7 @@ import { AppError } from '../utils/AppError';
 import { addDays } from '../utils/dates';
 import { escapeRegex, paginated, type Paginated, type Pagination } from '../utils/pagination';
 import { hashPassword, temporaryPassword } from '../utils/password';
+import * as passwordResetService from './passwordReset.service';
 import * as zoneService from './zone.service';
 import { toPublicUser, type PublicUser } from './auth.service';
 import { deleteUserAndData } from './userData.service';
@@ -299,37 +302,59 @@ async function assertActiveAgent(relaisId: string): Promise<void> {
 
 export interface CreatedAccount {
   user: AdminUser;
-  /** Affiché une seule fois à l'admin, à transmettre à la personne. */
-  temporaryPassword: string;
+  /** Compte avec e-mail : lien pour choisir son mot de passe envoyé à cette adresse. */
+  invitation?: { email: string; expiresAt: Date };
+  /**
+   * Sans e-mail (ou si l'envoi du lien a échoué) : mot de passe provisoire
+   * affiché une seule fois à l'admin, à transmettre à la personne.
+   */
+  temporaryPassword?: string;
+  /** Le lien n'a pas pu être envoyé : `temporaryPassword` le remplace. */
+  invitationFailed?: boolean;
 }
 
 /**
- * Crée un compte depuis l'admin-web (agent communautaire, ou bénéficiaire
- * sans smartphone) avec un mot de passe provisoire à changer à la première
- * connexion. Le consentement au partage avec l'agent (`partageRelais`) reste
- * à false : seule la bénéficiaire peut le donner.
+ * Crée un compte depuis l'admin-web, quel que soit le rôle : bénéficiaire,
+ * agent communautaire ou administrateur (e-mail obligatoire pour ces deux
+ * derniers, qui se connectent avec un code envoyé par e-mail).
+ *
+ * Avec un e-mail, la personne reçoit un lien pour choisir elle-même son mot
+ * de passe (personne d'autre ne le connaît) ; d'ici là le compte a un mot de
+ * passe aléatoire que personne ne connaît. Sans e-mail (bénéficiaire sans
+ * adresse), ou si l'envoi échoue, un mot de passe provisoire est renvoyé à
+ * l'admin et devra être changé à la première connexion. Le consentement au
+ * partage avec l'agent (`partageRelais`) reste à false : seule la
+ * bénéficiaire peut le donner.
  */
-export async function createUser(input: {
-  name: string;
-  phone: string;
-  email?: string;
-  role: 'user' | 'relais';
-  secteur?: string;
-  zone?: string;
-  relais?: string;
-}): Promise<CreatedAccount> {
+export async function createUser(
+  input: {
+    name: string;
+    phone: string;
+    email?: string;
+    role: Role;
+    secteur?: string;
+    zone?: string;
+    relais?: string;
+  },
+  adminId?: string,
+): Promise<CreatedAccount> {
   if (await User.exists({ phone: input.phone })) {
     throw AppError.validation('Données invalides.', { phone: 'Un compte existe déjà avec ce numéro.' });
   }
   if (input.email && (await User.exists({ email: input.email }))) {
     throw AppError.validation('Données invalides.', { email: 'Un compte existe déjà avec cet e-mail.' });
   }
+  if (input.role !== 'user' && !input.email) {
+    throw AppError.validation('Données invalides.', {
+      email: "L'e-mail est obligatoire pour un administrateur ou un agent.",
+    });
+  }
   const relais = input.role === 'user' ? input.relais : undefined;
   if (relais) await assertActiveAgent(relais);
 
   const secteur = input.zone ? await zoneService.requireActivePath(input.zone) : input.secteur || undefined;
 
-  const password = temporaryPassword();
+  let password: string | undefined;
   const user = await User.create({
     name: input.name,
     phone: input.phone,
@@ -338,10 +363,47 @@ export async function createUser(input: {
     secteur,
     zone: input.zone || undefined,
     relais,
-    passwordHash: await hashPassword(password),
-    mustChangePassword: true,
+    // Avec e-mail : mot de passe aléatoire jamais communiqué, la personne
+    // choisit le sien avec le lien. Sans e-mail : mot de passe provisoire.
+    passwordHash: await hashPassword(
+      input.email ? randomBytes(32).toString('base64url') : (password ??= temporaryPassword()),
+    ),
+    mustChangePassword: !input.email,
   });
+
+  if (!password) {
+    try {
+      const admin = adminId ? await User.findById(adminId).select('name') : null;
+      const invitation = await passwordResetService.sendInvitation(user.id, admin?.name);
+      return { user: toAdminUser(user), invitation };
+    } catch (error) {
+      // Compte créé quand même : l'admin transmet un mot de passe provisoire.
+      // eslint-disable-next-line no-console -- le détail de l’échec reste dans les logs du serveur
+      console.warn(`Invitation non envoyée (${user.id}) : ${(error as Error).message}`);
+      password = temporaryPassword();
+      user.set('passwordHash', await hashPassword(password));
+      user.mustChangePassword = true;
+      await user.save();
+      return { user: toAdminUser(user), temporaryPassword: password, invitationFailed: true };
+    }
+  }
   return { user: toAdminUser(user), temporaryPassword: password };
+}
+
+/**
+ * Renvoie le lien pour choisir son mot de passe à un compte qui a un e-mail
+ * (invitation expirée, ou mot de passe oublié signalé à l'équipe). Ne change
+ * pas le mot de passe actuel tant que le lien n'est pas utilisé.
+ */
+export async function sendPasswordLink(
+  adminId: string,
+  userId: string,
+): Promise<{ email: string; expiresAt: Date }> {
+  if (adminId === userId) {
+    throw AppError.forbidden('Changez votre propre mot de passe depuis « Mon compte ».');
+  }
+  const admin = await User.findById(adminId).select('name');
+  return passwordResetService.sendInvitation(userId, admin?.name);
 }
 
 /**

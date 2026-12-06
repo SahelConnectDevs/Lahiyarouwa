@@ -29,10 +29,22 @@ export interface AuthResult {
   user: PublicUser;
 }
 
-/** Réponse de POST /admin/users : le mot de passe provisoire n'est renvoyé qu'ici. */
+/** Lien « créer mon mot de passe » envoyé par e-mail (valable 72 h). */
+export interface PasswordLink {
+  email: string;
+  expiresAt: string;
+}
+
+/**
+ * Réponse de POST /admin/users. Avec un e-mail, la personne reçoit un lien
+ * pour choisir son mot de passe (`invitation`) ; sans e-mail, ou si l'envoi a
+ * échoué (`invitationFailed`), un mot de passe provisoire, renvoyé seulement ici.
+ */
 export interface CreatedAccount {
   user: AdminUser;
-  temporaryPassword: string;
+  invitation?: PasswordLink;
+  temporaryPassword?: string;
+  invitationFailed?: boolean;
 }
 
 /** Réponse de /auth/login pour un admin : un code a été envoyé par e-mail. */

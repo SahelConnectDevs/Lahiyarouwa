@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { api, ApiError, errorMessage } from '../api/client';
+import type { Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 
 const MIN_LENGTH = 6;
@@ -86,8 +87,12 @@ function takeTokenFromHash(): string {
   return token;
 }
 
-/** Page ouverte depuis le lien reçu par e-mail : choix du nouveau mot de passe. */
-export function ResetPasswordPage() {
+/**
+ * Page ouverte depuis le lien reçu par e-mail : choix du nouveau mot de passe.
+ * `invitation` : lien reçu à la création du compte (« Créez votre mot de
+ * passe »), même jeton et même API que « mot de passe oublié ».
+ */
+export function ResetPasswordPage({ invitation = false }: { invitation?: boolean }) {
   const { status, logout } = useAuth();
   const navigate = useNavigate();
   const [token] = useState(takeTokenFromHash);
@@ -95,7 +100,8 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  /** Rôle du compte une fois le mot de passe choisi : dit où se connecter. */
+  const [done, setDone] = useState<Role | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(event: FormEvent) {
@@ -108,10 +114,10 @@ export function ResetPasswordPage() {
     setErrors({});
     setSubmitting(true);
     try {
-      await api('/auth/password/reset', { method: 'POST', body: { token, newPassword } });
+      const result = await api<{ role?: Role }>('/auth/password/reset', { method: 'POST', body: { token, newPassword } });
       // Toutes les sessions du compte sont invalidées : on repart de la connexion.
       if (status === 'authenticated') logout();
-      setDone(true);
+      setDone(result.role ?? 'admin');
     } catch (err) {
       if (err instanceof ApiError && err.errors) setErrors(err.errors);
       setError(errorMessage(err));
@@ -124,11 +130,17 @@ export function ResetPasswordPage() {
     <div className="login">
       <form className="login-card" onSubmit={onSubmit}>
         <img src="/logo.png" alt="Lahiyar Ouwa Da Yaro" width="72" height="72" />
-        <h1>Nouveau mot de passe</h1>
-        {done ? (
+        <h1>{invitation ? 'Créez votre mot de passe' : 'Nouveau mot de passe'}</h1>
+        {done === 'user' ? (
+          <div className="notice notice-success" role="status">
+            Mot de passe enregistré. Ouvrez l’application mobile Lahiyar Ouwa Da Yaro et connectez-vous avec votre
+            numéro de téléphone et ce mot de passe.
+          </div>
+        ) : done ? (
           <>
             <div className="notice notice-success" role="status">
-              Mot de passe changé. Vous pouvez maintenant vous connecter.
+              Mot de passe enregistré. Connectez-vous avec votre e-mail et ce mot de passe : un code de vérification
+              vous sera envoyé par e-mail.
             </div>
             <button type="button" className="btn btn-primary btn-block" onClick={() => navigate('/', { replace: true })}>
               Se connecter
@@ -145,7 +157,11 @@ export function ResetPasswordPage() {
           </>
         ) : (
           <>
-            <p className="muted">Choisissez le nouveau mot de passe de votre compte.</p>
+            <p className="muted">
+              {invitation
+                ? 'Bienvenue ! Votre compte a été créé par l’équipe. Choisissez le mot de passe qui vous servira à vous connecter.'
+                : 'Choisissez le nouveau mot de passe de votre compte.'}
+            </p>
             {error && (
               <div className="notice notice-error" role="alert">
                 {error}{' '}
@@ -182,7 +198,7 @@ export function ResetPasswordPage() {
               className="btn btn-primary btn-block"
               disabled={submitting || newPassword.length < MIN_LENGTH || !confirm}
             >
-              {submitting ? 'Enregistrement…' : 'Changer le mot de passe'}
+              {submitting ? 'Enregistrement…' : invitation ? 'Créer mon mot de passe' : 'Changer le mot de passe'}
             </button>
           </>
         )}

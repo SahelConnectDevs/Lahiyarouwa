@@ -89,7 +89,15 @@ router.patch(
   admin.updateUser,
 );
 router.delete('/users/:id', objectIdParam(), validate, audit('user.delete', 'user'), admin.deleteUser);
-// Mot de passe oublié : renvoie un mot de passe provisoire, affiché une fois.
+// Mot de passe oublié : envoie par e-mail un lien pour en choisir un nouveau…
+router.post(
+  '/users/:id/password-link',
+  objectIdParam(),
+  validate,
+  audit('user.password_link', 'user'),
+  admin.sendPasswordLink,
+);
+// …ou renvoie un mot de passe provisoire, affiché une fois (compte sans e-mail).
 router.post(
   '/users/:id/reset-password',
   objectIdParam(),

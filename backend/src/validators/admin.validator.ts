@@ -63,16 +63,20 @@ export const updateUserValidator = [
   nullable('zone', (v) => typeof v === 'string' && /^[a-f\d]{24}$/i.test(v), 'Zone invalide.'),
 ];
 
-/** Création d'un compte par l'admin : agent communautaire ou bénéficiaire. */
+/** Création d'un compte par l'admin : bénéficiaire, agent communautaire ou administrateur. */
 export const createUserValidator = [
   body('name').isString().trim().notEmpty().withMessage('Le nom est requis.').isLength({ max: 100 }),
   phoneField('phone'),
-  body('role').isIn(['user', 'relais']).withMessage('Rôle invalide (bénéficiaire ou agent).'),
-  // Obligatoire pour un agent : il se connecte avec, et reçoit son code de connexion.
+  body('role')
+    .isIn(['user', 'relais', 'admin'])
+    .withMessage('Rôle invalide (bénéficiaire, agent ou administrateur).'),
+  // Obligatoire pour un agent ou un admin : il se connecte avec et y reçoit son code.
   body('email')
-    .if(body('role').equals('relais'))
+    .if(body('role').isIn(['relais', 'admin']))
     .exists({ values: 'falsy' })
-    .withMessage("L'e-mail est obligatoire pour un agent (il s'en sert pour se connecter)."),
+    .withMessage(
+      "L'e-mail est obligatoire pour un agent ou un administrateur (il s'en sert pour se connecter).",
+    ),
   body('email').optional({ values: 'falsy' }).isEmail().withMessage('E-mail invalide.').trim().toLowerCase(),
   body('secteur')
     .optional({ values: 'falsy' })

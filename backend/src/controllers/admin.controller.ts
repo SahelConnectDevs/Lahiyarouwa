@@ -150,8 +150,15 @@ export const updateUser = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const createUser = asyncHandler(async (req: Request, res: Response) => {
-  const result = await adminService.createUser(bodyData<Parameters<typeof adminService.createUser>[0]>(req));
+  const result = await adminService.createUser(
+    bodyData<Parameters<typeof adminService.createUser>[0]>(req),
+    currentUserId(req),
+  );
   res.status(201).json(result);
+});
+
+export const sendPasswordLink = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await adminService.sendPasswordLink(currentUserId(req), routeParam(req, 'id')));
 });
 
 export const resetPassword = asyncHandler(async (req: Request, res: Response) => {

@@ -4,6 +4,7 @@ import { env } from '../config/env';
 import { LoginChallenge } from '../models/LoginChallenge';
 import { PasswordReset } from '../models/PasswordReset';
 import { User } from '../models/User';
+import { invitationMail } from '../templates/invitationMail';
 import { passwordResetMail } from '../templates/passwordResetMail';
 import { AppError } from '../utils/AppError';
 import * as auditService from './audit.service';
@@ -12,6 +13,8 @@ import { sendMail } from './mail.service';
 
 /** Durée de validité d'un lien de réinitialisation. */
 export const RESET_TTL_MS = 30 * 60 * 1000;
+/** Durée de validité d'un lien d'invitation (création de compte par un admin). */
+export const INVITATION_TTL_MS = 72 * 60 * 60 * 1000;
 /** Délai minimal entre deux liens envoyés au même compte. */
 export const RESET_COOLDOWN_MS = 2 * 60 * 1000;
 
@@ -55,6 +58,54 @@ export async function requestReset(email: string): Promise<void> {
   }
 }
 
+/**
+ * Envoie à un compte créé par un admin le lien pour choisir son mot de passe
+ * (valable 72 h, usage unique). Remplace les liens précédents. Lève l'erreur
+ * d'envoi (503 sans SMTP) : l'appelant décide de la solution de repli.
+ */
+export async function sendInvitation(
+  userId: string,
+  invitedBy?: string,
+): Promise<{ email: string; expiresAt: Date }> {
+  const user = await User.findById(userId);
+  if (!user) throw AppError.notFound('Utilisateur introuvable.');
+  if (!user.email) {
+    throw AppError.validation('Données invalides.', {
+      email: 'Ce compte n’a pas d’e-mail : le lien ne peut pas être envoyé.',
+    });
+  }
+  if (!user.isActive) throw AppError.badRequest('Ce compte est désactivé.');
+
+  const token = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+  await PasswordReset.deleteMany({ user: user._id });
+  const reset = await PasswordReset.create({
+    user: user._id,
+    tokenHash: digest(token),
+    expiresAt,
+    invitation: true,
+  });
+
+  const link = `${env.webAppUrl}/definir-mot-de-passe#${token}`;
+  try {
+    await sendMail(
+      invitationMail({
+        to: user.email,
+        name: user.name,
+        role: user.role,
+        phone: user.phone,
+        link,
+        hours: INVITATION_TTL_MS / 3_600_000,
+        invitedBy,
+      }),
+    );
+  } catch (error) {
+    await reset.deleteOne();
+    throw error;
+  }
+  return { email: user.email, expiresAt };
+}
+
 const INVALID = 'Ce lien n’est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau.';
 
 /**
@@ -62,7 +113,10 @@ const INVALID = 'Ce lien n’est plus valable (expiré ou déjà utilisé). Dema
  * tous les appareils et annule les connexions en attente de code. Ne
  * connecte pas : il faut ensuite se connecter normalement (code compris).
  */
-export async function resetPassword(token: string, newPassword: string): Promise<void> {
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<{ role: 'user' | 'relais' | 'admin'; invitation: boolean }> {
   const reset = await PasswordReset.findOneAndDelete({ tokenHash: digest(token) });
   if (!reset || reset.expiresAt.getTime() <= Date.now()) throw AppError.badRequest(INVALID);
 
@@ -78,4 +132,6 @@ export async function resetPassword(token: string, newPassword: string): Promise
     PasswordReset.deleteMany({ user: user._id }),
     LoginChallenge.deleteMany({ user: user._id }),
   ]);
+  // Le rôle dit à la page où se connecter ensuite (application ou site).
+  return { role: user.role, invitation: reset.invitation === true };
 }

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 
 import { api, ApiError, errorMessage } from '../api/client';
-import type { Agent, CreatedAccount } from '../api/types';
+import type { Agent, CreatedAccount, PasswordLink, Role } from '../api/types';
+import { formatDateTime } from '../utils/format';
 import { useApi } from '../hooks/useApi';
 import { ErrorBox, Modal } from './ui';
 import { FREE_TEXT, ZoneSelect } from './ZoneSelect';
@@ -58,7 +59,29 @@ export function TemporaryPassword({
   );
 }
 
-/** Création d'un compte agent ou bénéficiaire, puis affichage du mot de passe provisoire. */
+/** Confirmation de l'envoi du lien « créer mon mot de passe ». */
+export function PasswordLinkSent({ name, link }: { name: string; link: PasswordLink }) {
+  return (
+    <div className="notice notice-info" role="status">
+      Un lien pour choisir son mot de passe a été envoyé à <strong>{name}</strong> à l’adresse{' '}
+      <strong className="nowrap">{link.email}</strong>. Il est valable jusqu’au {formatDateTime(link.expiresAt)} et ne
+      sert qu’une fois. Vous ne connaîtrez pas son mot de passe. Rien reçu ? Qu’il regarde dans les spams, ou renvoyez
+      un lien depuis sa fiche.
+    </div>
+  );
+}
+
+const MODAL_TITLES: Record<Role, string> = {
+  user: 'Nouveau compte',
+  relais: 'Nouvel agent communautaire',
+  admin: 'Nouvel administrateur',
+};
+
+/**
+ * Création d'un compte, quel que soit le rôle. Avec un e-mail, la personne
+ * reçoit un lien pour choisir son mot de passe ; sans e-mail (bénéficiaire),
+ * un mot de passe provisoire s'affiche une fois.
+ */
 export function CreateUserModal({
   open,
   defaultRole,
@@ -66,13 +89,13 @@ export function CreateUserModal({
   onCreated,
 }: {
   open: boolean;
-  defaultRole: 'user' | 'relais';
+  defaultRole: Role;
   onClose(): void;
   /** Appelé à la fermeture de la fenêtre après une création réussie. */
   onCreated(account: CreatedAccount): void;
 }) {
   return (
-    <Modal title={defaultRole === 'relais' ? 'Nouvel agent communautaire' : 'Nouveau compte'} open={open} onClose={onClose}>
+    <Modal title={MODAL_TITLES[defaultRole]} open={open} onClose={onClose}>
       {/* Remonté à chaque ouverture : formulaire vierge. */}
       {open && <CreateUserForm defaultRole={defaultRole} onClose={onClose} onCreated={onCreated} />}
     </Modal>
@@ -84,12 +107,14 @@ function CreateUserForm({
   onClose,
   onCreated,
 }: {
-  defaultRole: 'user' | 'relais';
+  defaultRole: Role;
   onClose(): void;
   onCreated(account: CreatedAccount): void;
 }) {
   const agents = useApi((signal) => api<Agent[]>('/admin/relais', { signal }), 'agents');
-  const [role, setRole] = useState<'user' | 'relais'>(defaultRole);
+  const [role, setRole] = useState<Role>(defaultRole);
+  /** Agents et admins se connectent par e-mail (code de vérification). */
+  const emailRequired = role !== 'user';
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -114,8 +139,8 @@ function CreateUserForm({
           phone: phone.trim(),
           role,
           ...(email.trim() && { email: email.trim() }),
-          ...(zone && zone !== FREE_TEXT && { zone }),
-          ...(zone === FREE_TEXT && secteur.trim() && { secteur: secteur.trim() }),
+          ...(role !== 'admin' && zone && zone !== FREE_TEXT && { zone }),
+          ...(role !== 'admin' && zone === FREE_TEXT && secteur.trim() && { secteur: secteur.trim() }),
           ...(role === 'user' && relais && { relais }),
         },
       });
@@ -134,14 +159,23 @@ function CreateUserForm({
         <div className="notice notice-success" role="status">
           Compte créé.
         </div>
-        <TemporaryPassword
-          name={created.user.name}
-          login={created.user.role === 'relais' ? created.user.email : created.user.phone}
-          password={created.temporaryPassword}
-        />
+        {created.invitation && <PasswordLinkSent name={created.user.name} link={created.invitation} />}
+        {created.invitationFailed && (
+          <div className="notice notice-error" role="alert">
+            Le lien n’a pas pu être envoyé par e-mail. Transmettez plutôt ce mot de passe provisoire, ou renvoyez un
+            lien plus tard depuis sa fiche.
+          </div>
+        )}
+        {created.temporaryPassword && (
+          <TemporaryPassword
+            name={created.user.name}
+            login={created.user.role === 'user' ? created.user.phone : created.user.email}
+            password={created.temporaryPassword}
+          />
+        )}
         <div className="form-actions">
           <button type="button" className="btn btn-primary" onClick={() => onCreated(created)}>
-            J’ai noté le mot de passe
+            {created.temporaryPassword ? 'J’ai noté le mot de passe' : 'Voir la fiche'}
           </button>
         </div>
       </>
@@ -156,10 +190,16 @@ function CreateUserForm({
       <div className="form-grid">
         <label className="field field-wide">
           <span>Type de compte</span>
-          <select value={role} onChange={(e) => setRole(e.target.value as 'user' | 'relais')}>
-            <option value="relais">Agent communautaire</option>
+          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
             <option value="user">Bénéficiaire (femme suivie)</option>
+            <option value="relais">Agent communautaire</option>
+            <option value="admin">Administrateur</option>
           </select>
+          {role === 'admin' && (
+            <small className="hint">
+              Accès complet au back-office : comptes, contenus, alertes, indicateurs et exports. À réserver à l’équipe.
+            </small>
+          )}
         </label>
         <label className="field field-wide">
           <span>Nom complet *</span>
@@ -180,19 +220,23 @@ function CreateUserForm({
           {errors.phone && <small className="field-error">{errors.phone}</small>}
         </label>
         <label className="field">
-          <span>{role === 'relais' ? 'E-mail *' : 'E-mail (facultatif)'}</span>
-          <input type="email" value={email} required={role === 'relais'} onChange={(e) => setEmail(e.target.value)} />
-          {role === 'relais' && (
-            <small className="hint">L’agent s’en sert pour se connecter ; son code de connexion y est envoyé.</small>
-          )}
+          <span>{emailRequired ? 'E-mail *' : 'E-mail (facultatif)'}</span>
+          <input type="email" value={email} required={emailRequired} onChange={(e) => setEmail(e.target.value)} />
+          <small className="hint">
+            {emailRequired
+              ? 'Il y reçoit le lien pour créer son mot de passe, puis son code à chaque connexion.'
+              : 'Avec un e-mail, elle reçoit un lien pour créer son mot de passe ; sinon un mot de passe provisoire s’affiche.'}
+          </small>
           {errors.email && <small className="field-error">{errors.email}</small>}
         </label>
-        <label className="field field-wide">
-          <span>{role === 'relais' ? 'Zone d’intervention' : 'Lieu de résidence'} (facultatif)</span>
-          <ZoneSelect endpoint="/admin/zones" value={zone} onChange={setZone} allowFreeText />
-          {errors.zone && <small className="field-error">{errors.zone}</small>}
-        </label>
-        {zone === FREE_TEXT && (
+        {role !== 'admin' && (
+          <label className="field field-wide">
+            <span>{role === 'relais' ? 'Zone d’intervention' : 'Lieu de résidence'} (facultatif)</span>
+            <ZoneSelect endpoint="/admin/zones" value={zone} onChange={setZone} allowFreeText />
+            {errors.zone && <small className="field-error">{errors.zone}</small>}
+          </label>
+        )}
+        {role !== 'admin' && zone === FREE_TEXT && (
           <label className="field field-wide">
             <span>Lieu (texte libre)</span>
             <input
@@ -227,7 +271,10 @@ function CreateUserForm({
         <button type="button" className="btn" onClick={onClose}>
           Annuler
         </button>
-        <button type="submit" className="btn btn-primary" disabled={saving || !name.trim() || !phone.trim() || (role === 'relais' && !email.trim())}
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={saving || !name.trim() || !phone.trim() || (emailRequired && !email.trim())}
         >
           {saving ? 'Création…' : 'Créer le compte'}
         </button>

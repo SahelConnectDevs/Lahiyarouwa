@@ -30,6 +30,7 @@ function Root() {
   const location = useLocation();
   // Lien reçu par e-mail : accessible connecté ou non.
   if (location.pathname === '/reinitialiser-mot-de-passe') return <ResetPasswordPage />;
+  if (location.pathname === '/definir-mot-de-passe') return <ResetPasswordPage invitation />;
   if (status === 'unknown') {
     return (
       <div className="splash">

@@ -38,8 +38,8 @@ export const forgotPassword = asyncHandler(async (req: Request, res: Response) =
 
 export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
   const { token, newPassword } = bodyData<{ token: string; newPassword: string }>(req);
-  await passwordResetService.resetPassword(token, newPassword);
-  res.status(200).json({ message: 'Mot de passe changé. Vous pouvez vous connecter.' });
+  const result = await passwordResetService.resetPassword(token, newPassword);
+  res.status(200).json({ message: 'Mot de passe changé. Vous pouvez vous connecter.', ...result });
 });
 
 // GET /auth/me renvoie l'utilisateur nu (pas de wrapper { user }), pour

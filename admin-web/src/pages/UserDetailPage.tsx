@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { api, ApiError, errorMessage } from '../api/client';
-import type { AdminUser, AdminUserDetail, Agent, Paginated, Role } from '../api/types';
+import type { AdminUser, AdminUserDetail, Agent, Paginated, PasswordLink, Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { TemporaryPassword } from '../components/accounts';
+import { PasswordLinkSent, TemporaryPassword } from '../components/accounts';
 import { FREE_TEXT, ZoneSelect } from '../components/ZoneSelect';
 import { Badge, Empty, ErrorBox, Loading, Modal, PageHeader } from '../components/ui';
 import { useApi } from '../hooks/useApi';
@@ -367,8 +367,22 @@ function Beneficiaries({ agentId }: { agentId: string }) {
 
 function ResetPasswordModal({ open, user, onClose }: { open: boolean; user: AdminUserDetail; onClose(): void }) {
   const [password, setPassword] = useState<string | null>(null);
+  const [link, setLink] = useState<PasswordLink | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
+
+  /** Compte avec e-mail : lien pour choisir lui-même son mot de passe. */
+  async function onSendLink() {
+    setResetting(true);
+    setError(null);
+    try {
+      setLink(await api<PasswordLink>(`/admin/users/${user.id}/password-link`, { method: 'POST' }));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setResetting(false);
+    }
+  }
 
   async function onReset() {
     setResetting(true);
@@ -387,13 +401,24 @@ function ResetPasswordModal({ open, user, onClose }: { open: boolean; user: Admi
 
   function close() {
     setPassword(null);
+    setLink(null);
     setError(null);
     onClose();
   }
 
   return (
     <Modal title="Réinitialiser le mot de passe" open={open} onClose={close}>
-      {password ? (
+      {link ? (
+        <>
+          <PasswordLinkSent name={user.name} link={link} />
+          <p className="muted small">Son mot de passe actuel reste valable tant que le lien n’est pas utilisé.</p>
+          <div className="form-actions">
+            <button type="button" className="btn btn-primary" onClick={close}>
+              Fermer
+            </button>
+          </div>
+        </>
+      ) : password ? (
         <>
           <TemporaryPassword
             name={user.name}
@@ -408,10 +433,16 @@ function ResetPasswordModal({ open, user, onClose }: { open: boolean; user: Admi
         </>
       ) : (
         <>
+          {user.email && (
+            <p>
+              <strong>Recommandé :</strong> envoyer à <strong className="nowrap">{user.email}</strong> un lien pour
+              choisir lui-même un nouveau mot de passe (valable 72 h). Vous ne le connaîtrez pas.
+            </p>
+          )}
           <p>
-            Un <strong>mot de passe provisoire</strong> va remplacer celui de <strong>{user.name}</strong>. Son ancien
-            mot de passe ne marchera plus et tous ses appareils seront déconnectés. Il devra choisir un nouveau mot de
-            passe à sa prochaine connexion.
+            {user.email ? 'Sinon, un' : 'Un'} <strong>mot de passe provisoire</strong> va remplacer celui de{' '}
+            <strong>{user.name}</strong>. Son ancien mot de passe ne marchera plus et tous ses appareils seront
+            déconnectés. Il devra choisir un nouveau mot de passe à sa prochaine connexion.
           </p>
           <p className="muted small">
             À faire uniquement à la demande de la personne, après avoir vérifié son identité (par exemple en la
@@ -422,9 +453,19 @@ function ResetPasswordModal({ open, user, onClose }: { open: boolean; user: Admi
             <button type="button" className="btn" onClick={close}>
               Annuler
             </button>
-            <button type="button" className="btn btn-primary" disabled={resetting} onClick={onReset}>
+            <button
+              type="button"
+              className={user.email ? 'btn' : 'btn btn-primary'}
+              disabled={resetting}
+              onClick={onReset}
+            >
               {resetting ? 'Réinitialisation…' : 'Générer un mot de passe provisoire'}
             </button>
+            {user.email && (
+              <button type="button" className="btn btn-primary" disabled={resetting} onClick={onSendLink}>
+                {resetting ? 'Envoi…' : 'Envoyer le lien par e-mail'}
+              </button>
+            )}
           </div>
         </>
       )}

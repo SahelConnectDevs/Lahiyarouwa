@@ -32,8 +32,8 @@ export function AgentsPage() {
       />
 
       <div className="notice notice-info">
-        Créez le compte ici avec l’e-mail de l’agent, puis transmettez-lui son mot de passe provisoire : il se connecte
-        sur ce site avec son e-mail et reçoit un code de vérification par mail. Un compte déjà inscrit peut aussi devenir
+        Créez le compte ici avec l’e-mail de l’agent : il reçoit un lien pour créer son mot de passe, puis se connecte
+        sur ce site avec son e-mail et un code de vérification reçu par mail. Un compte déjà inscrit peut aussi devenir
         agent depuis sa fiche dans{' '}
         <Link to="/utilisateurs">Utilisatrices et comptes</Link>.
       </div>
