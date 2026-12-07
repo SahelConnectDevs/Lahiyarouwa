@@ -5,6 +5,7 @@ import 'package:lahiyarouwa/view/contraction_page.dart';
 import 'package:lahiyarouwa/view/plus_page.dart';
 import 'package:lahiyarouwa/view/vaccin_page.dart';
 import './cpn_page.dart';
+import '../core/theme/palette.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,8 +24,8 @@ class _HomePageState extends State<HomePage> {
     const ContractionPage(),
     const PlusPage(),
   ];
-  static const _selectedColor = Color(0xFFFF2B7A);
-  static const _unselectedColor = Color(0xFF697382);
+  static Color get _selectedColor => Palette.c(0xFFFF2B7A);
+  static Color get _unselectedColor => Palette.c(0xFF697382);
 
   // Dimensions de la barre : la hauteur du BottomAppBar interne au package
   // est calculée à partir d'elles pour que le contenu tienne sans overflow.
@@ -64,7 +65,7 @@ class _HomePageState extends State<HomePage> {
         child: FloatingNavbar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
-          backgroundColor: Colors.white,
+          backgroundColor: Palette.surface,
           borderRadius: 24,
           elevation: 0,
           margin: const EdgeInsets.fromLTRB(12, 0, 12, _bottomMargin),
@@ -91,7 +92,7 @@ class _HomePageState extends State<HomePage> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
-          color: selected ? const Color(0xFFFFE4EE) : Colors.transparent,
+          color: selected ? Palette.c(0xFFFFE4EE) : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

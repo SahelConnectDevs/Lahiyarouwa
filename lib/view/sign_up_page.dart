@@ -5,6 +5,7 @@ import '../features/auth/providers/auth_provider.dart';
 import '../widgets/date_picker_widget.dart';
 import '../widgets/error_banner_widget.dart';
 import '../widgets/phone_field_widget.dart';
+import '../core/theme/palette.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -77,7 +78,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         bottom: 30,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Palette.surface,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
@@ -91,11 +92,11 @@ class _SignUpPageState extends State<SignUpPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
+                          Text(
                             'Inscription',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFFD81B60),
+                              color: Palette.fg(0xFFD81B60),
                               fontWeight: FontWeight.bold,
                               fontSize: 22,
                             ),
@@ -153,9 +154,9 @@ class _SignUpPageState extends State<SignUpPage> {
                             decoration: InputDecoration(
                               labelText: 'Date de naissance',
                               errorText: auth.fieldErrors['birthDate'],
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.calendar_today,
-                                color: Color(0xFFD81B60),
+                                color: Palette.fg(0xFFD81B60),
                                 size: 19,
                               ),
                               border: OutlineInputBorder(
@@ -197,8 +198,8 @@ class _SignUpPageState extends State<SignUpPage> {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 auth.fieldErrors['phone']!,
-                                style: const TextStyle(
-                                  color: Color(0xFFC62828),
+                                style: TextStyle(
+                                  color: Palette.fg(0xFFC62828),
                                   fontSize: 12,
                                 ),
                               ),
@@ -300,8 +301,8 @@ class _SignUpPageState extends State<SignUpPage> {
                       child: ElevatedButton(
                         onPressed: auth.isLoading ? null : _submit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFD81B60),
-                          disabledBackgroundColor: const Color(0xFFE891B2),
+                          backgroundColor: Palette.bg(0xFFD81B60),
+                          disabledBackgroundColor: Palette.c(0xFFE891B2),
                           foregroundColor: Colors.white,
                           elevation: 2,
                           shape: RoundedRectangleBorder(

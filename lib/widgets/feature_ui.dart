@@ -1,32 +1,33 @@
 import 'package:flutter/material.dart';
+import '../core/theme/palette.dart';
 
 /// Couleurs et briques d'interface partagées par les écrans des features
 /// (enfants, planification familiale, rappels), dans le style de l'app.
 class AppColors {
   AppColors._();
 
-  static const primary = Color(0xFFD81B60);
-  static const pink = Color(0xFFF34D68);
-  static const background = Color(0xFFFFFBFC);
-  static const border = Color(0xFFF1E7EA);
-  static const textDark = Color(0xFF25242A);
-  static const textMuted = Color(0xFF777780);
-  static const success = Color(0xFF278451);
-  static const warning = Color(0xFFE58A2B);
-  static const danger = Color(0xFFC62828);
+  static Color get primary => Palette.c(0xFFD81B60);
+  static Color get pink => Palette.c(0xFFF34D68);
+  static Color get background => Palette.c(0xFFFFFBFC);
+  static Color get border => Palette.c(0xFFF1E7EA);
+  static Color get textDark => Palette.c(0xFF25242A);
+  static Color get textMuted => Palette.c(0xFF777780);
+  static Color get success => Palette.c(0xFF278451);
+  static Color get warning => Palette.c(0xFFE58A2B);
+  static Color get danger => Palette.c(0xFFC62828);
 }
 
 /// En-tête de page blanc, titre centré.
 PreferredSizeWidget featureAppBar(String title, {List<Widget>? actions}) =>
     AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: Palette.surface,
+      surfaceTintColor: Palette.surface,
       elevation: 0,
       centerTitle: true,
       foregroundColor: AppColors.textDark,
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textDark,
           fontSize: 17,
           fontWeight: FontWeight.w800,
@@ -42,19 +43,23 @@ class SurfaceCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(14),
-    this.color = Colors.white,
-    this.borderColor = AppColors.border,
+    this.color,
+    this.borderColor,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
-  final Color color;
-  final Color borderColor;
+
+  /// Fond de la carte (par défaut la surface du thème, blanche en clair).
+  final Color? color;
+
+  /// Bordure (par défaut [AppColors.border]).
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color,
+    color: color ?? Palette.surface,
     borderRadius: BorderRadius.circular(18),
     child: InkWell(
       borderRadius: BorderRadius.circular(18),
@@ -63,7 +68,7 @@ class SurfaceCard extends StatelessWidget {
         padding: padding,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borderColor),
+          border: Border.all(color: borderColor ?? AppColors.border),
         ),
         child: child,
       ),
@@ -103,7 +108,7 @@ class SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
     child: Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppColors.textDark,
         fontSize: 14,
         fontWeight: FontWeight.w800,
@@ -135,8 +140,8 @@ class EmptyState extends StatelessWidget {
         Container(
           width: 64,
           height: 64,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFE7EF),
+          decoration: BoxDecoration(
+            color: Palette.bg(0xFFFFE7EF),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: AppColors.primary, size: 30),
@@ -145,7 +150,7 @@ class EmptyState extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textDark,
             fontSize: 15,
             fontWeight: FontWeight.w800,
@@ -155,7 +160,7 @@ class EmptyState extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textMuted,
             fontSize: 13,
             height: 1.4,

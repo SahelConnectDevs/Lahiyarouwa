@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import '../core/theme/palette.dart';
 
 class DrawerWidget extends StatelessWidget {
   const DrawerWidget({super.key});
 
-  static const Color primary = Color(0xFFD81B60);
-  static const Color danger = Color(0xFFE53935);
-  static const Color textDark = Color(0xFF292929);
-  static const Color textMuted = Color(0xFF777777);
-  static const Color background = Color(0xFFFFFBFC);
+  static Color get primary => Palette.c(0xFFD81B60);
+  static Color get danger => Palette.c(0xFFE53935);
+  static Color get textDark => Palette.c(0xFF292929);
+  static Color get textMuted => Palette.c(0xFF777777);
+  static Color get background => Palette.c(0xFFFFFBFC);
 
   @override
   Widget build(BuildContext context) {
@@ -23,9 +24,9 @@ class DrawerWidget extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFFD81B60), Color(0xFFF34D68)],
+                  colors: [Palette.bg(0xFFD81B60), Palette.bg(0xFFF34D68)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -176,7 +177,7 @@ class DrawerWidget extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Palette.surface,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: Colors.grey.withValues(alpha: 0.10),
@@ -191,15 +192,12 @@ class DrawerWidget extends StatelessWidget {
                             color: primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(13),
                           ),
-                          child: const Icon(
-                            Icons.favorite_rounded,
-                            color: primary,
-                          ),
+                          child: Icon(Icons.favorite_rounded, color: primary),
                         ),
 
                         const SizedBox(width: 12),
 
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -239,7 +237,7 @@ class DrawerWidget extends StatelessWidget {
                 children: [
                   Divider(color: Colors.grey.withValues(alpha: 0.15)),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Lahiya Ouwa',
                     style: TextStyle(
                       fontSize: 12,
@@ -248,12 +246,12 @@ class DrawerWidget extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  const Text(
+                  Text(
                     'Powered by SAHELCONNECT',
                     style: TextStyle(fontSize: 9.5, color: textMuted),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     'Version 1.0.0',
                     style: TextStyle(fontSize: 9, color: textMuted),
                   ),
@@ -275,7 +273,7 @@ class DrawerWidget extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.1,
@@ -326,7 +324,7 @@ class DrawerWidget extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: textDark,
@@ -337,10 +335,7 @@ class DrawerWidget extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: textMuted,
-                        ),
+                        style: TextStyle(fontSize: 10.5, color: textMuted),
                       ),
                     ],
                   ),
@@ -391,7 +386,7 @@ class DrawerWidget extends StatelessWidget {
   static Widget _languageItem(BuildContext context, String language) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.language_rounded, color: primary),
+      leading: Icon(Icons.language_rounded, color: primary),
       title: Text(language),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () {

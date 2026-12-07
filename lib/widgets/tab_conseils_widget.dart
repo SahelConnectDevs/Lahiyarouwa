@@ -5,6 +5,7 @@ import '../core/utils/load_status.dart';
 import '../features/conseils/data/models/conseil_model.dart';
 import '../features/conseils/providers/conseil_provider.dart';
 import 'listen_button.dart';
+import '../core/theme/palette.dart';
 
 /// Onglet « Conseils » du suivi de grossesse : conseils publiés depuis
 /// l'admin-web, adaptés à la semaine de grossesse.
@@ -48,27 +49,27 @@ class TabConseilsWidget extends StatelessWidget {
     final conseils = provider.conseils;
 
     return RefreshIndicator(
-      color: const Color(0xFFD81B60),
+      color: Palette.c(0xFFD81B60),
       onRefresh: provider.refresh,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          const Text(
+          Text(
             'Conseils de la semaine',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Color(0xFFD81B60),
+              color: Palette.fg(0xFFD81B60),
             ),
           ),
 
           const SizedBox(height: 15),
 
           if (provider.status == LoadStatus.loading && conseils.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
               child: Center(
-                child: CircularProgressIndicator(color: Color(0xFFD81B60)),
+                child: CircularProgressIndicator(color: Palette.fg(0xFFD81B60)),
               ),
             )
           else if (conseils.isEmpty)
@@ -80,7 +81,7 @@ class TabConseilsWidget extends StatelessWidget {
                           'Impossible de charger les conseils.'
                     : 'Aucun conseil pour le moment.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF55515A)),
+                style: TextStyle(color: Palette.fg(0xFF55515A)),
               ),
             )
           else
@@ -102,9 +103,9 @@ class _ConseilCard extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Palette.surface,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFFFE0EA)),
+      border: Border.all(color: Palette.bg(0xFFFFE0EA)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,13 +113,13 @@ class _ConseilCard extends StatelessWidget {
         Container(
           width: 42,
           height: 42,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFE6EF),
+          decoration: BoxDecoration(
+            color: Palette.bg(0xFFFFE6EF),
             shape: BoxShape.circle,
           ),
           child: Icon(
             TabConseilsWidget.iconFor(conseil),
-            color: const Color(0xFFFF2D6F),
+            color: Palette.fg(0xFFFF2D6F),
           ),
         ),
 
@@ -130,10 +131,10 @@ class _ConseilCard extends StatelessWidget {
             children: [
               Text(
                 conseil.titre,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFD81B60),
+                  color: Palette.fg(0xFFD81B60),
                 ),
               ),
 
@@ -141,10 +142,10 @@ class _ConseilCard extends StatelessWidget {
 
               Text(
                 conseil.contenu,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   height: 1.4,
-                  color: Color(0xFF55515A),
+                  color: Palette.fg(0xFF55515A),
                 ),
               ),
               Align(

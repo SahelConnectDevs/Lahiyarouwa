@@ -5,9 +5,12 @@ import 'package:provider/provider.dart';
 
 import 'core/network/api_client.dart';
 import 'core/services/voice_recorder.dart';
+import 'core/theme/palette.dart';
 import 'core/utils/load_status.dart';
 import 'features/alertes/data/alerte_repository.dart';
 import 'features/alertes/providers/alerte_provider.dart';
+import 'features/apparence/data/theme_repository.dart';
+import 'features/apparence/providers/theme_provider.dart';
 import 'features/assistant_ia/data/assistant_repository.dart';
 import 'features/assistant_ia/providers/assistant_provider.dart';
 import 'features/auth/data/auth_repository.dart';
@@ -52,7 +55,10 @@ Future<void> main() async {
     await PhoneNotifier.instance.init(onTap: _openNotifications);
     await BackgroundSync.initialize();
   } catch (_) {}
-  runApp(const LahiyarouwaApp());
+  // Thème lu avant le premier écran, pour ne pas afficher un éclair blanc.
+  final themes = ThemeRepository();
+  final theme = await ThemeProvider.readSaved(themes);
+  runApp(LahiyarouwaApp(themeRepository: themes, initialTheme: theme));
 }
 
 /// Toucher une notification du téléphone ouvre le centre de notifications.
@@ -66,12 +72,29 @@ void _openNotifications() => _navigatorKey.currentState?.push(
 final _navigatorKey = GlobalKey<NavigatorState>();
 
 class LahiyarouwaApp extends StatelessWidget {
-  const LahiyarouwaApp({super.key});
+  const LahiyarouwaApp({
+    super.key,
+    this.themeRepository,
+    this.initialTheme = ThemeMode.system,
+  });
+
+  /// Stockage du thème choisi (par défaut sur le téléphone).
+  final ThemeRepository? themeRepository;
+  final ThemeMode initialTheme;
+
+  static Color get _seed => Palette.c(0xFFD81B60);
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Thème clair / sombre / système, réglé dans « Plus › Apparence ».
+        ChangeNotifierProvider<ThemeProvider>(
+          create: (_) => ThemeProvider(
+            themeRepository ?? ThemeRepository(),
+            initial: initialTheme,
+          ),
+        ),
         // ApiClient : instance unique, injectée dans chaque repository.
         Provider<ApiClient>(create: (_) => ApiClient()),
         // Micro et réécoute des messages vocaux (remplacés dans les tests).
@@ -225,17 +248,54 @@ class LahiyarouwaApp extends StatelessWidget {
               previous ?? NutritionProvider(repository),
         ),
       ],
-      child: MaterialApp(
-        navigatorKey: _navigatorKey,
-        debugShowCheckedModeBanner: false,
-        title: 'Lahiyarouwa',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFD81B60)),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themes, _) => MaterialApp(
+          navigatorKey: _navigatorKey,
+          debugShowCheckedModeBanner: false,
+          title: 'Lahiyarouwa',
+          theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: _seed)),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: _seed,
+              brightness: Brightness.dark,
+              surface: Palette.surface,
+            ),
+            scaffoldBackgroundColor: Palette.background,
+          ),
+          // Palette.dark (déjà réglé par ThemeProvider) décide, pour que les
+          // couleurs écrites dans les écrans et le thème Material concordent.
+          themeMode: themes.isDark ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) =>
+              _ThemeRebuilder(dark: themes.isDark, child: child!),
+          home: const _AppRoot(),
         ),
-        home: const _AppRoot(),
       ),
     );
   }
+}
+
+/// Reconstruit tout l'arbre quand le thème change : les écrans lisent leurs
+/// couleurs dans [Palette] et beaucoup de leurs widgets sont `const`, donc ne
+/// se reconstruiraient pas d'eux-mêmes.
+class _ThemeRebuilder extends StatefulWidget {
+  const _ThemeRebuilder({required this.dark, required this.child});
+
+  final bool dark;
+  final Widget child;
+
+  @override
+  State<_ThemeRebuilder> createState() => _ThemeRebuilderState();
+}
+
+class _ThemeRebuilderState extends State<_ThemeRebuilder> {
+  @override
+  void didUpdateWidget(_ThemeRebuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dark != widget.dark) rebuildAllChildren(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Restaure la session au démarrage et choisit l'écran racine :
@@ -406,8 +466,10 @@ class _Splash extends StatelessWidget {
   const _Splash();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: Center(child: CircularProgressIndicator(color: Color(0xFFD81B60))),
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: CircularProgressIndicator(color: Palette.fg(0xFFD81B60)),
+    ),
   );
 }
 
@@ -425,10 +487,10 @@ class _LoadError extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.wifi_off_rounded,
               size: 56,
-              color: Color(0xFFD81B60),
+              color: Palette.fg(0xFFD81B60),
             ),
             const SizedBox(height: 16),
             Text(
@@ -442,7 +504,7 @@ class _LoadError extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Réessayer'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD81B60),
+                backgroundColor: Palette.bg(0xFFD81B60),
                 foregroundColor: Colors.white,
               ),
             ),

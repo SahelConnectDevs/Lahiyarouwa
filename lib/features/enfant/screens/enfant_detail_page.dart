@@ -9,6 +9,7 @@ import '../../vaccination/data/models/vaccine_entry_model.dart';
 import '../data/models/child_model.dart';
 import '../providers/enfant_provider.dart';
 import 'child_form_page.dart';
+import '../../../core/theme/palette.dart';
 
 /// Fiche d'un enfant : son âge et son carnet de vaccination, avec les dates
 /// prévues calculées par l'API d'après sa date de naissance.
@@ -65,10 +66,7 @@ class _EnfantDetailPageState extends State<EnfantDetailPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Supprimer',
-              style: TextStyle(color: AppColors.danger),
-            ),
+            child: Text('Supprimer', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -155,7 +153,7 @@ class _EnfantDetailPageState extends State<EnfantDetailPage> {
             title: 'Enfant introuvable',
             message: 'Cette fiche a peut-être été supprimée.',
           ),
-          _ => const Center(
+          _ => Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
         },
@@ -175,7 +173,7 @@ class _EnfantDetailPageState extends State<EnfantDetailPage> {
           PopupMenuButton<String>(
             onSelected: (value) =>
                 value == 'edit' ? _edit(child) : _delete(child),
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(value: 'edit', child: Text('Modifier')),
               PopupMenuItem(
                 value: 'delete',
@@ -202,7 +200,7 @@ class _EnfantDetailPageState extends State<EnfantDetailPage> {
             ),
             const SectionLabel('Carnet de vaccination'),
             if (calendar == null && loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 40),
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
@@ -260,8 +258,8 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF6B8A), AppColors.primary],
+        gradient: LinearGradient(
+          colors: [Palette.bg(0xFFFF6B8A), AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -272,9 +270,9 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 26,
-                backgroundColor: Colors.white,
+                backgroundColor: Palette.surface,
                 child: Icon(
                   Icons.child_care_rounded,
                   color: AppColors.primary,
@@ -370,7 +368,7 @@ class _VaccineTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   [entry.nom, ?entry.dose].join(' · '),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textDark,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -383,13 +381,13 @@ class _VaccineTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${entry.moment} · $when',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           if (entry.description != null && entry.description!.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               entry.description!,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
           ],
           const SizedBox(height: 8),

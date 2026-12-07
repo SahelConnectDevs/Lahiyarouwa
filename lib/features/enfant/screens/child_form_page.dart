@@ -7,6 +7,7 @@ import '../../../widgets/error_banner_widget.dart';
 import '../../../widgets/feature_ui.dart';
 import '../data/models/child_model.dart';
 import '../providers/enfant_provider.dart';
+import '../../../core/theme/palette.dart';
 
 /// Ajout (sans [initial]) ou modification d'un enfant. Renvoie l'enfant
 /// enregistré par `Navigator.pop`.
@@ -84,18 +85,18 @@ class _ChildFormPageState extends State<ChildFormPage> {
         hintText: hint,
         errorText: error,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Palette.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
         ),
       );
 
@@ -153,7 +154,7 @@ class _ChildFormPageState extends State<ChildFormPage> {
                           ),
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.calendar_month_rounded,
                         color: AppColors.primary,
                       ),
@@ -162,7 +163,7 @@ class _ChildFormPageState extends State<ChildFormPage> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'Sexe (facultatif)',
                 style: TextStyle(
                   color: AppColors.textDark,
@@ -177,7 +178,7 @@ class _ChildFormPageState extends State<ChildFormPage> {
                     ChoiceChip(
                       label: Text(sexe.label),
                       selected: _sexe == sexe,
-                      selectedColor: const Color(0xFFFFE7EF),
+                      selectedColor: Palette.c(0xFFFFE7EF),
                       labelStyle: TextStyle(
                         color: _sexe == sexe
                             ? AppColors.primary
@@ -194,10 +195,7 @@ class _ChildFormPageState extends State<ChildFormPage> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     errors['sexe']!,
-                    style: const TextStyle(
-                      color: AppColors.danger,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.danger, fontSize: 12),
                   ),
                 ),
               const SizedBox(height: 18),

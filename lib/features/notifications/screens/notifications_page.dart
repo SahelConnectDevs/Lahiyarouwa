@@ -10,6 +10,7 @@ import '../../../view/tab_bar_page.dart';
 import '../../planning_familial/screens/planning_familial_page.dart';
 import '../data/models/notification_model.dart';
 import '../providers/notification_provider.dart';
+import '../../../core/theme/palette.dart';
 
 /// Centre de notifications : rappels, suivi des alertes, messages de l'équipe.
 class NotificationsPage extends StatefulWidget {
@@ -68,7 +69,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
           children: [
             if (provider.status == LoadStatus.loading && items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 80),
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
@@ -116,12 +117,12 @@ class _NotificationTile extends StatelessWidget {
       'rappel' => (Icons.event_available_rounded, AppColors.primary),
       'alerte' => (Icons.support_agent_rounded, AppColors.success),
       'conseil' => (Icons.lightbulb_rounded, AppColors.warning),
-      _ => (Icons.campaign_rounded, const Color(0xFF3B82C4)),
+      _ => (Icons.campaign_rounded, Palette.c(0xFF3B82C4)),
     };
     return SurfaceCard(
       onTap: onTap,
-      color: n.lu ? Colors.white : const Color(0xFFFFF6F9),
-      borderColor: n.lu ? AppColors.border : const Color(0xFFF7C9D8),
+      color: n.lu ? Palette.surface : Palette.c(0xFFFFF6F9),
+      borderColor: n.lu ? AppColors.border : Palette.c(0xFFF7C9D8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -150,7 +151,7 @@ class _NotificationTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   n.corps,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textDark,
                     fontSize: 12.5,
                     height: 1.35,
@@ -162,7 +163,7 @@ class _NotificationTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         _when(n.date),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 11,
                         ),
@@ -184,7 +185,7 @@ class _NotificationTile extends StatelessWidget {
               width: 9,
               height: 9,
               margin: const EdgeInsets.only(top: 4, left: 6),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.primary,
                 shape: BoxShape.circle,
               ),
@@ -206,9 +207,10 @@ class _NotificationTile extends StatelessWidget {
 
 /// Cloche avec le nombre de notifications non lues (en-têtes de l'app).
 class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key, this.color = AppColors.textDark});
+  const NotificationBell({super.key, this.color});
 
-  final Color color;
+  /// Couleur de la cloche (par défaut celle du texte, selon le thème).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +225,10 @@ class NotificationBell extends StatelessWidget {
         isLabelVisible: count > 0,
         label: Text(count > 9 ? '9+' : '$count'),
         backgroundColor: AppColors.primary,
-        child: Icon(Icons.notifications_none_rounded, color: color),
+        child: Icon(
+          Icons.notifications_none_rounded,
+          color: color ?? AppColors.textDark,
+        ),
       ),
     );
   }

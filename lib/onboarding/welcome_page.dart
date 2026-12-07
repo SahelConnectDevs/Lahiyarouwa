@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lahiyarouwa/view/sign_in_page.dart';
 import 'package:lahiyarouwa/widgets/elevated_button_widget.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
+import '../core/theme/palette.dart';
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -55,14 +56,14 @@ class _WelcomePageState extends State<WelcomePage> {
           Stack(
             children: [
               Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: RadialGradient(
                     center: Alignment.topCenter,
                     radius: 1.2,
                     colors: [
-                      Color(0xFFF2BDD0),
-                      Color(0xFFFEEAEA),
-                      Colors.white,
+                      Palette.bg(0xFFF2BDD0),
+                      Palette.bg(0xFFFEEAEA),
+                      Palette.surface,
                     ],
                   ),
                 ),
@@ -80,10 +81,10 @@ class _WelcomePageState extends State<WelcomePage> {
                             padding: const EdgeInsets.only(top: 10, right: 5),
                             child: TextButton(
                               onPressed: skip,
-                              child: const Text(
+                              child: Text(
                                 'Passer',
                                 style: TextStyle(
-                                  color: Color(0xFFD81B60),
+                                  color: Palette.fg(0xFFD81B60),
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -100,24 +101,24 @@ class _WelcomePageState extends State<WelcomePage> {
                           height: 90,
                         ),
 
-                        const Text(
+                        Text(
                           'Lahiya Ouwa',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'Nunito',
-                            color: Color(0xFFD81B60),
+                            color: Palette.fg(0xFFD81B60),
                           ),
                         ),
 
-                        const Text(
+                        Text(
                           'Sante maternelle et infantile',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
                             fontFamily: 'Nunito',
-                            color: Colors.black,
+                            color: Palette.fg(0xFF000000),
                           ),
                         ),
 
@@ -133,14 +134,14 @@ class _WelcomePageState extends State<WelcomePage> {
 
                         const SizedBox(height: 5),
 
-                        const Text(
+                        Text(
                           'Nous sommes avec vous a chaque étape.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             fontFamily: 'Nunito',
-                            color: Colors.black,
+                            color: Palette.fg(0xFF000000),
                           ),
                         ),
 
@@ -171,7 +172,7 @@ class _WelcomePageState extends State<WelcomePage> {
                             dotWidth: 8,
                             spacing: 6,
                             expansionFactor: 3,
-                            activeDotColor: const Color(0xFFD81B60),
+                            activeDotColor: Palette.fg(0xFFD81B60),
                             dotColor: Colors.grey.shade300,
                           ),
                         ),
@@ -223,10 +224,7 @@ class _WelcomePageState extends State<WelcomePage> {
                               );
                             }
 
-                            return const BorderSide(
-                              color: Colors.white,
-                              width: 1,
-                            );
+                            return BorderSide(color: Palette.surface, width: 1);
                           }),
                           text: 'Commencer',
                           icon: const Icon(Icons.waving_hand),
@@ -255,10 +253,10 @@ class _WelcomePageState extends State<WelcomePage> {
                         padding: const EdgeInsets.only(top: 10, right: 5),
                         child: TextButton(
                           onPressed: skip,
-                          child: const Text(
+                          child: Text(
                             'Passer',
                             style: TextStyle(
-                              color: Color(0xFFD81B60),
+                              color: Palette.fg(0xFFD81B60),
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -269,20 +267,20 @@ class _WelcomePageState extends State<WelcomePage> {
 
                     const SizedBox(height: 18),
 
-                    const Text(
+                    Text(
                       'Bienvenue !',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Nunito',
-                        color: Color(0xFFD81B60),
+                        color: Palette.fg(0xFFD81B60),
                       ),
                     ),
 
                     const SizedBox(height: 10),
 
-                    const Text(
+                    Text(
                       'Nous sommes la pour vous accompagner '
                       'tout au long de votre grossesse.',
                       textAlign: TextAlign.center,
@@ -290,7 +288,7 @@ class _WelcomePageState extends State<WelcomePage> {
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Nunito',
-                        color: Colors.black,
+                        color: Palette.fg(0xFF000000),
                       ),
                     ),
 
@@ -317,7 +315,7 @@ class _WelcomePageState extends State<WelcomePage> {
                         dotWidth: 8,
                         spacing: 6,
                         expansionFactor: 3,
-                        activeDotColor: const Color(0xFFD81B60),
+                        activeDotColor: Palette.fg(0xFFD81B60),
                         dotColor: Colors.grey.shade300,
                       ),
                     ),
@@ -361,7 +359,7 @@ class _WelcomePageState extends State<WelcomePage> {
                           return const BorderSide(color: Colors.pink, width: 1);
                         }
 
-                        return const BorderSide(color: Colors.white, width: 1);
+                        return BorderSide(color: Palette.surface, width: 1);
                       }),
                       text: 'Suivant',
                       icon: const Icon(Icons.arrow_forward),

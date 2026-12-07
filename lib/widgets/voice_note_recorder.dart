@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/services/voice_recorder.dart';
 import 'feature_ui.dart';
+import '../core/theme/palette.dart';
 
 /// Enregistre un message vocal (à la place du texte) : enregistrer, arrêter,
 /// réécouter, recommencer. [onChanged] reçoit l'enregistrement, ou null
@@ -124,7 +125,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
         label: const Text('Enregistrer un message vocal'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          side: const BorderSide(color: Color(0xFFF5D5DD)),
+          side: BorderSide(color: Palette.bg(0xFFF5D5DD)),
           minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -133,7 +134,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
       ),
       _Step.recording => Row(
         children: [
-          const Icon(Icons.fiber_manual_record, color: AppColors.danger),
+          Icon(Icons.fiber_manual_record, color: AppColors.danger),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -167,7 +168,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
           IconButton(
             tooltip: 'Supprimer le message vocal',
             onPressed: _delete,
-            icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+            icon: Icon(Icons.delete_outline, color: AppColors.danger),
           ),
         ],
       ),
@@ -182,7 +183,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               _error!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 12),
+              style: TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
       ],

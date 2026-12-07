@@ -9,6 +9,7 @@ import '../data/models/pf_method_model.dart';
 import '../data/models/pf_record_model.dart';
 import '../providers/planning_familial_provider.dart';
 import 'pf_method_page.dart';
+import '../../../core/theme/palette.dart';
 
 /// « Planification familiale » : la méthode suivie et son prochain rappel,
 /// puis le catalogue des méthodes pour s'informer ou en commencer une.
@@ -113,7 +114,7 @@ class _PlanningFamilialPageState extends State<PlanningFamilialPage> {
           children: [
             if (provider.status == LoadStatus.loading &&
                 provider.methods.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 80),
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
@@ -157,7 +158,7 @@ class _PlanningFamilialPageState extends State<PlanningFamilialPage> {
                   ),
               ],
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Ces informations ne remplacent pas une consultation. Parlez '
                 'de la méthode qui vous convient avec un agent de santé ou '
                 'votre centre de santé.',
@@ -182,9 +183,9 @@ class _IntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SurfaceCard(
-    color: const Color(0xFFFFF4F7),
-    borderColor: const Color(0xFFF7DCE4),
-    child: const Row(
+    color: Palette.bg(0xFFFFF4F7),
+    borderColor: Palette.bg(0xFFF7DCE4),
+    child: Row(
       children: [
         Icon(Icons.favorite_rounded, color: AppColors.primary, size: 30),
         SizedBox(width: 12),
@@ -229,8 +230,8 @@ class _CurrentMethodCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF6B8A), AppColors.primary],
+        gradient: LinearGradient(
+          colors: [Palette.bg(0xFFFF6B8A), AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -276,7 +277,7 @@ class _CurrentMethodCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Palette.surface,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
@@ -306,7 +307,7 @@ class _CurrentMethodCard extends StatelessWidget {
                         ),
                         Text(
                           Dates.long(rappel.echeance),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
                           ),
@@ -314,7 +315,7 @@ class _CurrentMethodCard extends StatelessWidget {
                         if (rappel.heure != null)
                           Text(
                             'Pilule chaque jour à ${rappel.heure}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 12,
                             ),
@@ -426,7 +427,7 @@ class _MethodTile extends StatelessWidget {
             children: [
               Text(
                 method.nom,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textDark,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -436,10 +437,7 @@ class _MethodTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   method.resume!,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 6),
@@ -454,19 +452,16 @@ class _MethodTile extends StatelessWidget {
                         : AppColors.warning,
                   ),
                   if (isCurrent)
-                    const StatusPill(
-                      label: 'Ma méthode',
-                      color: AppColors.primary,
-                    ),
+                    StatusPill(label: 'Ma méthode', color: AppColors.primary),
                 ],
               ),
             ],
           ),
         ),
-        const Icon(
+        Icon(
           Icons.arrow_forward_ios_rounded,
           size: 14,
-          color: Color(0xFFB5AFB3),
+          color: Palette.fg(0xFFB5AFB3),
         ),
       ],
     ),
@@ -482,7 +477,7 @@ class _HistoryTile extends StatelessWidget {
   Widget build(BuildContext context) => SurfaceCard(
     child: Row(
       children: [
-        const Icon(Icons.history_rounded, color: AppColors.textMuted),
+        Icon(Icons.history_rounded, color: AppColors.textMuted),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -490,7 +485,7 @@ class _HistoryTile extends StatelessWidget {
             children: [
               Text(
                 record.methode.nom,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textDark,
                   fontWeight: FontWeight.w700,
                 ),
@@ -499,10 +494,7 @@ class _HistoryTile extends StatelessWidget {
                 '${Dates.short(record.dateDebut)} → '
                 '${record.dateFin != null ? Dates.short(record.dateFin!) : '—'}'
                 '${record.raisonArret != null ? ' · ${record.raisonArret}' : ''}',
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
             ],
           ),
@@ -545,7 +537,7 @@ class _StopSheetState extends State<_StopSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Arrêter la méthode',
           style: TextStyle(
             color: AppColors.textDark,
@@ -556,10 +548,7 @@ class _StopSheetState extends State<_StopSheet> {
         const SizedBox(height: 14),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            Icons.calendar_month_rounded,
-            color: AppColors.primary,
-          ),
+          leading: Icon(Icons.calendar_month_rounded, color: AppColors.primary),
           title: const Text('Date d’arrêt'),
           subtitle: Text(Dates.long(_date)),
           onTap: () async {
@@ -586,7 +575,7 @@ class _StopSheetState extends State<_StopSheet> {
               ChoiceChip(
                 label: Text(reason),
                 selected: _reason == reason,
-                selectedColor: const Color(0xFFFFE7EF),
+                selectedColor: Palette.c(0xFFFFE7EF),
                 onSelected: (selected) =>
                     setState(() => _reason = selected ? reason : null),
               ),

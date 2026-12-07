@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../widgets/error_banner_widget.dart';
 import '../../../widgets/feature_ui.dart';
 import '../providers/auth_provider.dart';
+import '../../../core/theme/palette.dart';
 
 const _minLength = 6;
 
@@ -63,11 +64,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         helperText: hint,
         errorText: error,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Palette.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         suffixIcon: IconButton(
           tooltip: _obscure ? 'Afficher' : 'Masquer',
@@ -86,8 +87,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
+          backgroundColor: Palette.surface,
+          surfaceTintColor: Palette.surface,
           centerTitle: true,
           automaticallyImplyLeading: !widget.forced,
           foregroundColor: AppColors.textDark,
@@ -103,9 +104,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
               children: [
                 if (widget.forced) ...[
-                  const SurfaceCard(
-                    color: Color(0xFFFFF4F7),
-                    borderColor: Color(0xFFF7DCE4),
+                  SurfaceCard(
+                    color: Palette.bg(0xFFFFF4F7),
+                    borderColor: Palette.bg(0xFFF7DCE4),
                     child: Text(
                       'Votre compte a été créé avec un mot de passe provisoire. '
                       'Choisissez maintenant le vôtre : vous seule le '

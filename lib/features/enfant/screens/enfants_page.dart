@@ -8,6 +8,7 @@ import '../data/models/child_model.dart';
 import '../providers/enfant_provider.dart';
 import 'child_form_page.dart';
 import 'enfant_detail_page.dart';
+import '../../../core/theme/palette.dart';
 
 /// « Mes enfants » : liste des enfants suivis, accès à leur carnet de vaccins.
 class EnfantsPage extends StatefulWidget {
@@ -63,7 +64,7 @@ class _EnfantsPageState extends State<EnfantsPage> {
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 100),
           children: [
             if (provider.status == LoadStatus.loading && children.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 80),
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
@@ -126,11 +127,11 @@ class _ChildCard extends StatelessWidget {
           CircleAvatar(
             radius: 24,
             backgroundColor: isGirl
-                ? const Color(0xFFFFE7EF)
-                : const Color(0xFFE8F4FF),
+                ? Palette.c(0xFFFFE7EF)
+                : Palette.c(0xFFE8F4FF),
             child: Icon(
               Icons.child_care_rounded,
-              color: isGirl ? AppColors.primary : const Color(0xFF3B82C4),
+              color: isGirl ? AppColors.primary : Palette.c(0xFF3B82C4),
             ),
           ),
           const SizedBox(width: 12),
@@ -140,7 +141,7 @@ class _ChildCard extends StatelessWidget {
               children: [
                 Text(
                   child.prenom,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textDark,
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -150,18 +151,15 @@ class _ChildCard extends StatelessWidget {
                 Text(
                   '${child.ageLabel()} · né${isGirl ? 'e' : ''} le '
                   '${Dates.long(child.dateNaissance)}',
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Color(0xFFB5AFB3),
+            color: Palette.fg(0xFFB5AFB3),
           ),
         ],
       ),

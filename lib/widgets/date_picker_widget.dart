@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/palette.dart';
 
 class DatePickerWidget extends StatefulWidget {
   final DateTime? initialDate;
@@ -15,7 +16,7 @@ class DatePickerWidget extends StatefulWidget {
 }
 
 class _DatePickerWidgetState extends State<DatePickerWidget> {
-  static const Color primaryColor = Color(0xFFD81B60);
+  static Color get primaryColor => Palette.c(0xFFD81B60);
 
   final List<String> months = [
     'Jan',
@@ -92,8 +93,8 @@ class _DatePickerWidgetState extends State<DatePickerWidget> {
     return Container(
       height: 235,
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: Palette.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       child: Column(
@@ -148,7 +149,7 @@ class _DatePickerWidgetState extends State<DatePickerWidget> {
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text(
+                    child: Text(
                       'Définir',
                       style: TextStyle(
                         fontSize: 12,

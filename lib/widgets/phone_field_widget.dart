@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+import '../core/theme/palette.dart';
 
 /// Champ de numéro de téléphone avec sélecteur de pays (`intl_phone_field`),
 /// partagé par la connexion et l'inscription.
@@ -20,7 +21,7 @@ class PhoneFieldWidget extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final TextInputAction textInputAction;
 
-  static const _pink = Color(0xFFD81B60);
+  static Color get _pink => Palette.c(0xFFD81B60);
 
   @override
   Widget build(BuildContext context) {
@@ -38,11 +39,11 @@ class PhoneFieldWidget extends StatelessWidget {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _pink, width: 1.6),
+          borderSide: BorderSide(color: _pink, width: 1.6),
         ),
       ),
       pickerDialogStyle: PickerDialogStyle(
-        backgroundColor: Colors.white,
+        backgroundColor: Palette.surface,
         searchFieldCursorColor: _pink,
         searchFieldInputDecoration: const InputDecoration(
           labelText: 'Rechercher un pays',

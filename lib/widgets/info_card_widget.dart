@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/palette.dart';
 
 /// Carte « Prochain CPN » / « Prochain vaccin » de l'accueil : un titre,
 /// puis trois lignes d'information. Toute la carte est cliquable.
@@ -25,10 +26,10 @@ class InfoCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFF0E6EC)),
+        side: BorderSide(color: Palette.bg(0xFFF0E6EC)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -45,17 +46,17 @@ class InfoCardWidget extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF172033),
+                        color: Palette.fg(0xFF172033),
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: Color(0xFFD81B60),
+                    color: Palette.fg(0xFFD81B60),
                   ),
                 ],
               ),
@@ -66,7 +67,7 @@ class InfoCardWidget extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFE7F0),
+                      color: Palette.bg(0xFFFFE7F0),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(icon, size: 22, color: iconColor),
@@ -80,10 +81,10 @@ class InfoCardWidget extends StatelessWidget {
                           info1,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF172033),
+                            color: Palette.fg(0xFF172033),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -91,10 +92,10 @@ class InfoCardWidget extends StatelessWidget {
                           info2,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFD81B60),
+                            color: Palette.fg(0xFFD81B60),
                           ),
                         ),
                       ],
@@ -107,7 +108,7 @@ class InfoCardWidget extends StatelessWidget {
                 info3,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF7A8190)),
+                style: TextStyle(fontSize: 11, color: Palette.fg(0xFF7A8190)),
               ),
             ],
           ),

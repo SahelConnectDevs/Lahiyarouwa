@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../view/contraction_page.dart' show SignalerSignePage;
 import '../../../widgets/feature_ui.dart';
 import '../../../widgets/listen_button.dart';
+import '../../../core/theme/palette.dart';
 
 /// « Signes de danger » (Plus › Santé & assistance) : quand consulter sans
 /// attendre, pendant la grossesse et pour le nouveau-né, avec un accès
@@ -45,12 +46,12 @@ class DangerSignsPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
         SurfaceCard(
-          color: const Color(0xFFFFEBEE),
+          color: Palette.bg(0xFFFFEBEE),
           borderColor: AppColors.danger.withValues(alpha: 0.35),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.warning_amber_rounded, color: AppColors.danger),
                   SizedBox(width: 8),
@@ -107,7 +108,7 @@ class DangerSignsPage extends StatelessWidget {
         const SectionLabel('Chez le nouveau-né'),
         _SignList(signs: _bebe),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Cette liste aide à repérer les situations urgentes ; elle ne '
           'remplace pas l’avis d’un professionnel de santé.',
           textAlign: TextAlign.center,
@@ -128,7 +129,7 @@ class _SignList extends StatelessWidget {
     child: Column(
       children: [
         for (final (index, (icon, label)) in signs.indexed) ...[
-          if (index > 0) const Divider(height: 1, color: AppColors.border),
+          if (index > 0) Divider(height: 1, color: AppColors.border),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(

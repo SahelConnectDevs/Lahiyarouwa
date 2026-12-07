@@ -10,6 +10,7 @@ import '../features/contractions/data/contraction_repository.dart';
 import '../features/contractions/providers/contraction_provider.dart';
 import '../widgets/tab_guide_button.dart';
 import '../widgets/voice_note_recorder.dart';
+import '../core/theme/palette.dart';
 
 class ContractionPage extends StatefulWidget {
   const ContractionPage({super.key});
@@ -19,9 +20,9 @@ class ContractionPage extends StatefulWidget {
 }
 
 class _ContractionPageState extends State<ContractionPage> {
-  static const Color pink = Color(0xFFF34D68);
-  static const Color ink = Color(0xFF25242A);
-  static const Color muted = Color(0xFF777780);
+  static Color get pink => Palette.c(0xFFF34D68);
+  static Color get ink => Palette.c(0xFF25242A);
+  static Color get muted => Palette.c(0xFF777780);
 
   final Stopwatch _stopwatch = Stopwatch();
 
@@ -189,7 +190,7 @@ class _ContractionPageState extends State<ContractionPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          icon: const Icon(Icons.timer_rounded, color: pink, size: 30),
+          icon: Icon(Icons.timer_rounded, color: pink, size: 30),
           title: const Text(
             'Compteur de contractions',
             textAlign: TextAlign.center,
@@ -203,7 +204,7 @@ class _ContractionPageState extends State<ContractionPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Compris', style: TextStyle(color: pink)),
+              child: Text('Compris', style: TextStyle(color: pink)),
             ),
           ],
         );
@@ -295,12 +296,12 @@ class _ContractionPageState extends State<ContractionPage> {
                   color: pink.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.timer_rounded, color: pink),
+                child: Icon(Icons.timer_rounded, color: pink),
               ),
 
               const SizedBox(width: 12),
 
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -325,7 +326,7 @@ class _ContractionPageState extends State<ContractionPage> {
               IconButton(
                 tooltip: 'Informations',
                 onPressed: _showInfo,
-                icon: const Icon(Icons.info_outline_rounded, color: muted),
+                icon: Icon(Icons.info_outline_rounded, color: muted),
               ),
             ],
           ),
@@ -343,7 +344,7 @@ class _ContractionPageState extends State<ContractionPage> {
               border: Border.all(
                 color: _running
                     ? pink.withValues(alpha: 0.20)
-                    : const Color(0xFFF1E7EA),
+                    : Palette.c(0xFFF1E7EA),
               ),
             ),
             child: Row(
@@ -352,7 +353,7 @@ class _ContractionPageState extends State<ContractionPage> {
                   width: 9,
                   height: 9,
                   decoration: BoxDecoration(
-                    color: _running ? pink : const Color(0xFFBDB8BC),
+                    color: _running ? pink : Palette.c(0xFFBDB8BC),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -365,7 +366,7 @@ class _ContractionPageState extends State<ContractionPage> {
                       : _tracking
                       ? 'Suivi en cours'
                       : 'Prêt à commencer',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -383,9 +384,9 @@ class _ContractionPageState extends State<ContractionPage> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Palette.surface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFF1E7EA)),
+              border: Border.all(color: Palette.bg(0xFFF1E7EA)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.035),
@@ -398,7 +399,7 @@ class _ContractionPageState extends State<ContractionPage> {
               children: [
                 Text(
                   _format(_elapsed),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
                     fontSize: 46,
                     fontWeight: FontWeight.w700,
@@ -408,20 +409,20 @@ class _ContractionPageState extends State<ContractionPage> {
 
                 const SizedBox(height: 4),
 
-                const Text(
+                Text(
                   'Durée de la contraction',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
 
                 const SizedBox(height: 20),
 
-                Container(height: 1, width: 60, color: const Color(0xFFEFE7EA)),
+                Container(height: 1, width: 60, color: Palette.bg(0xFFEFE7EA)),
 
                 const SizedBox(height: 18),
 
                 Text(
                   _format(_sinceStart),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ink,
                     fontSize: 24,
                     fontWeight: FontWeight.w600,
@@ -430,7 +431,7 @@ class _ContractionPageState extends State<ContractionPage> {
 
                 const SizedBox(height: 4),
 
-                const Text(
+                Text(
                   'Depuis le début du suivi',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
@@ -514,7 +515,7 @@ class _ContractionPageState extends State<ContractionPage> {
                     label: const Text('Réinitialiser'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: pink,
-                      side: const BorderSide(color: Color(0xFFF5D5DD)),
+                      side: BorderSide(color: Palette.bg(0xFFF5D5DD)),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -532,7 +533,7 @@ class _ContractionPageState extends State<ContractionPage> {
                     label: const Text('Terminer'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: ink,
-                      side: const BorderSide(color: Color(0xFFE8E1E4)),
+                      side: BorderSide(color: Palette.bg(0xFFE8E1E4)),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -564,7 +565,7 @@ class _ContractionPageState extends State<ContractionPage> {
               label: const Text('Signaler un signe inquiétant'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: pink,
-                side: const BorderSide(color: Color(0xFFF5D5DD)),
+                side: BorderSide(color: Palette.bg(0xFFF5D5DD)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -574,7 +575,7 @@ class _ContractionPageState extends State<ContractionPage> {
 
           const SizedBox(height: 16),
 
-          const Text(
+          Text(
             'Les mesures sont indicatives et ne remplacent pas '
             'l’avis d’un professionnel de santé.',
             textAlign: TextAlign.center,
@@ -606,28 +607,28 @@ class _StatisticCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Palette.surface,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFFF1E7EA)),
+        border: Border.all(color: Palette.bg(0xFFF1E7EA)),
       ),
       child: Column(
         children: [
-          Icon(icon, size: 19, color: const Color(0xFFF34D68)),
+          Icon(icon, size: 19, color: Palette.fg(0xFFF34D68)),
 
           const SizedBox(height: 7),
 
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF55525A), fontSize: 11),
+            style: TextStyle(color: Palette.fg(0xFF55525A), fontSize: 11),
           ),
 
           const SizedBox(height: 7),
 
           Text(
             value,
-            style: const TextStyle(
-              color: Color(0xFF29272D),
+            style: TextStyle(
+              color: Palette.fg(0xFF29272D),
               fontSize: 19,
               fontWeight: FontWeight.w600,
             ),
@@ -652,7 +653,7 @@ class SignalerSignePage extends StatefulWidget {
 }
 
 class _SignalerSignePageState extends State<SignalerSignePage> {
-  static const Color pink = Color(0xFFF34D68);
+  static Color get pink => Palette.c(0xFFF34D68);
 
   final _detailsController = TextEditingController();
   String? selected;
@@ -704,7 +705,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Compris', style: TextStyle(color: pink)),
+            child: Text('Compris', style: TextStyle(color: pink)),
           ),
         ],
       ),
@@ -717,7 +718,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
     final isSending = context.watch<AlerteProvider>().isSending;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBFC),
+      backgroundColor: Palette.bg(0xFFFFFBFC),
 
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -727,7 +728,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
           'Signaler un signe',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: const [
+        actions: [
           TabGuideButton(onglet: 'signalement'),
           SizedBox(width: 8),
         ],
@@ -736,12 +737,12 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const Text(
+          Text(
             'Quel signe ressentez-vous ?',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF25242A),
+              color: Palette.fg(0xFF25242A),
             ),
           ),
 
@@ -750,10 +751,10 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
           // Material (et non un Container décoré) : les ListTile y
           // dessinent leur effet de toucher.
           Material(
-            color: Colors.white,
+            color: Palette.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: Color(0xFFF1E7EA)),
+              side: BorderSide(color: Palette.bg(0xFFF1E7EA)),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -769,7 +770,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
                       selected == signe
                           ? Icons.radio_button_checked
                           : Icons.radio_button_off,
-                      color: selected == signe ? pink : const Color(0xFF9A949A),
+                      color: selected == signe ? pink : Palette.c(0xFF9A949A),
                     ),
                     title: Text(signe, style: const TextStyle(fontSize: 13)),
                     dense: true,
@@ -788,7 +789,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
               labelText: 'Précisions écrites (facultatif)',
               hintText: 'Depuis quand ? Avec d’autres signes ?',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Palette.surface,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -796,17 +797,17 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
           ),
 
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Ou expliquez de vive voix, dans votre langue :',
-            style: TextStyle(color: Color(0xFF6F6A72), fontSize: 13),
+            style: TextStyle(color: Palette.fg(0xFF6F6A72), fontSize: 13),
           ),
           const SizedBox(height: 8),
           VoiceNoteRecorder(onChanged: (voice) => _voice = voice),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Le message vocal est envoyé avec le signalement à votre agent '
             'et à l’équipe de santé.',
-            style: TextStyle(color: Color(0xFF9A949A), fontSize: 11.5),
+            style: TextStyle(color: Palette.fg(0xFF9A949A), fontSize: 11.5),
           ),
         ],
       ),
@@ -822,7 +823,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
               onPressed: selected == null || isSending ? null : _send,
               style: ElevatedButton.styleFrom(
                 backgroundColor: pink,
-                disabledBackgroundColor: const Color(0xFFF2C7D0),
+                disabledBackgroundColor: Palette.c(0xFFF2C7D0),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),

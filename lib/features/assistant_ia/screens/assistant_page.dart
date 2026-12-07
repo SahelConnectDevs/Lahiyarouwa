@@ -10,6 +10,7 @@ import '../../../widgets/voice_note_recorder.dart';
 import '../../langues/providers/language_provider.dart';
 import '../data/models/assistant_models.dart';
 import '../providers/assistant_provider.dart';
+import '../../../core/theme/palette.dart';
 
 const _defaultIntro =
     'Je réponds avec des conseils validés par des professionnels de santé. '
@@ -199,7 +200,7 @@ class _AssistantPageState extends State<AssistantPage> {
                         onSuggestion: _openSuggestion,
                       ),
                   if (provider.isAsking)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(12),
                       child: Align(
                         alignment: Alignment.centerLeft,
@@ -218,7 +219,7 @@ class _AssistantPageState extends State<AssistantPage> {
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         provider.errorMessage!,
-                        style: const TextStyle(color: AppColors.danger),
+                        style: TextStyle(color: AppColors.danger),
                       ),
                     ),
                 ],
@@ -226,8 +227,8 @@ class _AssistantPageState extends State<AssistantPage> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: Palette.surface,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: Row(
@@ -250,18 +251,12 @@ class _AssistantPageState extends State<AssistantPage> {
                   IconButton(
                     tooltip: 'Message vocal pour mon agent',
                     onPressed: provider.isAsking ? null : _recordVoice,
-                    icon: const Icon(
-                      Icons.mic_rounded,
-                      color: AppColors.primary,
-                    ),
+                    icon: Icon(Icons.mic_rounded, color: AppColors.primary),
                   ),
                   IconButton(
                     tooltip: 'Envoyer',
                     onPressed: provider.isAsking ? null : _send,
-                    icon: const Icon(
-                      Icons.send_rounded,
-                      color: AppColors.primary,
-                    ),
+                    icon: Icon(Icons.send_rounded, color: AppColors.primary),
                   ),
                 ],
               ),
@@ -280,12 +275,12 @@ class _Intro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SurfaceCard(
-    color: const Color(0xFFFFF4F7),
-    borderColor: const Color(0xFFF7DCE4),
+    color: Palette.bg(0xFFFFF4F7),
+    borderColor: Palette.bg(0xFFF7DCE4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.health_and_safety_rounded, color: AppColors.primary),
+        Icon(Icons.health_and_safety_rounded, color: AppColors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Text(text, style: const TextStyle(fontSize: 13, height: 1.4)),
@@ -304,10 +299,10 @@ class _QuestionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Palette.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: AppColors.border),
+      side: BorderSide(color: AppColors.border),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -316,7 +311,7 @@ class _QuestionChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         child: Text(
           text,
-          style: const TextStyle(fontSize: 13, color: AppColors.textDark),
+          style: TextStyle(fontSize: 13, color: AppColors.textDark),
         ),
       ),
     ),
@@ -389,7 +384,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Parlez dans votre langue. Le message est envoyé avec votre nom à '
           'votre agent communautaire (ou à l’équipe de santé), qui vous '
           'rappellera. L’assistant ne l’écoute pas.',
@@ -437,7 +432,7 @@ class _AnswerCard extends StatelessWidget {
         children: [
           Text(
             question,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               color: AppColors.textDark,
             ),
@@ -473,13 +468,13 @@ class _AssistantReply extends StatelessWidget {
     final rating = Padding(
       padding: const EdgeInsets.only(top: 4),
       child: feedback != null
-          ? const Text(
+          ? Text(
               'Merci pour votre avis.',
               style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             )
           : Row(
               children: [
-                const Text(
+                Text(
                   'Cette réponse vous aide ?',
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
@@ -511,14 +506,14 @@ class _AssistantReply extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12, right: 24),
             child: SurfaceCard(
-              color: const Color(0xFFFFEBEE),
+              color: Palette.bg(0xFFFFEBEE),
               borderColor: AppColors.danger.withValues(alpha: 0.4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
                         color: AppColors.danger,
                       ),
@@ -526,7 +521,7 @@ class _AssistantReply extends StatelessWidget {
                       Expanded(
                         child: Text(
                           answer.messageUrgence ?? '',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.danger,
                             fontWeight: FontWeight.w700,
                             height: 1.35,
@@ -581,7 +576,7 @@ class _AssistantReply extends StatelessWidget {
             ),
           ),
         if (answer.suggestions.isNotEmpty) ...[
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10, bottom: 6),
             child: Text(
               'Vous cherchiez peut-être :',

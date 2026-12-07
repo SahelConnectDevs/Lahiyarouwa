@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/palette.dart';
 
 /// Raccourci carré de l'accueil (icône, titre, sous-titre), tout entier cliquable.
 class MenuCardWidget extends StatelessWidget {
@@ -18,10 +19,10 @@ class MenuCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFF3E7EE)),
+        side: BorderSide(color: Palette.bg(0xFFF3E7EE)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -35,20 +36,20 @@ class MenuCardWidget extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFE7F0),
+                  color: Palette.bg(0xFFFFE7F0),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, size: 24, color: const Color(0xFFD81B60)),
+                child: Icon(icon, size: 24, color: Palette.fg(0xFFD81B60)),
               ),
               const SizedBox(height: 12),
               Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF172033),
+                  color: Palette.fg(0xFF172033),
                 ),
               ),
               const SizedBox(height: 2),
@@ -56,7 +57,7 @@ class MenuCardWidget extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF7A8190)),
+                style: TextStyle(fontSize: 11, color: Palette.fg(0xFF7A8190)),
               ),
             ],
           ),

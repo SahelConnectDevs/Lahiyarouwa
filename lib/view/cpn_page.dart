@@ -7,6 +7,7 @@ import '../features/grossesse/providers/grossesse_provider.dart';
 import '../widgets/listen_button.dart';
 import '../widgets/tab_guide_button.dart';
 import 'ddr_page.dart';
+import '../core/theme/palette.dart';
 
 class CpnPage extends StatefulWidget {
   const CpnPage({super.key});
@@ -16,12 +17,12 @@ class CpnPage extends StatefulWidget {
 }
 
 class _CpnPageState extends State<CpnPage> {
-  static const _green = Color(0xFF36B77A);
-  static const _pink = Color(0xFFF64E79);
-  static const _orange = Color(0xFFE8833A);
-  static const _purple = Color(0xFFAF91BF);
-  static const _ink = Color(0xFF29252B);
-  static const _muted = Color(0xFF817B84);
+  static Color get _green => Palette.c(0xFF36B77A);
+  static Color get _pink => Palette.c(0xFFF64E79);
+  static Color get _orange => Palette.c(0xFFE8833A);
+  static Color get _purple => Palette.c(0xFFAF91BF);
+  static Color get _ink => Palette.c(0xFF29252B);
+  static Color get _muted => Palette.c(0xFF817B84);
 
   static Color colorFor(CpnVisitModel visit, {required bool isNext}) =>
       switch (visit.statut) {
@@ -38,11 +39,11 @@ class _CpnPageState extends State<CpnPage> {
     final next = grossesse.nextCpn;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFCFD),
+      backgroundColor: Palette.bg(0xFFFFFCFD),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Calendrier des CPN',
           style: TextStyle(
             color: _ink,
@@ -51,7 +52,7 @@ class _CpnPageState extends State<CpnPage> {
           ),
         ),
         centerTitle: true,
-        actions: const [
+        actions: [
           TabGuideButton(onglet: 'cpn'),
           SizedBox(width: 8),
         ],
@@ -106,7 +107,7 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Text(
             '$total consultations recommandées · $done effectuée${done > 1 ? 's' : ''}',
-            style: const TextStyle(
+            style: TextStyle(
               color: _CpnPageState._muted,
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -116,10 +117,10 @@ class _Header extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF0F4),
+            color: Palette.bg(0xFFFFF0F4),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
@@ -155,13 +156,13 @@ class _NoPregnancy extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.calendar_month_rounded,
             size: 56,
             color: _CpnPageState._pink,
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Indiquez la date de vos dernières règles pour obtenir votre '
             'calendrier de consultations prénatales.',
             textAlign: TextAlign.center,
@@ -224,7 +225,7 @@ class _TimelineTile extends StatelessWidget {
                 Positioned(
                   top: 24,
                   bottom: 0,
-                  child: Container(width: 2, color: const Color(0xFFE6DDE8)),
+                  child: Container(width: 2, color: Palette.bg(0xFFE6DDE8)),
                 ),
               Positioned(
                 top: 22,
@@ -232,7 +233,7 @@ class _TimelineTile extends StatelessWidget {
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(
-                    color: done ? color : Colors.white,
+                    color: done ? color : Palette.surface,
                     shape: BoxShape.circle,
                     border: Border.all(color: color, width: 2),
                   ),
@@ -250,7 +251,7 @@ class _TimelineTile extends StatelessWidget {
             // Espace entre deux consultations ; la ligne de la frise continue.
             padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
             child: Material(
-              color: current ? const Color(0xFFFFF0F4) : Colors.white,
+              color: current ? Palette.c(0xFFFFF0F4) : Palette.surface,
               borderRadius: BorderRadius.circular(16),
               elevation: current ? 1.5 : 0,
               child: InkWell(
@@ -261,8 +262,8 @@ class _TimelineTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: current
-                          ? const Color(0xFFF8D7E2)
-                          : const Color(0xFFF1EDF1),
+                          ? Palette.c(0xFFF8D7E2)
+                          : Palette.c(0xFFF1EDF1),
                     ),
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -278,7 +279,7 @@ class _TimelineTile extends StatelessWidget {
                           children: [
                             Text(
                               'CPN ${visit.numero}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _CpnPageState._ink,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
@@ -287,7 +288,7 @@ class _TimelineTile extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               visit.periode,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _CpnPageState._muted,
                                 fontSize: 12,
                               ),
@@ -315,7 +316,7 @@ class _TimelineTile extends StatelessWidget {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: Palette.surface,
                                 borderRadius: BorderRadius.circular(15),
                               ),
                               child: Text(
@@ -345,7 +346,7 @@ class _TimelineTile extends StatelessWidget {
                               ),
                             ),
                           if (current)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(top: 3),
                               child: Text(
                                 'Touchez pour le détail',
@@ -398,18 +399,18 @@ class _CpnDetailPage extends StatelessWidget {
     final fin = visit.fenetreFin;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFCFD),
+      backgroundColor: Palette.bg(0xFFFFFCFD),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF29252B)),
+          icon: Icon(Icons.arrow_back_ios_new, color: Palette.fg(0xFF29252B)),
         ),
         title: Text(
           'CPN ${visit.numero}',
-          style: const TextStyle(
-            color: Color(0xFF29252B),
+          style: TextStyle(
+            color: Palette.fg(0xFF29252B),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -422,8 +423,8 @@ class _CpnDetailPage extends StatelessWidget {
             child: Text(
               '${visit.titre} · ${visit.periode}',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF29252B),
+              style: TextStyle(
+                color: Palette.fg(0xFF29252B),
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
               ),
@@ -448,15 +449,15 @@ class _CpnDetailPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Palette.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFF1EAF0)),
+              border: Border.all(color: Palette.bg(0xFFF1EAF0)),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_month_outlined,
-                  color: Color(0xFF8E8790),
+                  color: Palette.fg(0xFF8E8790),
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -467,8 +468,8 @@ class _CpnDetailPage extends StatelessWidget {
                         : debut != null && fin != null
                         ? 'Entre le ${Dates.short(debut)} et le ${Dates.short(fin)}'
                         : 'Date à confirmer avec le centre',
-                    style: const TextStyle(
-                      color: Color(0xFF29252B),
+                    style: TextStyle(
+                      color: Palette.fg(0xFF29252B),
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -480,7 +481,7 @@ class _CpnDetailPage extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF0F4),
+                    color: Palette.bg(0xFFFFF0F4),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Text(
@@ -490,8 +491,8 @@ class _CpnDetailPage extends StatelessWidget {
                       CpnStatus.enRetard => 'En retard',
                       CpnStatus.aVenir => 'À venir',
                     },
-                    style: const TextStyle(
-                      color: Color(0xFFF64E79),
+                    style: TextStyle(
+                      color: Palette.fg(0xFFF64E79),
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -517,8 +518,8 @@ class _CpnDetailPage extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 5),
                     child: Text(
                       item,
-                      style: const TextStyle(
-                        color: Color(0xFF4E4850),
+                      style: TextStyle(
+                        color: Palette.fg(0xFF4E4850),
                         height: 1.45,
                         fontSize: 13,
                       ),
@@ -536,9 +537,9 @@ class _CpnDetailPage extends StatelessWidget {
                   : () => _toggle(context, visit),
               style: ElevatedButton.styleFrom(
                 backgroundColor: isDone
-                    ? const Color(0xFF8FCBA9)
-                    : const Color(0xFFF64E79),
-                disabledBackgroundColor: const Color(0xFFE5C9D2),
+                    ? Palette.c(0xFF8FCBA9)
+                    : Palette.c(0xFFF64E79),
+                disabledBackgroundColor: Palette.c(0xFFE5C9D2),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15),
@@ -566,10 +567,10 @@ class _CpnDetailPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Calendrier indicatif. Demandez conseil à votre professionnel de santé.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF817B84), fontSize: 11),
+            style: TextStyle(color: Palette.fg(0xFF817B84), fontSize: 11),
           ),
         ],
       ),
@@ -586,9 +587,9 @@ class _DetailCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(15, 14, 15, 13),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Palette.surface,
       borderRadius: BorderRadius.circular(19),
-      border: Border.all(color: const Color(0xFFF1EAF0)),
+      border: Border.all(color: Palette.bg(0xFFF1EAF0)),
       boxShadow: [
         BoxShadow(
           color: Colors.black.withValues(alpha: 0.025),
@@ -602,8 +603,8 @@ class _DetailCard extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            color: Color(0xFF29252B),
+          style: TextStyle(
+            color: Palette.fg(0xFF29252B),
             fontWeight: FontWeight.bold,
             fontSize: 15,
           ),
@@ -625,9 +626,9 @@ class _CheckRow extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
+        Icon(
           Icons.check_circle_outline,
-          color: Color(0xFF47B77D),
+          color: Palette.fg(0xFF47B77D),
           size: 19,
         ),
         const SizedBox(width: 9),
@@ -637,8 +638,8 @@ class _CheckRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  color: Color(0xFF38333A),
+                style: TextStyle(
+                  color: Palette.fg(0xFF38333A),
                   fontSize: 12.5,
                   height: 1.3,
                 ),

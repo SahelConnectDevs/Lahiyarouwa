@@ -5,6 +5,7 @@ import '../features/auth/providers/auth_provider.dart';
 import '../widgets/error_banner_widget.dart';
 import '../widgets/phone_field_widget.dart';
 import 'sign_up_page.dart';
+import '../core/theme/palette.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -64,7 +65,7 @@ class _SignInPageState extends State<SignInPage> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBFC),
+      backgroundColor: Palette.bg(0xFFFFFBFC),
 
       body: SafeArea(
         child: Center(
@@ -87,7 +88,7 @@ class _SignInPageState extends State<SignInPage> {
                       padding: const EdgeInsets.all(24),
 
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Palette.surface,
                         borderRadius: BorderRadius.circular(20),
 
                         boxShadow: [
@@ -103,12 +104,12 @@ class _SignInPageState extends State<SignInPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           // Titre
-                          const Text(
+                          Text(
                             'Bienvenue',
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFFD81B60),
+                              color: Palette.fg(0xFFD81B60),
                             ),
                           ),
 
@@ -189,10 +190,10 @@ class _SignInPageState extends State<SignInPage> {
                             alignment: Alignment.centerRight,
                             child: TextButton(
                               onPressed: _forgotPassword,
-                              child: const Text(
+                              child: Text(
                                 'Mot de passe oublié ?',
                                 style: TextStyle(
-                                  color: Color(0xFFD81B60),
+                                  color: Palette.fg(0xFFD81B60),
                                   fontSize: 12,
                                 ),
                               ),
@@ -215,8 +216,8 @@ class _SignInPageState extends State<SignInPage> {
                         onPressed: auth.isLoading ? null : _submit,
 
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFD81B60),
-                          disabledBackgroundColor: const Color(0xFFE891B2),
+                          backgroundColor: Palette.bg(0xFFD81B60),
+                          disabledBackgroundColor: Palette.c(0xFFE891B2),
 
                           foregroundColor: Colors.white,
                           overlayColor: const Color.fromARGB(
@@ -287,10 +288,10 @@ class _SignInPageState extends State<SignInPage> {
                               ),
                             );
                           },
-                          child: const Text(
+                          child: Text(
                             'S’inscrire',
                             style: TextStyle(
-                              color: Color(0xFFD81B60),
+                              color: Palette.fg(0xFFD81B60),
                               fontWeight: FontWeight.bold,
                             ),
                           ),

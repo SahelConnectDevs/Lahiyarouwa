@@ -7,6 +7,7 @@ import '../../../widgets/feature_ui.dart';
 import '../providers/auth_provider.dart';
 import 'change_password_page.dart';
 import 'privacy_page.dart';
+import '../../../core/theme/palette.dart';
 
 /// « Mes informations » : nom, e-mail, date de naissance ; le téléphone sert
 /// d'identifiant et ne se modifie pas ici.
@@ -83,11 +84,11 @@ class _ProfilePageState extends State<ProfilePage> {
         hintText: hint,
         errorText: error,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Palette.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
       );
 
@@ -123,7 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: _decoration('Téléphone (identifiant)'),
                 child: Text(
                   auth.currentUser?.phone ?? '—',
-                  style: const TextStyle(color: AppColors.textMuted),
+                  style: TextStyle(color: AppColors.textMuted),
                 ),
               ),
               const SizedBox(height: 14),
@@ -168,7 +169,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             _birthDateCleared = true;
                           }),
                         ),
-                      const Icon(
+                      Icon(
                         Icons.calendar_month_rounded,
                         color: AppColors.primary,
                       ),
@@ -186,10 +187,7 @@ class _ProfilePageState extends State<ProfilePage> {
               SurfaceCard(
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.support_agent_rounded,
-                      color: AppColors.primary,
-                    ),
+                    Icon(Icons.support_agent_rounded, color: AppColors.primary),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -208,7 +206,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   context,
                   MaterialPageRoute(builder: (_) => const ChangePasswordPage()),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.lock_outline_rounded, color: AppColors.primary),
                     SizedBox(width: 12),
@@ -223,7 +221,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   context,
                   MaterialPageRoute(builder: (_) => const PrivacyPage()),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
                     SizedBox(width: 12),

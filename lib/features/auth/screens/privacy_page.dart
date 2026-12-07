@@ -125,7 +125,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Avec votre accord, votre agent voit votre semaine de '
                   'grossesse, votre méthode de planification familiale et vos '
                   'rendez-vous (CPN, vaccins), pour vous rappeler de ne pas '
@@ -139,7 +139,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
                 ),
                 if (agent == null) ...[
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Aucun agent ne vous suit pour l’instant : votre choix '
                     's’appliquera quand un agent vous sera attribué.',
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
@@ -159,7 +159,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
           SurfaceCard(
             onTap: auth.isSaving ? null : _delete,
             borderColor: AppColors.danger.withValues(alpha: 0.35),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.delete_forever_rounded, color: AppColors.danger),
                 SizedBox(width: 12),

@@ -19,9 +19,10 @@ import '../widgets/menu_card_widget.dart';
 import '../widgets/tab_guide_button.dart';
 import 'ddr_page.dart';
 import 'tab_bar_page.dart';
+import '../core/theme/palette.dart';
 
-const _pink = Color(0xFFD81B60);
-const _ink = Color(0xFF172033);
+Color get _pink => Palette.c(0xFFD81B60);
+Color get _ink => Palette.c(0xFF172033);
 
 /// Marge latérale commune à tous les blocs de l'accueil.
 const _gutter = 16.0;
@@ -95,24 +96,24 @@ class _AccueilPageState extends State<AccueilPage> {
       ),
       (
         Icons.restaurant_rounded,
-        const Color(0xFF66A84F),
+        Palette.c(0xFF66A84F),
         'Privilégiez les fruits, légumes et aliments riches en fer.',
       ),
-      (Icons.self_improvement_rounded, const Color(0xFF9C6ADE), conseil),
+      (Icons.self_improvement_rounded, Palette.c(0xFF9C6ADE), conseil),
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBFC),
+      backgroundColor: Palette.bg(0xFFFFFBFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: Palette.surface,
+        surfaceTintColor: Palette.surface,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'Bonjour, $nom',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color: _ink,
@@ -121,11 +122,11 @@ class _AccueilPageState extends State<AccueilPage> {
             const SizedBox(height: 2),
             Text(
               Dates.long(now),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF7A8190)),
+              style: TextStyle(fontSize: 12, color: Palette.fg(0xFF7A8190)),
             ),
           ],
         ),
-        actions: const [
+        actions: [
           TabGuideButton(onglet: 'accueil'),
           NotificationBell(color: _pink),
         ],
@@ -259,7 +260,7 @@ class _Section extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: _ink,
@@ -296,8 +297,8 @@ class _PregnancyCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE91663), Color(0xFFFF7189)],
+        gradient: LinearGradient(
+          colors: [Palette.bg(0xFFE91663), Palette.bg(0xFFFF7189)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -427,8 +428,8 @@ class _PregnancyCard extends StatelessWidget {
                           child: Text(
                             [taille, poids].whereType<String>().join(' · '),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Color(0xFF555555),
+                            style: TextStyle(
+                              color: Palette.fg(0xFF555555),
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -471,10 +472,10 @@ class _AssistantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Palette.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xFFF7D3E0), width: 1.5),
+      side: BorderSide(color: Palette.bg(0xFFF7D3E0), width: 1.5),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -487,8 +488,8 @@ class _AssistantCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF8E5BE8), _pink],
+                gradient: LinearGradient(
+                  colors: [Palette.bg(0xFF8E5BE8), _pink],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -501,7 +502,7 @@ class _AssistantCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -520,7 +521,7 @@ class _AssistantCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.35,
-                      color: Color(0xFF5F6675),
+                      color: Palette.fg(0xFF5F6675),
                     ),
                   ),
                 ],
@@ -530,10 +531,7 @@ class _AssistantCard extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: const BoxDecoration(
-                color: _pink,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: _pink, shape: BoxShape.circle),
               child: const Icon(
                 Icons.arrow_forward_rounded,
                 color: Colors.white,
@@ -562,9 +560,9 @@ class _TodayTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Palette.surface,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFEFE8EB)),
+      border: Border.all(color: Palette.bg(0xFFEFE8EB)),
     ),
     child: Row(
       children: [
@@ -601,8 +599,8 @@ class _NoPregnancyCard extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFE91663), Color(0xFFFF7189)],
+      gradient: LinearGradient(
+        colors: [Palette.bg(0xFFE91663), Palette.bg(0xFFFF7189)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -632,7 +630,7 @@ class _NoPregnancyCard extends StatelessWidget {
             MaterialPageRoute<void>(builder: (_) => const DdrPage()),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
+            backgroundColor: Palette.surface,
             foregroundColor: _pink,
           ),
           child: const Text('Renseigner la date'),

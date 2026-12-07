@@ -44,7 +44,7 @@ class _RappelsPageState extends State<RappelsPage> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
           children: [
             if (provider.status == LoadStatus.loading && reminders.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 80),
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
@@ -138,7 +138,7 @@ class ReminderTile extends StatelessWidget {
                     reminder.titre,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textDark,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -149,7 +149,7 @@ class ReminderTile extends StatelessWidget {
                     compact
                         ? Dates.long(reminder.date)
                         : '${reminder.type.label} · ${Dates.long(reminder.date)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 11.5,
                     ),

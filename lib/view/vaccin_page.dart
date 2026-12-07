@@ -6,15 +6,16 @@ import '../core/utils/load_status.dart';
 import '../features/vaccination/data/models/vaccine_entry_model.dart';
 import '../features/vaccination/providers/vaccination_provider.dart';
 import '../widgets/tab_guide_button.dart';
+import '../core/theme/palette.dart';
 
 /// Onglet « Vaccin » : calendrier vaccinal de la maman, servi par l'API
 /// (contenu géré depuis l'admin-web) avec les doses déjà enregistrées.
 class VaccinPage extends StatelessWidget {
   const VaccinPage({super.key});
 
-  static const _green = Color(0xFF278451);
-  static const _darkGreen = Color(0xFF174B32);
-  static const _muted = Color(0xFF7C8981);
+  static Color get _green => Palette.c(0xFF278451);
+  static Color get _darkGreen => Palette.c(0xFF174B32);
+  static Color get _muted => Palette.c(0xFF7C8981);
 
   Future<void> _recordDose(
     BuildContext context,
@@ -50,16 +51,16 @@ class VaccinPage extends StatelessWidget {
     final calendar = vaccination.calendar;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FBF8),
+      backgroundColor: Palette.bg(0xFFF7FBF8),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Mes vaccins',
           style: TextStyle(color: _darkGreen, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        actions: const [
+        actions: [
           TabGuideButton(onglet: 'vaccins', color: _green),
           SizedBox(width: 8),
         ],
@@ -73,8 +74,8 @@ class VaccinPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF57B77B), Color(0xFF23804C)],
+                gradient: LinearGradient(
+                  colors: [Palette.bg(0xFF57B77B), Palette.bg(0xFF23804C)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -87,11 +88,11 @@ class VaccinPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   CircleAvatar(
                     radius: 27,
-                    backgroundColor: Colors.white,
+                    backgroundColor: Palette.surface,
                     child: Icon(
                       Icons.health_and_safety_rounded,
                       color: _green,
@@ -139,13 +140,13 @@ class VaccinPage extends StatelessWidget {
                     icon: Icons.event_available_rounded,
                     value: '${vaccination.pendingCount}',
                     label: 'À suivre',
-                    color: const Color(0xFFDF9D35),
+                    color: Palette.c(0xFFDF9D35),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 25),
-            const Text(
+            Text(
               'Mon calendrier vaccinal',
               style: TextStyle(
                 color: _darkGreen,
@@ -155,7 +156,7 @@ class VaccinPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (vaccination.status == LoadStatus.loading && calendar.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: CircularProgressIndicator(color: _green)),
               )
@@ -196,10 +197,10 @@ class VaccinPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF5ED),
+                color: Palette.bg(0xFFEAF5ED),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.lightbulb_outline_rounded, color: _green),
@@ -219,7 +220,7 @@ class VaccinPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Calendrier indicatif. Suivez les recommandations de votre professionnel de santé.',
               textAlign: TextAlign.center,
               style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
@@ -241,7 +242,7 @@ class _LoadErrorCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Palette.surface,
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
@@ -272,7 +273,7 @@ class _SummaryTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 13),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Palette.surface,
       borderRadius: BorderRadius.circular(18),
       boxShadow: [
         BoxShadow(
@@ -291,7 +292,7 @@ class _SummaryTile extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _VaccinPageColors.dark,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -299,10 +300,7 @@ class _SummaryTile extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
-                color: _VaccinPageColors.muted,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: _VaccinPageColors.muted, fontSize: 11),
             ),
           ],
         ),
@@ -312,8 +310,8 @@ class _SummaryTile extends StatelessWidget {
 }
 
 class _VaccinPageColors {
-  static const dark = Color(0xFF174B32);
-  static const muted = Color(0xFF7C8981);
+  static Color get dark => Palette.c(0xFF174B32);
+  static Color get muted => Palette.c(0xFF7C8981);
 }
 
 class _VaccinCard extends StatelessWidget {
@@ -338,17 +336,17 @@ class _VaccinCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF278451);
-    const dark = Color(0xFF174B32);
-    final accent = done ? green : const Color(0xFFCE922F);
-    final pale = done ? const Color(0xFFE8F6ED) : const Color(0xFFFFF4DF);
+    final green = Palette.c(0xFF278451);
+    final dark = Palette.c(0xFF174B32);
+    final accent = done ? green : Palette.c(0xFFCE922F);
+    final pale = done ? Palette.c(0xFFE8F6ED) : Palette.c(0xFFFFF4DF);
     final card = Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: done ? const Color(0xFFD9EDDF) : const Color(0xFFF2E7CC),
+          color: done ? Palette.c(0xFFD9EDDF) : Palette.c(0xFFF2E7CC),
         ),
         boxShadow: [
           BoxShadow(
@@ -376,7 +374,7 @@ class _VaccinCard extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: dark,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -385,7 +383,7 @@ class _VaccinCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '$dose  ·  $date',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _VaccinPageColors.muted,
                     fontSize: 12,
                   ),
@@ -393,7 +391,7 @@ class _VaccinCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _VaccinPageColors.muted,
                     fontSize: 11,
                   ),

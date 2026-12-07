@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
 import 'fetus_widget.dart';
 import 'listen_button.dart';
+import '../core/theme/palette.dart';
 
 /// Onglet « Bébé » : taille et poids moyens du bébé à la semaine en cours,
 /// avec une illustration qui grandit au fil de la grossesse.
@@ -16,14 +17,14 @@ class TabBebeWidget extends StatelessWidget {
     final pregnancy = grossesse.pregnancy;
     final fetus = grossesse.fetalSize;
     if (pregnancy == null || fetus == null) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.all(28),
           child: Text(
             'Indiquez la date de vos dernières règles depuis l’accueil pour '
             'suivre la croissance de votre bébé.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF55515A), height: 1.4),
+            style: TextStyle(color: Palette.fg(0xFF55515A), height: 1.4),
           ),
         ),
       );
@@ -41,9 +42,9 @@ class TabBebeWidget extends StatelessWidget {
             height: 270,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Palette.surface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFFFE4EC)),
+              border: Border.all(color: Palette.bg(0xFFFFE4EC)),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -58,13 +59,13 @@ class TabBebeWidget extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFE6EF),
+                      color: Palette.bg(0xFFFFE6EF),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '${pregnancy.semaine} SA + ${pregnancy.jour} j',
-                      style: const TextStyle(
-                        color: Color(0xFFD81B60),
+                      style: TextStyle(
+                        color: Palette.fg(0xFFD81B60),
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
@@ -79,8 +80,8 @@ class TabBebeWidget extends StatelessWidget {
                     // Toutes les comparaisons commencent par « un(e) » : « d’une mangue ».
                     'De la taille d’${fetus.comparaison}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF55515A),
+                    style: TextStyle(
+                      color: Palette.fg(0xFF55515A),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -95,12 +96,12 @@ class TabBebeWidget extends StatelessWidget {
           // =====================================================
           // INFORMATIONS DU BÉBÉ
           // =====================================================
-          const Text(
+          Text(
             'Votre bébé',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF252333),
+              color: Palette.fg(0xFF252333),
             ),
           ),
 
@@ -137,13 +138,13 @@ class TabBebeWidget extends StatelessWidget {
           // =====================================================
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Développement cette semaine',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF252333),
+                    color: Palette.fg(0xFF252333),
                   ),
                 ),
               ),
@@ -166,18 +167,18 @@ class TabBebeWidget extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFEAF2),
+              color: Palette.bg(0xFFFFEAF2),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFFFD6E3)),
+              border: Border.all(color: Palette.bg(0xFFFFD6E3)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Icône
-                const Icon(
+                Icon(
                   Icons.child_friendly_rounded,
                   size: 27,
-                  color: Color(0xFFFF2D6F),
+                  color: Palette.fg(0xFFFF2D6F),
                 ),
 
                 const SizedBox(width: 12),
@@ -185,10 +186,10 @@ class TabBebeWidget extends StatelessWidget {
                 Expanded(
                   child: Text(
                     fetus.developpement,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: Color(0xFF55515A),
+                      color: Palette.fg(0xFF55515A),
                     ),
                   ),
                 ),
@@ -201,12 +202,12 @@ class TabBebeWidget extends StatelessWidget {
           // =====================================================
           // À SAVOIR
           // =====================================================
-          const Text(
+          Text(
             'À savoir',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF252333),
+              color: Palette.fg(0xFF252333),
             ),
           ),
 
@@ -216,21 +217,21 @@ class TabBebeWidget extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Palette.surface,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFFFE0EA)),
+              border: Border.all(color: Palette.bg(0xFFFFE0EA)),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Cercle de l'icône
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: Color(0xFFFFE6EF),
+                  backgroundColor: Palette.bg(0xFFFFE6EF),
                   child: Icon(
                     Icons.lightbulb_outline_rounded,
                     size: 21,
-                    color: Color(0xFFFF2D6F),
+                    color: Palette.fg(0xFFFF2D6F),
                   ),
                 ),
 
@@ -244,7 +245,7 @@ class TabBebeWidget extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: Color(0xFF55515A),
+                      color: Palette.fg(0xFF55515A),
                     ),
                   ),
                 ),
@@ -277,20 +278,20 @@ class _InfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFFE0EA)),
+        border: Border.all(color: Palette.bg(0xFFFFE0EA)),
       ),
       child: Row(
         children: [
           Container(
             width: 42,
             height: 42,
-            decoration: const BoxDecoration(
-              color: Color(0xFFFFE6EF),
+            decoration: BoxDecoration(
+              color: Palette.bg(0xFFFFE6EF),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 21, color: Color(0xFFFF2D6F)),
+            child: Icon(icon, size: 21, color: Palette.fg(0xFFFF2D6F)),
           ),
 
           const SizedBox(width: 10),
@@ -308,10 +309,10 @@ class _InfoCard extends StatelessWidget {
 
                 Text(
                   valeur,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFD81B60),
+                    color: Palette.fg(0xFFD81B60),
                   ),
                 ),
               ],

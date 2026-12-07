@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/utils/dates.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
 import '../widgets/error_banner_widget.dart';
+import '../core/theme/palette.dart';
 
 /// Saisie de la date des dernières règles (DDR).
 ///
@@ -18,7 +19,7 @@ class DdrPage extends StatefulWidget {
 }
 
 class _DdrPageState extends State<DdrPage> {
-  static const _pink = Color(0xFFD81B60);
+  static Color get _pink => Palette.c(0xFFD81B60);
 
   late DateTime _selected;
   late final DateTime _firstDate;
@@ -56,7 +57,7 @@ class _DdrPageState extends State<DdrPage> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: pushed,
-        title: const Text(
+        title: Text(
           'Date des dernières règles',
           style: TextStyle(
             color: _pink,
@@ -68,7 +69,7 @@ class _DdrPageState extends State<DdrPage> {
           if (!pushed)
             TextButton(
               onPressed: grossesse.isSaving ? null : grossesse.skipDdr,
-              child: const Text('Plus tard', style: TextStyle(color: _pink)),
+              child: Text('Plus tard', style: TextStyle(color: _pink)),
             ),
         ],
       ),
@@ -86,9 +87,9 @@ class _DdrPageState extends State<DdrPage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Palette.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFF1D9E3)),
+                border: Border.all(color: Palette.bg(0xFFF1D9E3)),
               ),
               child: CalendarDatePicker(
                 initialDate: _selected,
@@ -117,7 +118,7 @@ class _DdrPageState extends State<DdrPage> {
                 onPressed: grossesse.isSaving ? null : _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _pink,
-                  disabledBackgroundColor: const Color(0xFFE891B2),
+                  disabledBackgroundColor: Palette.c(0xFFE891B2),
                   foregroundColor: Colors.white,
                   elevation: 2,
                   shape: RoundedRectangleBorder(
@@ -167,9 +168,9 @@ class _InfoCard extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF5F8),
+      color: Palette.bg(0xFFFFF5F8),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFF8D5E2)),
+      border: Border.all(color: Palette.bg(0xFFF8D5E2)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +179,7 @@ class _InfoCard extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: const Color(0xFFD81B60),
+            color: Palette.bg(0xFFD81B60),
             borderRadius: BorderRadius.circular(12),
           ),
           child: const Icon(
@@ -194,8 +195,8 @@ class _InfoCard extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Color(0xFFD81B60),
+                style: TextStyle(
+                  color: Palette.fg(0xFFD81B60),
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),

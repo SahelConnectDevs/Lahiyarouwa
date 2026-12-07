@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/apparence/providers/theme_provider.dart';
 import '../features/langues/data/models/app_language.dart';
 import '../widgets/tab_guide_button.dart';
 import '../features/langues/providers/language_provider.dart';
@@ -16,6 +17,7 @@ import '../features/nutrition/screens/nutrition_page.dart';
 import '../features/planning_familial/screens/planning_familial_page.dart';
 import '../features/rappels/providers/rappel_provider.dart';
 import '../features/rappels/screens/rappels_page.dart';
+import '../core/theme/palette.dart';
 
 class PlusPage extends StatefulWidget {
   const PlusPage({super.key});
@@ -42,9 +44,9 @@ class _PlusPageState extends State<PlusPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
+            child: Text(
               'Se déconnecter',
-              style: TextStyle(color: Color(0xFFC62828)),
+              style: TextStyle(color: Palette.fg(0xFFC62828)),
             ),
           ),
         ],
@@ -79,13 +81,11 @@ class _PlusPageState extends State<PlusPage> {
     return 'CPN, vaccins et planification familiale';
   }
 
-  static const Color primary = Color(0xFFD81B60);
-  static const Color pink = Color(0xFFF34D68);
-  static const Color background = Color(0xFFFFFBFC);
-  static const Color textDark = Color(0xFF25242A);
-  static const Color textMuted = Color(0xFF777780);
-
-  String selectedTheme = 'Clair';
+  static Color get primary => Palette.c(0xFFD81B60);
+  static Color get pink => Palette.c(0xFFF34D68);
+  static Color get background => Palette.c(0xFFFFFBFC);
+  static Color get textDark => Palette.c(0xFF25242A);
+  static Color get textMuted => Palette.c(0xFF777780);
 
   // ============================================================
   // DIALOG LANGUE
@@ -125,7 +125,7 @@ class _PlusPageState extends State<PlusPage> {
                       : null,
                 ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Les conseils, fiches et réponses de l’assistant traduits par '
                 'l’équipe s’affichent et se lisent dans cette langue ; les '
                 'autres restent en français.',
@@ -146,6 +146,16 @@ class _PlusPageState extends State<PlusPage> {
     showDialog(
       context: context,
       builder: (context) {
+        final themes = context.watch<ThemeProvider>();
+        Widget option(ThemeMode mode, IconData icon) => _LanguageOption(
+          title: ThemeProvider.labelOf(mode),
+          icon: icon,
+          selected: themes.mode == mode,
+          onTap: () {
+            Navigator.pop(context);
+            themes.setMode(mode);
+          },
+        );
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
@@ -157,39 +167,9 @@ class _PlusPageState extends State<PlusPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _LanguageOption(
-                title: 'Clair',
-                icon: Icons.light_mode_rounded,
-                selected: selectedTheme == 'Clair',
-                onTap: () {
-                  setState(() {
-                    selectedTheme = 'Clair';
-                  });
-                  Navigator.pop(context);
-                },
-              ),
-              _LanguageOption(
-                title: 'Sombre',
-                icon: Icons.dark_mode_rounded,
-                selected: selectedTheme == 'Sombre',
-                onTap: () {
-                  setState(() {
-                    selectedTheme = 'Sombre';
-                  });
-                  Navigator.pop(context);
-                },
-              ),
-              _LanguageOption(
-                title: 'Système',
-                icon: Icons.settings_suggest_rounded,
-                selected: selectedTheme == 'Système',
-                onTap: () {
-                  setState(() {
-                    selectedTheme = 'Système';
-                  });
-                  Navigator.pop(context);
-                },
-              ),
+              option(ThemeMode.light, Icons.light_mode_rounded),
+              option(ThemeMode.dark, Icons.dark_mode_rounded),
+              option(ThemeMode.system, Icons.settings_suggest_rounded),
             ],
           ),
         );
@@ -209,11 +189,7 @@ class _PlusPageState extends State<PlusPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          icon: const Icon(
-            Icons.support_agent_rounded,
-            color: primary,
-            size: 32,
-          ),
+          icon: Icon(Icons.support_agent_rounded, color: primary, size: 32),
           title: const Text('Besoin d’aide ?', textAlign: TextAlign.center),
           content: const Text(
             'Pour toute question concernant l’utilisation '
@@ -224,7 +200,7 @@ class _PlusPageState extends State<PlusPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
+              child: Text(
                 'Fermer',
                 style: TextStyle(color: primary, fontWeight: FontWeight.bold),
               ),
@@ -269,8 +245,11 @@ class _PlusPageState extends State<PlusPage> {
                       width: 50,
                       height: 50,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF6B8A), Color(0xFFD81B60)],
+                        gradient: LinearGradient(
+                          colors: [
+                            Palette.bg(0xFFFF6B8A),
+                            Palette.bg(0xFFD81B60),
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -301,7 +280,7 @@ class _PlusPageState extends State<PlusPage> {
                             style: TextStyle(color: textMuted, fontSize: 12),
                           ),
                           const SizedBox(height: 3),
-                          const Text(
+                          Text(
                             'Mon espace',
                             style: TextStyle(
                               color: textDark,
@@ -313,7 +292,7 @@ class _PlusPageState extends State<PlusPage> {
                       ),
                     ),
 
-                    const TabGuideButton(onglet: 'plus', color: primary),
+                    TabGuideButton(onglet: 'plus', color: primary),
                     const NotificationBell(),
                   ],
                 ),
@@ -345,7 +324,7 @@ class _PlusPageState extends State<PlusPage> {
                 children: [
                   _MenuItem(
                     icon: Icons.person_outline_rounded,
-                    iconBackground: const Color(0xFFFFE7EF),
+                    iconBackground: Palette.c(0xFFFFE7EF),
                     iconColor: primary,
                     title: 'Mes informations',
                     subtitle: 'Gérer mes informations personnelles',
@@ -356,8 +335,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.lock_outline_rounded,
-                    iconBackground: const Color(0xFFEDEAFF),
-                    iconColor: const Color(0xFF7357C8),
+                    iconBackground: Palette.c(0xFFEDEAFF),
+                    iconColor: Palette.fg(0xFF7357C8),
                     title: 'Mot de passe',
                     subtitle: 'Changer mon mot de passe',
                     onTap: () => _push(const ChangePasswordPage()),
@@ -367,8 +346,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.notifications_none_rounded,
-                    iconBackground: const Color(0xFFFFF0E3),
-                    iconColor: const Color(0xFFE58A2B),
+                    iconBackground: Palette.c(0xFFFFF0E3),
+                    iconColor: Palette.fg(0xFFE58A2B),
                     title: 'Rappels sur le téléphone',
                     subtitle: notificationsActives
                         ? 'CPN, vaccins et planification familiale'
@@ -399,8 +378,8 @@ class _PlusPageState extends State<PlusPage> {
                 children: [
                   _MenuItem(
                     icon: Icons.chat_bubble_outline_rounded,
-                    iconBackground: const Color(0xFFE8F4FF),
-                    iconColor: const Color(0xFF3B82C4),
+                    iconBackground: Palette.c(0xFFE8F4FF),
+                    iconColor: Palette.fg(0xFF3B82C4),
                     title: 'Assistant santé',
                     subtitle: 'Posez vos questions, réponses validées',
                     onTap: () => _push(const AssistantPage()),
@@ -410,7 +389,7 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.notifications_active_outlined,
-                    iconBackground: const Color(0xFFFFE7EF),
+                    iconBackground: Palette.c(0xFFFFE7EF),
                     iconColor: primary,
                     title: 'Mes rappels',
                     subtitle: _remindersSubtitle(
@@ -423,8 +402,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.child_care_rounded,
-                    iconBackground: const Color(0xFFE8F4FF),
-                    iconColor: const Color(0xFF3B82C4),
+                    iconBackground: Palette.c(0xFFE8F4FF),
+                    iconColor: Palette.fg(0xFF3B82C4),
                     title: 'Mes enfants',
                     subtitle: 'Carnet de vaccination de chaque enfant',
                     onTap: () => _push(const EnfantsPage()),
@@ -434,8 +413,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.favorite_rounded,
-                    iconBackground: const Color(0xFFEDEAFF),
-                    iconColor: const Color(0xFF7357C8),
+                    iconBackground: Palette.c(0xFFEDEAFF),
+                    iconColor: Palette.fg(0xFF7357C8),
                     title: 'Planification familiale',
                     subtitle: 'Méthodes, ma méthode et ses rappels',
                     onTap: () => _push(const PlanningFamilialPage()),
@@ -445,8 +424,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.restaurant_rounded,
-                    iconBackground: const Color(0xFFE9F8EF),
-                    iconColor: const Color(0xFF27A55A),
+                    iconBackground: Palette.c(0xFFE9F8EF),
+                    iconColor: Palette.fg(0xFF27A55A),
                     title: 'Nutrition',
                     subtitle: 'Bien manger pendant la grossesse et pour bébé',
                     onTap: () => _push(const NutritionPage()),
@@ -470,8 +449,8 @@ class _PlusPageState extends State<PlusPage> {
                 children: [
                   _MenuItem(
                     icon: Icons.local_hospital_outlined,
-                    iconBackground: const Color(0xFFE8F4FF),
-                    iconColor: const Color(0xFF3B82C4),
+                    iconBackground: Palette.c(0xFFE8F4FF),
+                    iconColor: Palette.fg(0xFF3B82C4),
                     title: 'Centres de santé',
                     subtitle: 'Trouver un centre proche',
                     onTap: () {
@@ -487,8 +466,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.phone_outlined,
-                    iconBackground: const Color(0xFFE9F8EF),
-                    iconColor: const Color(0xFF27A55A),
+                    iconBackground: Palette.c(0xFFE9F8EF),
+                    iconColor: Palette.fg(0xFF27A55A),
                     title: 'Numéros utiles',
                     subtitle: 'Contacts importants',
                     onTap: () {},
@@ -498,7 +477,7 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.warning_amber_rounded,
-                    iconBackground: const Color(0xFFFFE8E8),
+                    iconBackground: Palette.c(0xFFFFE8E8),
                     iconColor: pink,
                     title: 'Signes de danger',
                     subtitle: 'Quand consulter, signaler à mon agent',
@@ -528,8 +507,8 @@ class _PlusPageState extends State<PlusPage> {
                 children: [
                   _MenuItem(
                     icon: Icons.language_rounded,
-                    iconBackground: const Color(0xFFEDEAFF),
-                    iconColor: const Color(0xFF7357C8),
+                    iconBackground: Palette.c(0xFFEDEAFF),
+                    iconColor: Palette.fg(0xFF7357C8),
                     title: 'Langue',
                     subtitle: context.watch<LanguageProvider>().current.libelle,
                     onTap: _showLanguageDialog,
@@ -539,10 +518,10 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.dark_mode_outlined,
-                    iconBackground: const Color(0xFFECECF4),
-                    iconColor: const Color(0xFF59596A),
+                    iconBackground: Palette.c(0xFFECECF4),
+                    iconColor: Palette.fg(0xFF59596A),
                     title: 'Apparence',
-                    subtitle: selectedTheme,
+                    subtitle: context.watch<ThemeProvider>().label,
                     onTap: _showThemeDialog,
                   ),
 
@@ -550,7 +529,7 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.lock_outline_rounded,
-                    iconBackground: const Color(0xFFFFEAF1),
+                    iconBackground: Palette.c(0xFFFFEAF1),
                     iconColor: primary,
                     title: 'Confidentialité',
                     subtitle: 'Partage avec mon agent, suppression du compte',
@@ -575,7 +554,7 @@ class _PlusPageState extends State<PlusPage> {
                 children: [
                   _MenuItem(
                     icon: Icons.favorite_outline_rounded,
-                    iconBackground: const Color(0xFFFFE8EE),
+                    iconBackground: Palette.c(0xFFFFE8EE),
                     iconColor: pink,
                     title: 'À propos de l’application',
                     subtitle: 'En savoir plus sur Lahiya Ouwa',
@@ -586,7 +565,7 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.description_outlined,
-                    iconBackground: const Color(0xFFF0EEF2),
+                    iconBackground: Palette.c(0xFFF0EEF2),
                     iconColor: textMuted,
                     title: 'Conditions d’utilisation',
                     subtitle: 'Consulter les conditions',
@@ -597,8 +576,8 @@ class _PlusPageState extends State<PlusPage> {
 
                   _MenuItem(
                     icon: Icons.privacy_tip_outlined,
-                    iconBackground: const Color(0xFFEAF4FF),
-                    iconColor: const Color(0xFF4585B7),
+                    iconBackground: Palette.c(0xFFEAF4FF),
+                    iconColor: Palette.fg(0xFF4585B7),
                     title: 'Politique de confidentialité',
                     subtitle: 'Comment vos données sont utilisées',
                     onTap: () => _push(const PrivacyPage()),
@@ -617,8 +596,8 @@ class _PlusPageState extends State<PlusPage> {
                   children: [
                     _MenuItem(
                       icon: Icons.logout_rounded,
-                      iconBackground: const Color(0xFFFFEBEE),
-                      iconColor: const Color(0xFFC62828),
+                      iconBackground: Palette.c(0xFFFFEBEE),
+                      iconColor: Palette.fg(0xFFC62828),
                       title: 'Se déconnecter',
                       subtitle:
                           context.watch<AuthProvider>().currentUser?.phone ??
@@ -647,7 +626,7 @@ class _PlusPageState extends State<PlusPage> {
               child: Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 30),
                 child: Column(
-                  children: const [
+                  children: [
                     Text(
                       'Lahiya Ouwa',
                       style: TextStyle(
@@ -661,7 +640,10 @@ class _PlusPageState extends State<PlusPage> {
 
                     Text(
                       'Version 1.0.0',
-                      style: TextStyle(color: Color(0xFFAAA5AA), fontSize: 11),
+                      style: TextStyle(
+                        color: Palette.fg(0xFFAAA5AA),
+                        fontSize: 11,
+                      ),
                     ),
 
                     SizedBox(height: 5),
@@ -669,7 +651,7 @@ class _PlusPageState extends State<PlusPage> {
                     Text(
                       'Powered by SAHELCONNECT',
                       style: TextStyle(
-                        color: Color(0xFFB7B2B6),
+                        color: Palette.fg(0xFFB7B2B6),
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
@@ -704,8 +686,8 @@ class _ProfileCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFD81B60), Color(0xFFF34D68)],
+            gradient: LinearGradient(
+              colors: [Palette.bg(0xFFD81B60), Palette.bg(0xFFF34D68)],
             ),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
@@ -796,7 +778,7 @@ class _SectionTitle extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: _PlusPageState.textDark,
               fontSize: 14,
               fontWeight: FontWeight.w800,
@@ -822,9 +804,9 @@ class _MenuCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1E7EA)),
+        border: Border.all(color: Palette.bg(0xFFF1E7EA)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.018),
@@ -887,7 +869,7 @@ class _MenuItem extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _PlusPageState.textDark,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -898,7 +880,7 @@ class _MenuItem extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _PlusPageState.textMuted,
                       fontSize: 10.5,
                     ),
@@ -908,9 +890,9 @@ class _MenuItem extends StatelessWidget {
             ),
 
             trailing ??
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
-                  color: Color(0xFFB5AFB3),
+                  color: Palette.fg(0xFFB5AFB3),
                   size: 14,
                 ),
           ],
@@ -937,11 +919,11 @@ class _HelpCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFEEF3), Color(0xFFFFF8FA)],
+          gradient: LinearGradient(
+            colors: [Palette.bg(0xFFFFEEF3), Palette.bg(0xFFFFF8FA)],
           ),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF7DCE4)),
+          border: Border.all(color: Palette.bg(0xFFF7DCE4)),
         ),
         child: Row(
           children: [
@@ -949,10 +931,10 @@ class _HelpCard extends StatelessWidget {
               width: 43,
               height: 43,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Palette.surface,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.support_agent_rounded,
                 color: _PlusPageState.primary,
               ),
@@ -960,7 +942,7 @@ class _HelpCard extends StatelessWidget {
 
             const SizedBox(width: 12),
 
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -984,7 +966,7 @@ class _HelpCard extends StatelessWidget {
               ),
             ),
 
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios_rounded,
               size: 16,
               color: _PlusPageState.primary,
@@ -1027,7 +1009,7 @@ class _LanguageOption extends StatelessWidget {
       ),
       title: Text(title),
       trailing: selected
-          ? const Icon(Icons.check_rounded, color: _PlusPageState.primary)
+          ? Icon(Icons.check_rounded, color: _PlusPageState.primary)
           : null,
     );
   }
@@ -1042,9 +1024,9 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(left: 68),
-      child: Divider(height: 1, thickness: 0.7, color: Color(0xFFF2ECEE)),
+      child: Divider(height: 1, thickness: 0.7, color: Palette.bg(0xFFF2ECEE)),
     );
   }
 }

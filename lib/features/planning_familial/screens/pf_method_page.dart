@@ -7,6 +7,7 @@ import '../../rappels/providers/rappel_provider.dart';
 import '../data/models/pf_method_model.dart';
 import '../providers/planning_familial_provider.dart';
 import 'planning_familial_page.dart' show formatTime;
+import '../../../core/theme/palette.dart';
 
 /// Fiche d'une méthode : à quoi s'attendre, puis « J'utilise cette méthode »
 /// pour la suivre et recevoir ses rappels.
@@ -75,7 +76,7 @@ class PfMethodPage extends StatelessWidget {
                 if (method.resume != null)
                   Text(
                     method.resume!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textDark,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -99,7 +100,7 @@ class PfMethodPage extends StatelessWidget {
                     ),
                     StatusPill(
                       label: method.hormonale ? 'Hormonale' : 'Sans hormones',
-                      color: const Color(0xFF7357C8),
+                      color: Palette.c(0xFF7357C8),
                     ),
                   ],
                 ),
@@ -107,7 +108,7 @@ class PfMethodPage extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.shield_outlined,
                         size: 18,
                         color: AppColors.textMuted,
@@ -116,7 +117,7 @@ class PfMethodPage extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'Protection : ${method.dureeProtection}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 13,
                           ),
@@ -129,7 +130,7 @@ class PfMethodPage extends StatelessWidget {
             ),
           ),
           if (isCurrent)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 10),
               child: StatusPill(
                 label: 'C’est votre méthode actuelle',
@@ -155,7 +156,7 @@ class PfMethodPage extends StatelessWidget {
             items: method.conditions,
           ),
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'Demandez conseil à un agent de santé avant de commencer ou '
             'd’arrêter une méthode.',
             textAlign: TextAlign.center,
@@ -201,7 +202,7 @@ class _BulletSection extends StatelessWidget {
                       Expanded(
                         child: Text(
                           item,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textDark,
                             fontSize: 13,
                             height: 1.35,
@@ -252,21 +253,21 @@ class _StartSheetState extends State<_StartSheet> {
         children: [
           Text(
             widget.method.nom,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textDark,
               fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Ces dates servent à calculer vos rappels.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
           ),
           const SizedBox(height: 10),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(
+            leading: Icon(
               Icons.calendar_month_rounded,
               color: AppColors.primary,
             ),
@@ -286,10 +287,7 @@ class _StartSheetState extends State<_StartSheet> {
           if (daily)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.schedule_rounded,
-                color: AppColors.primary,
-              ),
+              leading: Icon(Icons.schedule_rounded, color: AppColors.primary),
               title: const Text('Heure de la pilule'),
               subtitle: Text(formatTime(_time)),
               trailing: const Icon(Icons.edit_outlined, size: 18),

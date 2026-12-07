@@ -7,6 +7,7 @@ import '../../../widgets/language_menu_button.dart';
 import '../../../widgets/listen_button.dart';
 import '../data/models/nutrition_models.dart';
 import '../providers/nutrition_provider.dart';
+import '../../../core/theme/palette.dart';
 
 /// « Nutrition » : d'abord ce qui concerne l'utilisatrice aujourd'hui
 /// (grossesse, allaitement, âge de chaque enfant), puis toutes les fiches.
@@ -39,8 +40,8 @@ class _NutritionPageState extends State<NutritionPage> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
+          backgroundColor: Palette.surface,
+          surfaceTintColor: Palette.surface,
           centerTitle: true,
           foregroundColor: AppColors.textDark,
           actions: const [LanguageMenuButton()],
@@ -48,7 +49,7 @@ class _NutritionPageState extends State<NutritionPage> {
             'Nutrition',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: AppColors.primary,
             indicatorColor: AppColors.primary,
             unselectedLabelColor: AppColors.textMuted,
@@ -84,7 +85,7 @@ class _ForMeTab extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
         children: [
           if (provider.status == LoadStatus.loading && forMe.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 80),
               child: Center(
                 child: CircularProgressIndicator(color: AppColors.primary),
@@ -121,7 +122,7 @@ class _ForMeTab extends StatelessWidget {
             ],
           ],
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Conseils généraux : en cas de doute, de perte de poids ou de '
             'refus de manger, consultez le centre de santé.',
             textAlign: TextAlign.center,
@@ -176,14 +177,14 @@ class _CatalogTabState extends State<_CatalogTab> {
               ChoiceChip(
                 label: Text(label),
                 selected: _period == value,
-                selectedColor: const Color(0xFFFFE7EF),
+                selectedColor: Palette.c(0xFFFFE7EF),
                 onSelected: (_) => _select(value),
               ),
           ],
         ),
         const SizedBox(height: 12),
         if (fiches == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 60),
             child: Center(
               child: CircularProgressIndicator(color: AppColors.primary),
@@ -212,11 +213,11 @@ class FicheCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
-      color: Colors.white,
+      color: Palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -224,9 +225,9 @@ class FicheCard extends StatelessWidget {
           tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          leading: const CircleAvatar(
+          leading: CircleAvatar(
             radius: 18,
-            backgroundColor: Color(0xFFEAF6EC),
+            backgroundColor: Palette.bg(0xFFEAF6EC),
             child: Icon(
               Icons.restaurant_rounded,
               color: AppColors.success,
@@ -235,7 +236,7 @@ class FicheCard extends StatelessWidget {
           ),
           title: Text(
             fiche.titre,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textDark,
               fontSize: 14,
               fontWeight: FontWeight.w800,
@@ -244,7 +245,7 @@ class FicheCard extends StatelessWidget {
           children: [
             Text(
               fiche.contenu,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textDark,
                 fontSize: 13,
                 height: 1.45,
@@ -252,7 +253,7 @@ class FicheCard extends StatelessWidget {
             ),
             if (fiche.aliments.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'À privilégier',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
@@ -264,7 +265,7 @@ class FicheCard extends StatelessWidget {
             ],
             if (fiche.aEviter.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'À éviter',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
@@ -309,7 +310,7 @@ class _Chips extends StatelessWidget {
           ),
           child: Text(
             item,
-            style: const TextStyle(color: AppColors.textDark, fontSize: 12),
+            style: TextStyle(color: AppColors.textDark, fontSize: 12),
           ),
         ),
     ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import 'listen_button.dart';
+import '../core/theme/palette.dart';
 
 class TabMamanWidget extends StatelessWidget {
   const TabMamanWidget({super.key});
@@ -20,17 +21,17 @@ class TabMamanWidget extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Palette.surface,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Column(
               children: [
-                const Text(
+                Text(
                   'Votre progression',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF55515A),
+                    color: Palette.fg(0xFF55515A),
                   ),
                 ),
 
@@ -48,13 +49,13 @@ class TabMamanWidget extends StatelessWidget {
                           sections: [
                             PieChartSectionData(
                               value: 60,
-                              color: const Color(0xFFFF2D6F),
+                              color: Palette.c(0xFFFF2D6F),
                               radius: 17,
                               title: '',
                             ),
                             PieChartSectionData(
                               value: 40,
-                              color: const Color(0xFFEFE7EB),
+                              color: Palette.c(0xFFEFE7EB),
                               radius: 17,
                               title: '',
                             ),
@@ -62,7 +63,7 @@ class TabMamanWidget extends StatelessWidget {
                         ),
                       ),
 
-                      const Column(
+                      Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
@@ -83,7 +84,7 @@ class TabMamanWidget extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 23,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFFD81B60),
+                              color: Palette.fg(0xFFD81B60),
                             ),
                           ),
                           Text(
@@ -111,13 +112,13 @@ class TabMamanWidget extends StatelessWidget {
 
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Les changements cette semaine',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFD81B60),
+                    color: Palette.fg(0xFFD81B60),
                   ),
                 ),
               ),
@@ -145,23 +146,23 @@ class TabMamanWidget extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 7),
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Palette.surface,
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: const Color(0xFFFFE0EA)),
+                  border: Border.all(color: Palette.bg(0xFFFFE0EA)),
                 ),
                 child: Row(
                   children: [
                     Container(
                       width: 38,
                       height: 38,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFFE6EF),
+                      decoration: BoxDecoration(
+                        color: Palette.bg(0xFFFFE6EF),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         item.icon,
                         size: 19,
-                        color: const Color(0xFFFF2D6F),
+                        color: Palette.fg(0xFFFF2D6F),
                       ),
                     ),
 
@@ -170,9 +171,9 @@ class TabMamanWidget extends StatelessWidget {
                     Expanded(
                       child: Text(
                         item.texte,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF55515A),
+                          color: Palette.fg(0xFF55515A),
                         ),
                       ),
                     ),
@@ -199,7 +200,7 @@ Widget _box(String titre, String texte) {
     width: double.infinity,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFEAF2),
+      color: Palette.bg(0xFFFFEAF2),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
@@ -207,19 +208,19 @@ Widget _box(String titre, String texte) {
       children: [
         Text(
           titre,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFD81B60),
+            color: Palette.fg(0xFFD81B60),
           ),
         ),
         const SizedBox(height: 5),
         Text(
           texte,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             height: 1.4,
-            color: Color(0xFF665B62),
+            color: Palette.fg(0xFF665B62),
           ),
         ),
       ],

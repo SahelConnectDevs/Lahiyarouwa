@@ -14,6 +14,7 @@ class TabGuideButton extends StatelessWidget {
   const TabGuideButton({
     super.key,
     required this.onglet,
+    // Rose d'accent : identique en clair et en sombre.
     this.color = const Color(0xFFF34D68),
   });
 
