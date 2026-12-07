@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -10,15 +9,20 @@ import 'package:lahiyarouwa/widgets/skeleton.dart';
 void main() {
   tearDown(() => Palette.dark = false);
 
-  testWidgets('AppLoader : cœur qui bat, rose par défaut', (tester) async {
+  testWidgets('AppLoader : points qui rebondissent, roses par défaut', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(home: Center(child: AppLoader())),
     );
-    final heart = tester.widget<SpinKitPumpingHeart>(
-      find.byType(SpinKitPumpingHeart),
+    // La classe du package n'est pas exportée : on la reconnaît à son nom.
+    final dots = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == 'StaggeredDotsWave',
     );
-    expect(heart.color, const Color(0xFFD81B60));
-    expect(heart.size, 48);
+    expect(dots, findsOneWidget);
+    final widget = tester.widget(dots) as dynamic;
+    expect(widget.color, const Color(0xFFD81B60));
+    expect(widget.size, 48.0);
   });
 
   testWidgets('SkeletonList : bandeau et cartes sous un shimmer', (
