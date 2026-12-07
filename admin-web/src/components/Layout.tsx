@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { useAuth } from '../auth/AuthContext';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 type NavGroup = { section: string; links: { to: string; label: string; icon: string }[] };
 
@@ -99,6 +100,7 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar-footer">
+          <ThemeSwitcher />
           <Link to="/mon-compte" className="me" title="Mon compte">
             <span className="avatar" aria-hidden="true">
               {user?.name.charAt(0).toUpperCase()}
