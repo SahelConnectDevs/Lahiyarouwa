@@ -37,11 +37,11 @@ export function TabGuidesPage() {
       />
       <div className="notice notice-info">
         Choisissez une langue, puis, pour chaque écran, <strong>enregistrez l’explication à voix haute</strong> (micro
-        de l’ordinateur, ou fichier audio enregistré sur un téléphone) en vous aidant de ce que montre l’écran et du
-        texte français. C’est cette voix que la femme entend en touchant le haut-parleur. Le texte écrit est facultatif
-        : il sert seulement si l’enregistrement ne peut pas être lu (hors connexion). Cochez « Publier » une fois écouté
-        par une personne qui parle la langue : avant, l’application utilise le français. La voix de synthèse se règle
-        dans <Link to="/assistant">Assistant santé › Langues et voix</Link>.
+        de l’ordinateur, ou fichier audio ou MP4 enregistré sur un téléphone) en vous aidant de ce que montre l’écran et
+        du texte français. C’est cette voix que la femme entend en touchant le haut-parleur. Le texte écrit est
+        facultatif : il sert seulement si l’enregistrement ne peut pas être lu (hors connexion). Cochez « Publier » une
+        fois écouté par une personne qui parle la langue : avant, l’application utilise le français. La voix de synthèse
+        se règle dans <Link to="/assistant">Assistant santé › Langues et voix</Link>.
       </div>
 
       {data.error && <ErrorBox message={data.error} onRetry={data.reload} />}

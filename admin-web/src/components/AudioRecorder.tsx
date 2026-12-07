@@ -6,8 +6,13 @@ import { PHONE_SAFE_TYPES, toWav, WAV_BYTES_PER_SECOND } from '../utils/wav';
 /** Types d'enregistrement du micro, convertis ensuite en WAV (voir utils/wav.ts). */
 const RECORDING_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
 
-/** Types de fichier acceptés par l'API (et alias que certains systèmes donnent). */
+/**
+ * Types de fichier acceptés (et alias que certains systèmes donnent). Les
+ * vidéos MP4 (message ou vidéo WhatsApp, dictaphone qui enregistre en .mp4)
+ * sont acceptées : seul leur son est gardé, converti en WAV.
+ */
 const FILE_TYPES: Record<string, string> = {
+  'video/mp4': 'video/mp4',
   'audio/mpeg': 'audio/mpeg',
   'audio/mp3': 'audio/mpeg',
   'audio/mp4': 'audio/mp4',
@@ -23,6 +28,9 @@ const FILE_TYPES: Record<string, string> = {
 
 /** Plafond de l'API (5 Mo). */
 const MAX_BYTES = 5 * 1024 * 1024;
+
+/** Fichier choisi à convertir (vidéo MP4 surtout) : au-delà, trop lourd pour le navigateur. */
+const MAX_SOURCE_BYTES = 200 * 1024 * 1024;
 
 /** Durée maximale d'un enregistrement converti en WAV (≈ 2 min 30, sous les 5 Mo). */
 const MAX_SECONDS = Math.floor((MAX_BYTES - 1024) / WAV_BYTES_PER_SECOND / 10) * 10;
@@ -86,7 +94,11 @@ export function AudioRecorder({
         try {
           result = await toWav(blob);
         } catch {
-          setError('Ce fichier audio ne peut pas être lu. Essayez un MP3, ou enregistrez avec le micro.');
+          setError(
+            blob.type === 'video/mp4'
+              ? 'Le son de cette vidéo MP4 ne peut pas être lu par le navigateur. Essayez un MP3, ou enregistrez avec le micro.'
+              : 'Ce fichier audio ne peut pas être lu. Essayez un MP3, ou enregistrez avec le micro.',
+          );
           return;
         }
       }
@@ -149,18 +161,30 @@ export function AudioRecorder({
     if (!file) return;
     const type =
       FILE_TYPES[file.type] ??
-      (/\.mp3$/i.test(file.name) ? 'audio/mpeg' : /\.m4a$/i.test(file.name) ? 'audio/mp4' : null);
+      (/\.mp3$/i.test(file.name)
+        ? 'audio/mpeg'
+        : /\.m4a$/i.test(file.name)
+          ? 'audio/mp4'
+          : /\.mp4$/i.test(file.name)
+            ? 'video/mp4'
+            : null);
     if (!type) {
-      setError('Format non pris en charge : MP3, M4A, AAC, OGG, WEBM ou WAV.');
+      setError('Format non pris en charge : MP4, MP3, M4A, AAC, OGG, WEBM ou WAV.');
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setError('Fichier trop lourd (5 Mo au maximum, environ 5 minutes en MP3).');
+    const kept = PHONE_SAFE_TYPES.includes(type);
+    // Envoyé tel quel : 5 Mo. Converti (MP4, M4A…) : la limite porte sur le son obtenu.
+    if (file.size > (kept ? MAX_BYTES : MAX_SOURCE_BYTES)) {
+      setError(
+        kept
+          ? 'Fichier trop lourd (5 Mo au maximum, environ 5 minutes en MP3).'
+          : 'Fichier trop lourd (200 Mo au maximum).',
+      );
       return;
     }
     const blob = new Blob([file], { type });
     let duree: number | null = null;
-    if (PHONE_SAFE_TYPES.includes(type)) {
+    if (kept) {
       const url = URL.createObjectURL(blob);
       duree = await readDuration(url);
       URL.revokeObjectURL(url);
@@ -214,10 +238,10 @@ export function AudioRecorder({
             🎙 Enregistrer avec le micro
           </button>
           <label className={`btn btn-small${disabled ? ' disabled' : ''}`}>
-            📁 Choisir un fichier audio
+            📁 Choisir un fichier (audio ou MP4)
             <input
               type="file"
-              accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.webm"
+              accept="audio/*,video/mp4,.mp4,.mp3,.m4a,.aac,.ogg,.wav,.webm"
               hidden
               disabled={disabled}
               onChange={pickFile}
