@@ -284,6 +284,10 @@ describe('Assistant : autres langues', () => {
       voix: 'ha-NG',
       vitesse: 0.4,
     });
+    // Public : l'app la demande avant la connexion.
+    const anonymous = await request(app).get('/api/assistant/langues');
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.body.map((l: { langue: string }) => l.langue)).toContain('ha');
 
     const res = await request(app)
       .post('/api/assistant/question')

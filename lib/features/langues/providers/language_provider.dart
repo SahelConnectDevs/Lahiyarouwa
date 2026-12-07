@@ -35,6 +35,25 @@ class LanguageProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Redemande la liste des langues activées (l'équipe peut en activer une
+  /// pendant que l'app est ouverte). Garde la langue choisie si elle l'est
+  /// toujours, sinon revient au français.
+  Future<void> refresh() async {
+    if (!_loaded) return load();
+    try {
+      final list = await _repository.fetchLanguages();
+      if (list.isEmpty) return;
+      languages = list;
+      current = languages.firstWhere(
+        (l) => l.langue == current.langue,
+        orElse: () => AppLanguage.fr,
+      );
+      notifyListeners();
+    } on AppException {
+      // Hors ligne : on garde la liste connue.
+    }
+  }
+
   Future<void> setLanguage(AppLanguage value) async {
     if (value == current) return;
     current = value;

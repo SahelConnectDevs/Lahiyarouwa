@@ -297,6 +297,8 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Retour dans l'app : nouvelles notifications et rappels à jour.
+    // Retour dans l'app : langues activées entre-temps par l'équipe.
+    if (state == AppLifecycleState.resumed) _languages.refresh();
     if (state == AppLifecycleState.resumed &&
         _auth.status == AuthStatus.authenticated) {
       context.read<NotificationProvider>().sync();
@@ -333,6 +335,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
 
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     if (status == AuthStatus.authenticated) {
+      _languages.refresh();
       _loadUserData();
       _startNotifications();
     } else if (wasAuthenticated) {

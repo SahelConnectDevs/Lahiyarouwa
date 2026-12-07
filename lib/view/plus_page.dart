@@ -92,11 +92,14 @@ class _PlusPageState extends State<PlusPage> {
   // ============================================================
 
   void _showLanguageDialog() {
-    final languages = context.read<LanguageProvider>();
-    final active = {for (final l in languages.languages) l.langue: l};
+    // Liste à jour : une langue a pu être activée depuis l'ouverture de l'app.
+    context.read<LanguageProvider>().refresh();
     showDialog(
       context: context,
       builder: (context) {
+        // Reconstruite quand la liste des langues arrive.
+        final languages = context.watch<LanguageProvider>();
+        final active = {for (final l in languages.languages) l.langue: l};
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
