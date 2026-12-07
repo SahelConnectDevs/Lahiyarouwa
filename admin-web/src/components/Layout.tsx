@@ -2,20 +2,21 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { useAuth } from '../auth/AuthContext';
+import { Icon, type IconName } from './Icon';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
-type NavGroup = { section: string; links: { to: string; label: string; icon: string }[] };
+type NavGroup = { section: string; links: { to: string; label: string; icon: IconName }[] };
 
 const AGENT_NAV: NavGroup[] = [
   {
     section: 'Mon suivi',
     links: [
-      { to: '/', label: 'Accueil', icon: '⌂' },
-      { to: '/a-relancer', label: 'À relancer', icon: '☎' },
-      { to: '/beneficiaires', label: 'Mes bénéficiaires', icon: '♀' },
-      { to: '/beneficiaires/nouvelle', label: 'Inscrire une femme', icon: '+' },
-      { to: '/alertes', label: 'Mes alertes', icon: '!' },
-      { to: '/vocaux', label: 'Messages vocaux', icon: '🎤' },
+      { to: '/', label: 'Accueil', icon: 'home' },
+      { to: '/a-relancer', label: 'À relancer', icon: 'phone' },
+      { to: '/beneficiaires', label: 'Mes bénéficiaires', icon: 'users' },
+      { to: '/beneficiaires/nouvelle', label: 'Inscrire une femme', icon: 'userPlus' },
+      { to: '/alertes', label: 'Mes alertes', icon: 'alert' },
+      { to: '/vocaux', label: 'Messages vocaux', icon: 'mic' },
     ],
   },
 ];
@@ -24,38 +25,38 @@ const NAV: NavGroup[] = [
   {
     section: 'Pilotage',
     links: [
-      { to: '/', label: 'Tableau de bord', icon: '▦' },
-      { to: '/indicateurs', label: 'Indicateurs et exports', icon: '▤' },
-      { to: '/alertes', label: 'Alertes', icon: '!' },
-      { to: '/messages', label: 'Messages', icon: '✉' },
-      { to: '/vocaux', label: 'Messages vocaux', icon: '🎤' },
+      { to: '/', label: 'Tableau de bord', icon: 'dashboard' },
+      { to: '/indicateurs', label: 'Indicateurs et exports', icon: 'chart' },
+      { to: '/alertes', label: 'Alertes', icon: 'alert' },
+      { to: '/messages', label: 'Messages', icon: 'mail' },
+      { to: '/vocaux', label: 'Messages vocaux', icon: 'mic' },
     ],
   },
   {
     section: 'Comptes',
     links: [
-      { to: '/utilisateurs', label: 'Utilisatrices', icon: '♀' },
-      { to: '/agents', label: 'Agents communautaires', icon: '⚑' },
-      { to: '/zones', label: 'Zones', icon: '⌖' },
+      { to: '/utilisateurs', label: 'Utilisatrices', icon: 'users' },
+      { to: '/agents', label: 'Agents communautaires', icon: 'stethoscope' },
+      { to: '/zones', label: 'Zones', icon: 'mapPin' },
     ],
   },
   {
     section: 'Contenus de l’app',
     links: [
-      { to: '/contenus/conseils', label: 'Conseils santé', icon: '✎' },
-      { to: '/contenus/methodes-pf', label: 'Méthodes PF', icon: '◎' },
-      { to: '/contenus/nutrition', label: 'Fiches nutrition', icon: '❀' },
-      { to: '/assistant', label: 'Assistant santé', icon: '?' },
-      { to: '/explications', label: 'Explications des écrans', icon: '🔊' },
-      { to: '/contenus/vaccins', label: 'Calendrier vaccinal', icon: '✚' },
-      { to: '/contenus/cpn-etapes', label: 'Étapes CPN', icon: '◷' },
+      { to: '/contenus/conseils', label: 'Conseils santé', icon: 'lightbulb' },
+      { to: '/contenus/methodes-pf', label: 'Méthodes PF', icon: 'pill' },
+      { to: '/contenus/nutrition', label: 'Fiches nutrition', icon: 'apple' },
+      { to: '/assistant', label: 'Assistant santé', icon: 'chatQuestion' },
+      { to: '/explications', label: 'Explications des écrans', icon: 'volume' },
+      { to: '/contenus/vaccins', label: 'Calendrier vaccinal', icon: 'syringe' },
+      { to: '/contenus/cpn-etapes', label: 'Étapes CPN', icon: 'calendarCheck' },
     ],
   },
   {
     section: 'Supervision',
     links: [
-      { to: '/journal', label: 'Journal d’activité', icon: '☰' },
-      { to: '/systeme', label: 'État du système', icon: '♥' },
+      { to: '/journal', label: 'Journal d’activité', icon: 'history' },
+      { to: '/systeme', label: 'État du système', icon: 'activity' },
     ],
   },
 ];
@@ -90,9 +91,7 @@ export function Layout() {
               <span className="nav-section">{group.section}</span>
               {group.links.map((link) => (
                 <NavLink key={link.to} to={link.to} end={link.to === '/'} className="nav-link">
-                  <span className="nav-icon" aria-hidden="true">
-                    {link.icon}
-                  </span>
+                  <Icon name={link.icon} className="nav-icon" />
                   {link.label}
                 </NavLink>
               ))}
@@ -111,7 +110,7 @@ export function Layout() {
             </div>
           </Link>
           <button type="button" className="btn btn-ghost btn-block" onClick={logout}>
-            Se déconnecter
+            <Icon name="logout" size={16} /> Se déconnecter
           </button>
         </div>
       </aside>
@@ -127,7 +126,7 @@ export function Layout() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            ☰
+            <Icon name="menu" size={22} />
           </button>
           <strong>Lahiyar Ouwa · {isAgent ? 'Agent' : 'Admin'}</strong>
         </div>

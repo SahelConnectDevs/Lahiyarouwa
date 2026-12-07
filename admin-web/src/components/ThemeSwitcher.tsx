@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
+import { Icon, type IconName } from './Icon';
 import { applyTheme, readTheme, type ThemeChoice } from '../theme';
 
-const OPTIONS: { value: ThemeChoice; icon: string; label: string }[] = [
-  { value: 'light', icon: '☀', label: 'Clair' },
-  { value: 'dark', icon: '☾', label: 'Sombre' },
-  { value: 'system', icon: '◐', label: 'Système' },
+const OPTIONS: { value: ThemeChoice; icon: IconName; label: string }[] = [
+  { value: 'light', icon: 'sun', label: 'Clair' },
+  { value: 'dark', icon: 'moon', label: 'Sombre' },
+  { value: 'system', icon: 'monitor', label: 'Système' },
 ];
 
 /** Choix du thème : clair, sombre ou celui de l'ordinateur. */
@@ -25,7 +26,7 @@ export function ThemeSwitcher() {
             setChoice(o.value);
           }}
         >
-          <span aria-hidden="true">{o.icon}</span> {o.label}
+          <Icon name={o.icon} size={14} /> {o.label}
         </button>
       ))}
     </div>
