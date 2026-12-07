@@ -133,7 +133,7 @@ class _AccueilPageState extends State<AccueilPage> {
           NotificationBell(color: _pink),
         ],
       ),
-      drawer: DrawerWidget(),
+      drawer: DrawerWidget(onOpenSettings: () => widget.onOpenTab?.call(4)),
       body: RefreshIndicator(
         color: _pink,
         onRefresh: _refresh,

@@ -1,14 +1,32 @@
 import 'package:flutter/material.dart';
-import '../core/theme/palette.dart';
 
+import '../core/theme/palette.dart';
+import '../features/alertes/screens/danger_signs_page.dart';
+import '../view/plus_page.dart';
+import 'emergency_sheet.dart';
+import 'settings_dialogs.dart';
+
+/// Menu latéral de l'accueil : sécurité (signes de danger, urgence) et
+/// réglages (onglet « Plus », langue, apparence).
 class DrawerWidget extends StatelessWidget {
-  const DrawerWidget({super.key});
+  const DrawerWidget({super.key, this.onOpenSettings});
+
+  /// Ouvre l'onglet « Plus » (paramètres). Sans lui, la page est empilée.
+  final VoidCallback? onOpenSettings;
 
   static Color get primary => Palette.c(0xFFD81B60);
   static Color get danger => Palette.c(0xFFE53935);
   static Color get textDark => Palette.c(0xFF292929);
   static Color get textMuted => Palette.c(0xFF777777);
   static Color get background => Palette.c(0xFFFFFBFC);
+
+  /// Ferme le menu puis lance [action] avec un contexte qui reste valide
+  /// (celui du Navigator : le menu, lui, disparaît).
+  void _closeThen(BuildContext context, void Function(BuildContext) action) {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    action(navigator.context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,17 +115,15 @@ class DrawerWidget extends StatelessWidget {
                     title: 'Signes de danger',
                     subtitle: 'Situations nécessitant une attention',
                     color: danger,
-                    onTap: () {
-                      Navigator.pop(context);
-
-                      // TODO:
-                      // Navigator.push(
-                      //   context,
-                      //   MaterialPageRoute(
-                      //     builder: (_) => const SignesDangerPage(),
-                      //   ),
-                      // );
-                    },
+                    onTap: () => _closeThen(
+                      context,
+                      (ctx) => Navigator.push(
+                        ctx,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const DangerSignsPage(),
+                        ),
+                      ),
+                    ),
                   ),
 
                   _menuItem(
@@ -115,11 +131,7 @@ class DrawerWidget extends StatelessWidget {
                     title: 'Urgence / Besoin d’aide',
                     subtitle: 'Contacts et assistance rapide',
                     color: danger,
-                    onTap: () {
-                      Navigator.pop(context);
-
-                      // TODO: ouvrir la page urgence
-                    },
+                    onTap: () => _closeThen(context, showEmergencySheet),
                   ),
 
                   const SizedBox(height: 18),
@@ -131,17 +143,18 @@ class DrawerWidget extends StatelessWidget {
                     title: 'Paramètres',
                     subtitle: 'Gérer les préférences de l’application',
                     color: primary,
-                    onTap: () {
-                      Navigator.pop(context);
-
-                      // TODO:
-                      // Navigator.push(
-                      //   context,
-                      //   MaterialPageRoute(
-                      //     builder: (_) => const SettingsPage(),
-                      //   ),
-                      // );
-                    },
+                    onTap: () => _closeThen(context, (ctx) {
+                      if (onOpenSettings != null) {
+                        onOpenSettings!();
+                      } else {
+                        Navigator.push(
+                          ctx,
+                          MaterialPageRoute<void>(
+                            builder: (_) => const PlusPage(),
+                          ),
+                        );
+                      }
+                    }),
                   ),
 
                   _menuItem(
@@ -149,11 +162,7 @@ class DrawerWidget extends StatelessWidget {
                     title: 'Langue',
                     subtitle: 'Français, Hausa, Zarma',
                     color: Colors.blue,
-                    onTap: () {
-                      Navigator.pop(context);
-
-                      _showLanguageDialog(context);
-                    },
+                    onTap: () => _closeThen(context, showLanguageDialog),
                   ),
 
                   _menuItem(
@@ -161,11 +170,7 @@ class DrawerWidget extends StatelessWidget {
                     title: 'Apparence',
                     subtitle: 'Clair, sombre ou système',
                     color: Colors.deepPurple,
-                    onTap: () {
-                      Navigator.pop(context);
-
-                      _showThemeDialog(context);
-                    },
+                    onTap: () => _closeThen(context, showThemeDialog),
                   ),
 
                   const SizedBox(height: 18),
@@ -351,102 +356,6 @@ class DrawerWidget extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  // ===============================================================
-  // LANGUE
-  // ===============================================================
-
-  static void _showLanguageDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text(
-            'Choisir la langue',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _languageItem(context, 'Français'),
-              _languageItem(context, 'Hausa'),
-              _languageItem(context, 'Zarma'),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  static Widget _languageItem(BuildContext context, String language) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(Icons.language_rounded, color: primary),
-      title: Text(language),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () {
-        Navigator.pop(context);
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Langue sélectionnée : $language'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
-    );
-  }
-
-  // ===============================================================
-  // APPARENCE
-  // ===============================================================
-
-  static void _showThemeDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text(
-            'Apparence',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _themeItem(context, Icons.light_mode_rounded, 'Clair'),
-              _themeItem(context, Icons.dark_mode_rounded, 'Sombre'),
-              _themeItem(context, Icons.settings_suggest_rounded, 'Système'),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  static Widget _themeItem(BuildContext context, IconData icon, String title) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: primary),
-      title: Text(title),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () {
-        Navigator.pop(context);
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Apparence : $title'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
     );
   }
 }
