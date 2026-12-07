@@ -5,6 +5,7 @@ import '../core/utils/dates.dart';
 import '../features/grossesse/providers/grossesse_provider.dart';
 import '../widgets/error_banner_widget.dart';
 import '../core/theme/palette.dart';
+import '../widgets/app_loader.dart';
 
 /// Saisie de la date des dernières règles (DDR).
 ///
@@ -126,14 +127,7 @@ class _DdrPageState extends State<DdrPage> {
                   ),
                 ),
                 child: grossesse.isSaving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
+                    ? const AppLoader(size: 26, color: Colors.white)
                     : const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

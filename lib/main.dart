@@ -46,6 +46,7 @@ import 'features/vaccination/providers/vaccination_provider.dart';
 import 'onboarding/welcome_page.dart';
 import 'view/ddr_page.dart';
 import 'view/home_page.dart';
+import 'widgets/app_loader.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -466,11 +467,7 @@ class _Splash extends StatelessWidget {
   const _Splash();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: CircularProgressIndicator(color: Palette.fg(0xFFD81B60)),
-    ),
-  );
+  Widget build(BuildContext context) => const AppLoaderPage();
 }
 
 class _LoadError extends StatelessWidget {

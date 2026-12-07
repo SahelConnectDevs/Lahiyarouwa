@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme/palette.dart';
+import 'app_loader.dart';
 
 /// Couleurs et briques d'interface partagées par les écrans des features
 /// (enfants, planification familiale, rappels), dans le style de l'app.
@@ -215,14 +216,7 @@ class PrimaryButton extends StatelessWidget {
     child: ElevatedButton.icon(
       onPressed: loading ? null : onPressed,
       icon: loading
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
+          ? const AppLoader(size: 22, color: Colors.white)
           : Icon(icon ?? Icons.check_rounded),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       style: ElevatedButton.styleFrom(

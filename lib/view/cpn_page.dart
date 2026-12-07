@@ -8,6 +8,9 @@ import '../widgets/listen_button.dart';
 import '../widgets/tab_guide_button.dart';
 import 'ddr_page.dart';
 import '../core/theme/palette.dart';
+import '../widgets/app_loader.dart';
+import '../core/utils/load_status.dart';
+import '../widgets/skeleton.dart';
 
 class CpnPage extends StatefulWidget {
   const CpnPage({super.key});
@@ -57,7 +60,12 @@ class _CpnPageState extends State<CpnPage> {
           SizedBox(width: 8),
         ],
       ),
-      body: !grossesse.hasPregnancy
+      body: !grossesse.hasPregnancy && grossesse.status == LoadStatus.loading
+          ? const SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 110),
+              child: SkeletonList(count: 4, header: true),
+            )
+          : !grossesse.hasPregnancy
           ? const _NoPregnancy()
           : RefreshIndicator(
               color: _pink,
@@ -546,14 +554,7 @@ class _CpnDetailPage extends StatelessWidget {
                 ),
               ),
               child: grossesse.isSaving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
+                  ? const AppLoader(size: 26, color: Colors.white)
                   : Text(
                       isDone
                           ? 'Effectuée ✓ — annuler'

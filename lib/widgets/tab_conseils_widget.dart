@@ -6,6 +6,7 @@ import '../features/conseils/data/models/conseil_model.dart';
 import '../features/conseils/providers/conseil_provider.dart';
 import 'listen_button.dart';
 import '../core/theme/palette.dart';
+import 'skeleton.dart';
 
 /// Onglet « Conseils » du suivi de grossesse : conseils publiés depuis
 /// l'admin-web, adaptés à la semaine de grossesse.
@@ -66,12 +67,7 @@ class TabConseilsWidget extends StatelessWidget {
           const SizedBox(height: 15),
 
           if (provider.status == LoadStatus.loading && conseils.isEmpty)
-            Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(
-                child: CircularProgressIndicator(color: Palette.fg(0xFFD81B60)),
-              ),
-            )
+            const SkeletonList(count: 3, padding: EdgeInsets.only(top: 4))
           else if (conseils.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),

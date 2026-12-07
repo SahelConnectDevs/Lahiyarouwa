@@ -7,6 +7,7 @@ import '../features/vaccination/data/models/vaccine_entry_model.dart';
 import '../features/vaccination/providers/vaccination_provider.dart';
 import '../widgets/tab_guide_button.dart';
 import '../core/theme/palette.dart';
+import '../widgets/skeleton.dart';
 
 /// Onglet « Vaccin » : calendrier vaccinal de la maman, servi par l'API
 /// (contenu géré depuis l'admin-web) avec les doses déjà enregistrées.
@@ -156,10 +157,7 @@ class VaccinPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (vaccination.status == LoadStatus.loading && calendar.isEmpty)
-              Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator(color: _green)),
-              )
+              const SkeletonList(count: 4, padding: EdgeInsets.only(top: 4))
             else if (vaccination.status == LoadStatus.error && calendar.isEmpty)
               _LoadErrorCard(
                 message: vaccination.errorMessage,

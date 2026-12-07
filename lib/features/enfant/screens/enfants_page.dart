@@ -9,6 +9,7 @@ import '../providers/enfant_provider.dart';
 import 'child_form_page.dart';
 import 'enfant_detail_page.dart';
 import '../../../core/theme/palette.dart';
+import '../../../widgets/skeleton.dart';
 
 /// « Mes enfants » : liste des enfants suivis, accès à leur carnet de vaccins.
 class EnfantsPage extends StatefulWidget {
@@ -64,12 +65,7 @@ class _EnfantsPageState extends State<EnfantsPage> {
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 100),
           children: [
             if (provider.status == LoadStatus.loading && children.isEmpty)
-              Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              )
+              const SkeletonList(count: 3, padding: EdgeInsets.only(top: 8))
             else if (provider.status == LoadStatus.error && children.isEmpty)
               LoadErrorView(
                 message: provider.errorMessage,

@@ -8,6 +8,7 @@ import '../../enfant/screens/enfant_detail_page.dart';
 import '../../planning_familial/screens/planning_familial_page.dart';
 import '../data/models/reminder_model.dart';
 import '../providers/rappel_provider.dart';
+import '../../../widgets/skeleton.dart';
 
 /// « Mes rappels » : CPN, vaccins des enfants et planification familiale,
 /// du plus urgent au moins urgent.
@@ -44,12 +45,7 @@ class _RappelsPageState extends State<RappelsPage> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
           children: [
             if (provider.status == LoadStatus.loading && reminders.isEmpty)
-              Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              )
+              const SkeletonList(count: 4, padding: EdgeInsets.only(top: 8))
             else if (provider.status == LoadStatus.error && reminders.isEmpty)
               LoadErrorView(
                 message: provider.errorMessage,

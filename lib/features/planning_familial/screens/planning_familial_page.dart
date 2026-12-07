@@ -10,6 +10,7 @@ import '../data/models/pf_record_model.dart';
 import '../providers/planning_familial_provider.dart';
 import 'pf_method_page.dart';
 import '../../../core/theme/palette.dart';
+import '../../../widgets/skeleton.dart';
 
 /// « Planification familiale » : la méthode suivie et son prochain rappel,
 /// puis le catalogue des méthodes pour s'informer ou en commencer une.
@@ -114,12 +115,7 @@ class _PlanningFamilialPageState extends State<PlanningFamilialPage> {
           children: [
             if (provider.status == LoadStatus.loading &&
                 provider.methods.isEmpty)
-              Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              )
+              const SkeletonList(count: 3, padding: EdgeInsets.only(top: 8))
             else if (provider.status == LoadStatus.error &&
                 provider.methods.isEmpty)
               LoadErrorView(

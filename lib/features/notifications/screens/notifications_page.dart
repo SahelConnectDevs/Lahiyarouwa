@@ -11,6 +11,7 @@ import '../../planning_familial/screens/planning_familial_page.dart';
 import '../data/models/notification_model.dart';
 import '../providers/notification_provider.dart';
 import '../../../core/theme/palette.dart';
+import '../../../widgets/skeleton.dart';
 
 /// Centre de notifications : rappels, suivi des alertes, messages de l'équipe.
 class NotificationsPage extends StatefulWidget {
@@ -69,12 +70,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
           children: [
             if (provider.status == LoadStatus.loading && items.isEmpty)
-              Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              )
+              const SkeletonList(count: 5, padding: EdgeInsets.only(top: 8))
             else if (provider.status == LoadStatus.error && items.isEmpty)
               LoadErrorView(
                 message: provider.errorMessage,

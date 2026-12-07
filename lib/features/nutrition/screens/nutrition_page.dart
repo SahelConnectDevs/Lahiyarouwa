@@ -8,6 +8,7 @@ import '../../../widgets/listen_button.dart';
 import '../data/models/nutrition_models.dart';
 import '../providers/nutrition_provider.dart';
 import '../../../core/theme/palette.dart';
+import '../../../widgets/skeleton.dart';
 
 /// « Nutrition » : d'abord ce qui concerne l'utilisatrice aujourd'hui
 /// (grossesse, allaitement, âge de chaque enfant), puis toutes les fiches.
@@ -85,12 +86,7 @@ class _ForMeTab extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
         children: [
           if (provider.status == LoadStatus.loading && forMe.isEmpty)
-            Padding(
-              padding: EdgeInsets.only(top: 80),
-              child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              ),
-            )
+            const SkeletonList(count: 3, padding: EdgeInsets.only(top: 8))
           else if (provider.status == LoadStatus.error && forMe.isEmpty)
             LoadErrorView(
               message: provider.errorMessage,
@@ -184,12 +180,7 @@ class _CatalogTabState extends State<_CatalogTab> {
         ),
         const SizedBox(height: 12),
         if (fiches == null)
-          Padding(
-            padding: EdgeInsets.only(top: 60),
-            child: Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-          )
+          const SkeletonList(count: 3, padding: EdgeInsets.only(top: 8))
         else if (fiches.isEmpty)
           const EmptyState(
             icon: Icons.restaurant_rounded,

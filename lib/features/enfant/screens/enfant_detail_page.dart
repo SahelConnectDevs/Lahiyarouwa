@@ -10,6 +10,7 @@ import '../data/models/child_model.dart';
 import '../providers/enfant_provider.dart';
 import 'child_form_page.dart';
 import '../../../core/theme/palette.dart';
+import '../../../widgets/skeleton.dart';
 
 /// Fiche d'un enfant : son âge et son carnet de vaccination, avec les dates
 /// prévues calculées par l'API d'après sa date de naissance.
@@ -153,8 +154,9 @@ class _EnfantDetailPageState extends State<EnfantDetailPage> {
             title: 'Enfant introuvable',
             message: 'Cette fiche a peut-être été supprimée.',
           ),
-          _ => Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
+          _ => const SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: SkeletonList(count: 3, header: true),
           ),
         },
       );
@@ -200,12 +202,7 @@ class _EnfantDetailPageState extends State<EnfantDetailPage> {
             ),
             const SectionLabel('Carnet de vaccination'),
             if (calendar == null && loading)
-              Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              )
+              const SkeletonList(count: 4, padding: EdgeInsets.only(top: 8))
             else if (calendar == null)
               LoadErrorView(
                 message: provider.errorMessage,

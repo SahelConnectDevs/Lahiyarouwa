@@ -11,6 +11,7 @@ import '../../langues/providers/language_provider.dart';
 import '../data/models/assistant_models.dart';
 import '../providers/assistant_provider.dart';
 import '../../../core/theme/palette.dart';
+import '../../../widgets/app_loader.dart';
 
 const _defaultIntro =
     'Je réponds avec des conseils validés par des professionnels de santé. '
@@ -204,14 +205,7 @@ class _AssistantPageState extends State<AssistantPage> {
                       padding: EdgeInsets.all(12),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.primary,
-                          ),
-                        ),
+                        child: const AppLoader(size: 28),
                       ),
                     ),
                   if (provider.errorMessage != null)

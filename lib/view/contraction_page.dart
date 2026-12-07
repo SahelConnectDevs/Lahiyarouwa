@@ -11,6 +11,7 @@ import '../features/contractions/providers/contraction_provider.dart';
 import '../widgets/tab_guide_button.dart';
 import '../widgets/voice_note_recorder.dart';
 import '../core/theme/palette.dart';
+import '../widgets/app_loader.dart';
 
 class ContractionPage extends StatefulWidget {
   const ContractionPage({super.key});
@@ -830,14 +831,7 @@ class _SignalerSignePageState extends State<SignalerSignePage> {
                 ),
               ),
               child: isSending
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
+                  ? const AppLoader(size: 26, color: Colors.white)
                   : const Text(
                       'Signaler',
                       style: TextStyle(

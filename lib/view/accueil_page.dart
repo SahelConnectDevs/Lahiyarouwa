@@ -20,6 +20,8 @@ import '../widgets/tab_guide_button.dart';
 import 'ddr_page.dart';
 import 'tab_bar_page.dart';
 import '../core/theme/palette.dart';
+import '../core/utils/load_status.dart';
+import '../widgets/skeleton.dart';
 
 Color get _pink => Palette.c(0xFFD81B60);
 Color get _ink => Palette.c(0xFF172033);
@@ -139,7 +141,10 @@ class _AccueilPageState extends State<AccueilPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(_gutter, 12, _gutter, 110),
           children: [
-            if (pregnancy == null)
+            if (pregnancy == null && grossesse.status == LoadStatus.loading)
+              // Grossesse en cours de chargement : forme de la carte.
+              const Skeleton(child: SkeletonBox(height: 190, radius: 24))
+            else if (pregnancy == null)
               const _NoPregnancyCard()
             else
               _PregnancyCard(

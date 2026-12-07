@@ -6,6 +6,7 @@ import '../widgets/date_picker_widget.dart';
 import '../widgets/error_banner_widget.dart';
 import '../widgets/phone_field_widget.dart';
 import '../core/theme/palette.dart';
+import '../widgets/app_loader.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -310,14 +311,7 @@ class _SignUpPageState extends State<SignUpPage> {
                           ),
                         ),
                         child: auth.isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: Colors.white,
-                                ),
-                              )
+                            ? const AppLoader(size: 26, color: Colors.white)
                             : const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
