@@ -31,10 +31,20 @@ class TabGuideButton extends StatelessWidget {
   ) async {
     final audio = guide.audio;
     if (audio != null) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
       if (await context.read<ReadAloudProvider>().toggleAudio(id, audio)) {
         return;
       }
       if (!context.mounted) return;
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'L’enregistrement n’a pas pu être lu (connexion ?). '
+            'Lecture du texte à la place.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
     await ListenButton.toggle(context, id, guide.texte, guide.langue);
   }

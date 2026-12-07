@@ -125,10 +125,55 @@ class DeviceVoicePlayer implements VoicePlayer {
     await _p.play(DeviceFileSource(path));
   }
 
+  /// Téléchargé une seule fois puis gardé sur le téléphone (économie de
+  /// données, écoute hors connexion) : l'adresse change à chaque nouvel
+  /// enregistrement (`?v=`), les anciennes versions sont effacées.
   @override
   Future<void> playUrl(String url) async {
     await _p.stop();
-    await _p.play(UrlSource(url));
+    final file = await _cached(Uri.parse(url));
+    await _p.play(DeviceFileSource(file.path));
+  }
+
+  static Future<File> _cached(Uri uri) async {
+    final dir = Directory(
+      '${(await getApplicationCacheDirectory()).path}/enregistrements',
+    );
+    await dir.create(recursive: true);
+    // « guides_accueil_dje_audio » + version : un fichier par écran et langue.
+    final base = uri.pathSegments
+        .where((p) => p != 'api')
+        .join('_')
+        .replaceAll(RegExp(r'[^\w-]'), '_');
+    final version = (uri.queryParameters['v'] ?? '0').replaceAll(
+      RegExp(r'[^\w-]'),
+      '_',
+    );
+    final file = File('${dir.path}/${base}__$version');
+    if (await file.exists() && await file.length() > 0) return file;
+
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final response = await (await client.getUrl(uri)).close();
+      if (response.statusCode != 200) {
+        throw HttpException('HTTP ${response.statusCode}', uri: uri);
+      }
+      final partial = File('${file.path}.part');
+      await response.pipe(partial.openWrite());
+      await partial.rename(file.path);
+    } finally {
+      client.close();
+    }
+    // Anciennes versions du même enregistrement.
+    await for (final old in dir.list()) {
+      if (old is File &&
+          old.path != file.path &&
+          old.uri.pathSegments.last.startsWith('${base}__')) {
+        await old.delete().then((_) {}, onError: (_) {});
+      }
+    }
+    return file;
   }
 
   @override

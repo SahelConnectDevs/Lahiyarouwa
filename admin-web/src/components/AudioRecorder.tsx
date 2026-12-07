@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 
 import { formatSeconds } from '../utils/format';
+import { PHONE_SAFE_TYPES, toWav, WAV_BYTES_PER_SECOND } from '../utils/wav';
 
-/** Types d'enregistrement acceptés par l'API, du plus compatible au moins compatible. */
-const RECORDING_TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+/** Types d'enregistrement du micro, convertis ensuite en WAV (voir utils/wav.ts). */
+const RECORDING_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
 
 /** Types de fichier acceptés par l'API (et alias que certains systèmes donnent). */
 const FILE_TYPES: Record<string, string> = {
@@ -22,6 +23,9 @@ const FILE_TYPES: Record<string, string> = {
 
 /** Plafond de l'API (5 Mo). */
 const MAX_BYTES = 5 * 1024 * 1024;
+
+/** Durée maximale d'un enregistrement converti en WAV (≈ 2 min 30, sous les 5 Mo). */
+const MAX_SECONDS = Math.floor((MAX_BYTES - 1024) / WAV_BYTES_PER_SECOND / 10) * 10;
 
 interface Take {
   blob: Blob;
@@ -43,7 +47,9 @@ function readDuration(url: string): Promise<number | null> {
 /**
  * Enregistre une voix avec le micro de l'ordinateur (ou prend un fichier
  * audio déjà enregistré, par exemple sur un téléphone), la fait réécouter,
- * puis l'envoie avec [onSubmit].
+ * puis l'envoie avec [onSubmit]. Tout ce que les téléphones ne lisent pas à
+ * coup sûr (Opus du micro de Chrome, fichiers WhatsApp…) est converti en WAV
+ * avant la réécoute : on entend exactement ce que la femme entendra.
  */
 export function AudioRecorder({
   onSubmit,
@@ -57,6 +63,7 @@ export function AudioRecorder({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const timer = useRef<number | null>(null);
 
@@ -69,6 +76,29 @@ export function AudioRecorder({
     [],
   );
   useEffect(() => () => (take ? URL.revokeObjectURL(take.url) : undefined), [take]);
+
+  /** Convertit au besoin, vérifie la taille, puis propose la réécoute. */
+  async function prepare(blob: Blob, duree: number | null) {
+    setPreparing(true);
+    try {
+      let result = { blob, duree };
+      if (!PHONE_SAFE_TYPES.includes(blob.type)) {
+        try {
+          result = await toWav(blob);
+        } catch {
+          setError('Ce fichier audio ne peut pas être lu. Essayez un MP3, ou enregistrez avec le micro.');
+          return;
+        }
+      }
+      if (result.blob.size > MAX_BYTES) {
+        setError(`Enregistrement trop long : ${formatSeconds(MAX_SECONDS)} au maximum. Raccourcissez l’explication.`);
+        return;
+      }
+      setTake({ blob: result.blob, url: URL.createObjectURL(result.blob), duree: result.duree });
+    } finally {
+      setPreparing(false);
+    }
+  }
 
   async function start() {
     setError(null);
@@ -92,16 +122,20 @@ export function AudioRecorder({
       stream.getTracks().forEach((t) => t.stop());
       if (timer.current) window.clearInterval(timer.current);
       const type = (rec.mimeType || mimeType || 'audio/webm').split(';')[0]!;
-      const blob = new Blob(chunks, { type });
       setRecording(false);
-      setTake({ blob, url: URL.createObjectURL(blob), duree: (Date.now() - startedAt) / 1000 });
+      void prepare(new Blob(chunks, { type }), (Date.now() - startedAt) / 1000);
     };
     recorder.current = rec;
     rec.start(1000);
     setTake(null);
     setElapsed(0);
     setRecording(true);
-    timer.current = window.setInterval(() => setElapsed((Date.now() - startedAt) / 1000), 500);
+    timer.current = window.setInterval(() => {
+      const seconds = (Date.now() - startedAt) / 1000;
+      setElapsed(seconds);
+      // Arrêt automatique avant de dépasser la taille acceptée.
+      if (seconds >= MAX_SECONDS && rec.state === 'recording') rec.stop();
+    }, 500);
   }
 
   function stop() {
@@ -125,8 +159,13 @@ export function AudioRecorder({
       return;
     }
     const blob = new Blob([file], { type });
-    const url = URL.createObjectURL(blob);
-    setTake({ blob, url, duree: await readDuration(url) });
+    let duree: number | null = null;
+    if (PHONE_SAFE_TYPES.includes(type)) {
+      const url = URL.createObjectURL(blob);
+      duree = await readDuration(url);
+      URL.revokeObjectURL(url);
+    }
+    await prepare(blob, duree);
   }
 
   async function send() {
@@ -145,9 +184,12 @@ export function AudioRecorder({
 
   return (
     <div className="audio-recorder">
-      {recording ? (
+      {preparing ? (
+        <div className="audio-recorder-row muted small">Préparation de l’enregistrement…</div>
+      ) : recording ? (
         <div className="audio-recorder-row">
-          <span className="rec-dot" aria-hidden="true" /> Enregistrement… {formatSeconds(elapsed) || '0:00'}
+          <span className="rec-dot" aria-hidden="true" /> Enregistrement… {formatSeconds(elapsed) || '0:00'} /{' '}
+          {formatSeconds(MAX_SECONDS)}
           <button type="button" className="btn btn-primary btn-small" onClick={stop}>
             ■ Arrêter
           </button>
