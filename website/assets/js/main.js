@@ -64,8 +64,8 @@
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var index = -1;
     var timer = null;
-    var stopped = reduced; // pas de défilement automatique si moins d'animations
-    var hovered = false;
+    var stopped = false; // seul le bouton pause arrête le défilement automatique
+    var holding = false; // doigt ou clic en cours sur la bande
     var visible = false;
     var announce = false;
 
@@ -151,7 +151,7 @@
     );
 
     function running() {
-      return !stopped && !hovered && visible && !document.hidden;
+      return !stopped && !holding && visible && !document.hidden;
     }
 
     function schedule() {
@@ -174,21 +174,42 @@
       schedule();
     }
 
-    // Toute action de la personne arrête le défilement automatique : on ne
-    // fait pas bouger un écran qu'elle est en train de regarder.
+    // Le défilement automatique ne s'arrête pas quand la personne s'en sert :
+    // chaque action relance simplement le délai (6 s) avant l'écran suivant.
     function userGo(i) {
       announce = true;
-      if (!stopped) setStopped(true);
       scrollToSlide(i);
+      schedule();
     }
-    function stopByUser() {
+    function hold() {
       announce = true;
       target = null; // la personne reprend la main sur le défilement
-      if (!stopped) setStopped(true);
+      holding = true;
+      schedule();
     }
-    track.addEventListener("pointerdown", stopByUser, { passive: true });
-    track.addEventListener("wheel", stopByUser, { passive: true });
-    track.addEventListener("touchstart", stopByUser, { passive: true });
+    function release() {
+      if (!holding) return;
+      holding = false;
+      schedule();
+    }
+    track.addEventListener("pointerdown", hold, { passive: true });
+    track.addEventListener("touchstart", hold, { passive: true });
+    ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach(function (type) {
+      window.addEventListener(type, release, { passive: true });
+    });
+    // Molette horizontale (pavé tactile) : on relance le délai. La molette
+    // verticale fait défiler la page et ne touche pas au carrousel.
+    track.addEventListener(
+      "wheel",
+      function (e) {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+          announce = true;
+          target = null;
+          schedule();
+        }
+      },
+      { passive: true }
+    );
 
     root.querySelectorAll(".carousel-btn[data-dir]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -205,14 +226,6 @@
       e.preventDefault();
     });
 
-    root.addEventListener("mouseenter", function () {
-      hovered = true;
-      schedule();
-    });
-    root.addEventListener("mouseleave", function () {
-      hovered = false;
-      schedule();
-    });
     document.addEventListener("visibilitychange", schedule);
     window.addEventListener("resize", function () {
       scrollToSlide(index);
@@ -224,13 +237,12 @@
           visible = entries[0].isIntersecting;
           schedule();
         },
-        { threshold: 0.4 }
+        { threshold: 0.25 }
       ).observe(root);
     } else {
       visible = true;
     }
 
-    if (reduced) setStopped(true);
     // Départ sur le 2e écran : un téléphone de chaque côté dès l'arrivée.
     var first = slides[1];
     track.scrollLeft = first.offsetLeft - (track.clientWidth - first.offsetWidth) / 2;
