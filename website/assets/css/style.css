@@ -1398,7 +1398,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url("../img/logo-fond.webp?v=4") no-repeat center 58% / min(78vw, 760px);
+  background: url("../img/logo-fond.webp?v=5") no-repeat center 58% / min(78vw, 760px);
   opacity: 0.055;
   pointer-events: none;
 }
@@ -1414,7 +1414,7 @@ body::before {
   aspect-ratio: 488 / 470;
   left: -18%;
   top: -12%;
-  background: url("../img/logo-fond.webp?v=4") no-repeat center / contain;
+  background: url("../img/logo-fond.webp?v=5") no-repeat center / contain;
   opacity: 0.06;
   transform: rotate(-8deg);
   pointer-events: none;
@@ -1436,7 +1436,7 @@ body::before {
   content: "";
   width: 22px;
   height: 22px;
-  background: url("../img/logo.webp?v=4") no-repeat center / contain;
+  background: url("../img/logo.webp?v=5") no-repeat center / contain;
 }
 
 /* Cartes : verre dépoli léger et liseré dégradé au survol */
@@ -1495,7 +1495,7 @@ body::before {
   aspect-ratio: 488 / 470;
   left: -90px;
   bottom: -140px;
-  background: url("../img/logo-fond.webp?v=4") no-repeat center / contain;
+  background: url("../img/logo-fond.webp?v=5") no-repeat center / contain;
   opacity: 0.12;
   filter: grayscale(1) brightness(3);
   pointer-events: none;
@@ -1517,7 +1517,7 @@ body::before {
   aspect-ratio: 488 / 470;
   right: -80px;
   bottom: -90px;
-  background: url("../img/logo-fond.webp?v=4") no-repeat center / contain;
+  background: url("../img/logo-fond.webp?v=5") no-repeat center / contain;
   opacity: 0.06;
   pointer-events: none;
 }
