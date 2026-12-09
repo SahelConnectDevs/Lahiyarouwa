@@ -1,0 +1,28 @@
+# Pour un hébergement Apache / LiteSpeed (téléversement manuel des fichiers).
+# Équivalent de deploy/nginx-site.conf + deploy/security-headers.conf ; ignoré par nginx.
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # /confidentialite.html -> /confidentialite (URL déclarée dans la Play Console)
+  RewriteCond %{THE_REQUEST} \s/(confidentialite|suppression-compte)\.html[\s?]
+  RewriteRule ^ /%1 [L,R=301]
+
+  # /confidentialite -> confidentialite.html (sans changer l'adresse)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.+?)/?$ $1.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' mailto:"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>

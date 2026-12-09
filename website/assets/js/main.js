@@ -231,7 +231,9 @@
     }
 
     if (reduced) setStopped(true);
-    track.scrollLeft = 0;
+    // Départ sur le 2e écran : un téléphone de chaque côté dès l'arrivée.
+    var first = slides[1];
+    track.scrollLeft = first.offsetLeft - (track.clientWidth - first.offsetWidth) / 2;
     detect();
   }
 
