@@ -41,9 +41,10 @@
     window.addEventListener("scroll", onScroll, { passive: true });
   }
 
-  // Carrousel des écrans de l'application : défilement automatique (en pause
-  // au survol, au focus, hors de l'écran ou si l'on préfère moins
-  // d'animations), flèches, points, glisser du doigt et flèches du clavier.
+  // Carrousel des écrans : une bande qui défile à plat (défilement natif du
+  // navigateur, donc le doigt et la molette marchent partout). Le script
+  // ajoute les flèches, les points, la légende et un défilement automatique
+  // lent, qui s'arrête dès que la personne touche au carrousel.
   var carousel = document.getElementById("carousel");
   if (carousel) setupCarousel(carousel);
 
@@ -59,14 +60,14 @@
     var controls = root.querySelector(".carousel-controls");
     var dotsBox = root.querySelector(".carousel-dots");
     var pauseBtn = root.querySelector(".carousel-pause");
-    var DELAY = 5000;
+    var DELAY = 6000;
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var index = 0;
+    var index = -1;
     var timer = null;
-    var userPaused = reduced; // pas de défilement automatique si moins d'animations
+    var stopped = reduced; // pas de défilement automatique si moins d'animations
     var hovered = false;
-    var focused = false;
     var visible = false;
+    var announce = false;
 
     root.style.setProperty("--carousel-delay", DELAY + "ms");
     root.classList.add("is-ready");
@@ -78,111 +79,130 @@
       dot.className = "carousel-dot";
       dot.setAttribute("aria-label", "Écran " + (i + 1) + " : " + slide.dataset.label);
       dot.addEventListener("click", function () {
-        go(i, true);
+        userGo(i);
       });
       dotsBox.appendChild(dot);
-      // Toucher un écran voisin l'amène au centre.
       slide.addEventListener("click", function () {
-        if (i !== index && !dragged) go(i, true);
+        if (i !== index) userGo(i);
       });
-      // Les écrans sont empilés au même endroit : le chargement différé du
-      // navigateur ne les verrait pas tous, on les charge donc d'emblée.
-      slide.querySelector("img").loading = "eager";
       return dot;
     });
 
-    function offset(i) {
-      var d = i - index;
-      if (d > n / 2) d -= n;
-      if (d < -n / 2) d += n;
-      return d;
+    // Fait défiler la bande pour centrer l'écran i.
+    // L'écran visé devient actif tout de suite ; pendant l'animation, les
+    // écrans traversés ne sont pas pris pour l'écran actif.
+    var target = null;
+    var targetTimer = null;
+    function scrollToSlide(i) {
+      i = (i + n) % n;
+      var slide = slides[i];
+      var left = slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
+      target = i;
+      window.clearTimeout(targetTimer);
+      targetTimer = window.setTimeout(function () {
+        target = null;
+      }, 1200);
+      track.scrollTo({ left: left, behavior: reduced ? "auto" : "smooth" });
+      if (i !== index) setActive(i);
     }
 
-    function render() {
+    // L'écran le plus proche du centre devient l'écran actif.
+    function detect() {
+      if (target !== null) return;
+      var center = track.scrollLeft + track.clientWidth / 2;
+      var best = 0;
+      var bestDist = Infinity;
       slides.forEach(function (slide, i) {
-        var off = offset(i);
-        var abs = Math.abs(off);
-        slide.style.setProperty("--off", off);
-        slide.style.setProperty("--abs", Math.min(abs, 3));
-        slide.classList.toggle("is-active", off === 0);
-        slide.classList.toggle("is-hidden", abs > 2);
-        slide.setAttribute("aria-hidden", off === 0 ? "false" : "true");
-        dots[i].setAttribute("aria-current", off === 0 ? "true" : "false");
+        var d = Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - center);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
       });
-      var active = slides[index];
+      if (best !== index) setActive(best);
+    }
+
+    function setActive(i) {
+      index = i;
+      slides.forEach(function (slide, k) {
+        slide.classList.toggle("is-active", k === i);
+        dots[k].setAttribute("aria-current", k === i ? "true" : "false");
+      });
+      var active = slides[i];
+      caption.setAttribute("aria-live", announce ? "polite" : "off");
       label.textContent = active.dataset.label;
       title.textContent = active.dataset.title;
       text.textContent = active.dataset.text;
-      // Relance la barre de progression.
-      root.classList.remove("is-playing");
-      void root.offsetWidth;
       schedule();
     }
 
-    function go(i, byUser) {
-      index = (i + n) % n;
-      // Annonce le changement seulement quand il vient de la personne.
-      caption.setAttribute("aria-live", byUser ? "polite" : "off");
-      render();
-    }
+    var ticking = false;
+    track.addEventListener(
+      "scroll",
+      function () {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          ticking = false;
+          detect();
+        });
+      },
+      { passive: true }
+    );
 
     function running() {
-      return !userPaused && !hovered && !focused && visible && !document.hidden;
+      return !stopped && !hovered && visible && !document.hidden;
     }
 
     function schedule() {
       window.clearTimeout(timer);
+      root.classList.remove("is-playing");
       root.classList.toggle("is-paused", !running());
-      if (!userPaused) root.classList.add("is-playing");
-      if (running()) {
-        timer = window.setTimeout(function () {
-          go(index + 1, false);
-        }, DELAY);
-      }
+      if (!running()) return;
+      void root.offsetWidth; // relance la barre de progression
+      root.classList.add("is-playing");
+      timer = window.setTimeout(function () {
+        announce = false;
+        scrollToSlide(index + 1);
+      }, DELAY);
     }
 
-    function setPaused(paused) {
-      userPaused = paused;
-      pauseBtn.setAttribute("aria-label", paused ? "Reprendre le défilement" : "Mettre en pause le défilement");
-      pauseBtn.querySelector("use").setAttribute("href", paused ? "#i-resume" : "#i-pause");
-      if (paused) root.classList.remove("is-playing");
-      render();
+    function setStopped(value) {
+      stopped = value;
+      pauseBtn.setAttribute("aria-label", value ? "Reprendre le défilement" : "Mettre en pause le défilement");
+      pauseBtn.querySelector("use").setAttribute("href", value ? "#i-resume" : "#i-pause");
+      schedule();
     }
+
+    // Toute action de la personne arrête le défilement automatique : on ne
+    // fait pas bouger un écran qu'elle est en train de regarder.
+    function userGo(i) {
+      announce = true;
+      if (!stopped) setStopped(true);
+      scrollToSlide(i);
+    }
+    function stopByUser() {
+      announce = true;
+      target = null; // la personne reprend la main sur le défilement
+      if (!stopped) setStopped(true);
+    }
+    track.addEventListener("pointerdown", stopByUser, { passive: true });
+    track.addEventListener("wheel", stopByUser, { passive: true });
+    track.addEventListener("touchstart", stopByUser, { passive: true });
 
     root.querySelectorAll(".carousel-btn[data-dir]").forEach(function (b) {
       b.addEventListener("click", function () {
-        go(index + Number(b.dataset.dir), true);
+        userGo(index + Number(b.dataset.dir));
       });
     });
     pauseBtn.addEventListener("click", function () {
-      setPaused(!userPaused);
+      setStopped(!stopped);
     });
-
     track.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowLeft") go(index - 1, true);
-      else if (e.key === "ArrowRight") go(index + 1, true);
+      if (e.key === "ArrowLeft") userGo(index - 1);
+      else if (e.key === "ArrowRight") userGo(index + 1);
       else return;
       e.preventDefault();
-    });
-
-    // Glisser du doigt ou de la souris.
-    var startX = null;
-    var dragged = false;
-    track.addEventListener("pointerdown", function (e) {
-      startX = e.clientX;
-      dragged = false;
-    });
-    track.addEventListener("pointermove", function (e) {
-      if (startX !== null && Math.abs(e.clientX - startX) > 8) dragged = true;
-    });
-    window.addEventListener("pointerup", function (e) {
-      if (startX === null) return;
-      var dx = e.clientX - startX;
-      startX = null;
-      if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1), true);
-      window.setTimeout(function () {
-        dragged = false;
-      }, 0);
     });
 
     root.addEventListener("mouseenter", function () {
@@ -193,17 +213,10 @@
       hovered = false;
       schedule();
     });
-    root.addEventListener("focusin", function () {
-      focused = true;
-      schedule();
-    });
-    root.addEventListener("focusout", function (e) {
-      if (!root.contains(e.relatedTarget)) {
-        focused = false;
-        schedule();
-      }
-    });
     document.addEventListener("visibilitychange", schedule);
+    window.addEventListener("resize", function () {
+      scrollToSlide(index);
+    });
 
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(
@@ -211,14 +224,15 @@
           visible = entries[0].isIntersecting;
           schedule();
         },
-        { threshold: 0.35 }
+        { threshold: 0.4 }
       ).observe(root);
     } else {
       visible = true;
     }
 
-    if (reduced) setPaused(true);
-    else render();
+    if (reduced) setStopped(true);
+    track.scrollLeft = 0;
+    detect();
   }
 
   // Apparition des sections au défilement

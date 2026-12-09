@@ -1166,28 +1166,36 @@ p {
   animation-delay: -2s;
 }
 
-/* Carrousel des écrans (« coverflow ») : l'écran du centre est mis en avant,
-   les voisins reculent en perspective. Sans JavaScript, la liste défile
-   simplement à l'horizontale. */
+/* Carrousel des écrans : une bande à plat qui défile horizontalement
+   (défilement natif du navigateur, au doigt comme à la souris). L'écran du
+   centre est en avant, les voisins sont plus petits et pâlis, sans jamais se
+   chevaucher. Sans JavaScript, la bande défile simplement à la main. */
 .carousel {
   position: relative;
 }
 .carousel-track {
+  --slide-w: 250px;
+  --gap: 36px;
+  position: relative;
   list-style: none;
   margin: 0;
   display: flex;
-  gap: 22px;
+  gap: var(--gap);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  padding: 8px max(20px, calc((100vw - var(--container)) / 2 + 20px)) 28px;
+  /* Marges pour que le premier et le dernier écran puissent être centrés. */
+  padding: 20px calc(50% - var(--slide-w) / 2) 30px;
   scrollbar-width: none;
 }
 .carousel-track::-webkit-scrollbar {
   display: none;
 }
+.carousel-track:focus-visible {
+  outline-offset: -3px;
+}
 .carousel-slide {
-  flex: 0 0 auto;
-  width: 250px;
+  flex: 0 0 var(--slide-w);
   scroll-snap-align: center;
 }
 .carousel-slide img {
@@ -1195,60 +1203,23 @@ p {
   height: auto;
   user-select: none;
   -webkit-user-drag: none;
-  filter: drop-shadow(0 22px 24px rgba(122, 18, 64, 0.2));
-}
-
-/* Mode carrousel (JavaScript chargé) */
-.carousel.is-ready .carousel-stage {
-  perspective: 1400px;
-  overflow: hidden;
-  padding: 10px 0 18px;
-}
-.carousel.is-ready .carousel-track {
-  position: relative;
-  display: block;
-  overflow: visible;
-  padding: 0;
-  height: calc(var(--slide-w) * 2 + 20px);
-  --slide-w: clamp(210px, 24vw, 280px);
-  transform-style: preserve-3d;
-  touch-action: pan-y;
-  cursor: grab;
-}
-.carousel.is-ready .carousel-track:active {
-  cursor: grabbing;
+  filter: drop-shadow(0 20px 22px rgba(122, 18, 64, 0.18));
 }
 .carousel.is-ready .carousel-slide {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: var(--slide-w);
-  margin-left: calc(var(--slide-w) / -2);
-  --off: 0;
-  --abs: 0;
-  transform: translateX(calc(var(--off) * 72%)) translateZ(calc(var(--abs) * -150px))
-    rotateY(calc(var(--off) * -24deg));
-  z-index: calc(10 - var(--abs));
-  transition:
-    transform 0.7s cubic-bezier(0.22, 0.8, 0.24, 1),
-    opacity 0.7s ease,
-    filter 0.7s ease;
+  transform: scale(0.84);
+  opacity: 0.5;
   cursor: pointer;
+  transition:
+    transform 0.45s ease,
+    opacity 0.45s ease;
 }
-.carousel.is-ready .carousel-slide.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-/* Les voisins restent opaques (pas de transparence qui laisserait voir
-   l'écran de derrière) : ils sont seulement un peu ternis. */
-.carousel.is-ready .carousel-slide:not(.is-active) img {
-  filter: drop-shadow(0 16px 18px rgba(122, 18, 64, 0.14)) saturate(0.8) brightness(0.97);
+.carousel.is-ready .carousel-slide:hover {
+  opacity: 0.75;
 }
 .carousel.is-ready .carousel-slide.is-active {
+  transform: none;
+  opacity: 1;
   cursor: default;
-}
-.carousel.is-ready .carousel-slide.is-active img {
-  filter: drop-shadow(0 34px 34px rgba(122, 18, 64, 0.3));
 }
 
 .carousel-info {
@@ -1555,37 +1526,21 @@ body::before {
 }
 
 @media (max-width: 860px) {
+  .carousel-track {
+    --slide-w: 220px;
+    --gap: 22px;
+  }
   .hero::before {
     left: -30%;
     top: 30%;
   }
-  .carousel.is-ready .carousel-track {
-    --slide-w: clamp(200px, 46vw, 260px);
-  }
 }
 @media (max-width: 560px) {
   .carousel-track {
-    gap: 14px;
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .carousel-slide {
-    width: 64vw;
-    max-width: 250px;
-  }
-  .carousel.is-ready .carousel-track {
-    --slide-w: 58vw;
-  }
-  .carousel.is-ready .carousel-slide {
-    transform: translateX(calc(var(--off) * 64%)) translateZ(calc(var(--abs) * -160px))
-      rotateY(calc(var(--off) * -26deg));
+    --slide-w: min(62vw, 240px);
+    --gap: 12px;
   }
   body::before {
     background-size: 92vw;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .carousel.is-ready .carousel-slide {
-    transition: none;
   }
 }
