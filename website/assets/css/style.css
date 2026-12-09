@@ -1166,44 +1166,136 @@ p {
   animation-delay: -2s;
 }
 
-/* Galerie de captures (défilement horizontal avec aimantation) */
-.gallery {
+/* Carrousel des écrans (« coverflow ») : l'écran du centre est mis en avant,
+   les voisins reculent en perspective. Sans JavaScript, la liste défile
+   simplement à l'horizontale. */
+.carousel {
   position: relative;
 }
-.gallery-track {
+.carousel-track {
+  list-style: none;
+  margin: 0;
   display: flex;
   gap: 22px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  overscroll-behavior-x: contain;
   padding: 8px max(20px, calc((100vw - var(--container)) / 2 + 20px)) 28px;
-  scroll-padding: 0 max(20px, calc((100vw - var(--container)) / 2 + 20px));
   scrollbar-width: none;
 }
-.gallery-track::-webkit-scrollbar {
+.carousel-track::-webkit-scrollbar {
   display: none;
 }
-.gallery-track img {
+.carousel-slide {
   flex: 0 0 auto;
   width: 250px;
+  scroll-snap-align: center;
+}
+.carousel-slide img {
+  width: 100%;
   height: auto;
-  scroll-snap-align: start;
-  /* Maquettes de téléphone détourées : ombre portée sur la silhouette. */
-  filter: drop-shadow(0 18px 20px rgba(122, 18, 64, 0.18));
-  transition: transform 0.25s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 22px 24px rgba(122, 18, 64, 0.2));
 }
-.gallery-track img:hover {
-  transform: translateY(-4px);
+
+/* Mode carrousel (JavaScript chargé) */
+.carousel.is-ready .carousel-stage {
+  perspective: 1400px;
+  overflow: hidden;
+  padding: 10px 0 18px;
 }
-.gallery-nav {
+.carousel.is-ready .carousel-track {
+  position: relative;
+  display: block;
+  overflow: visible;
+  padding: 0;
+  height: calc(var(--slide-w) * 2 + 20px);
+  --slide-w: clamp(210px, 24vw, 280px);
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.carousel.is-ready .carousel-track:active {
+  cursor: grabbing;
+}
+.carousel.is-ready .carousel-slide {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--slide-w);
+  margin-left: calc(var(--slide-w) / -2);
+  --off: 0;
+  --abs: 0;
+  transform: translateX(calc(var(--off) * 72%)) translateZ(calc(var(--abs) * -150px))
+    rotateY(calc(var(--off) * -24deg));
+  z-index: calc(10 - var(--abs));
+  transition:
+    transform 0.7s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.7s ease,
+    filter 0.7s ease;
+  cursor: pointer;
+}
+.carousel.is-ready .carousel-slide.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Les voisins restent opaques (pas de transparence qui laisserait voir
+   l'écran de derrière) : ils sont seulement un peu ternis. */
+.carousel.is-ready .carousel-slide:not(.is-active) img {
+  filter: drop-shadow(0 16px 18px rgba(122, 18, 64, 0.14)) saturate(0.8) brightness(0.97);
+}
+.carousel.is-ready .carousel-slide.is-active {
+  cursor: default;
+}
+.carousel.is-ready .carousel-slide.is-active img {
+  filter: drop-shadow(0 34px 34px rgba(122, 18, 64, 0.3));
+}
+
+.carousel-info {
+  text-align: center;
+}
+.carousel-caption {
+  max-width: 620px;
+  min-height: 7.2em;
+  margin: 6px auto 18px;
+}
+.carousel-label {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pink-100);
+  color: var(--pink-600);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.carousel-label:empty {
+  display: none;
+}
+.carousel-title {
+  display: block;
+  margin: 10px 0 4px;
+  color: var(--ink-900);
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  font-weight: 800;
+}
+.carousel-text {
+  display: block;
+  color: var(--ink-700);
+}
+.carousel-controls {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
 }
-.gallery-btn {
-  width: 48px;
-  height: 48px;
+.carousel-controls[hidden] {
+  display: none;
+}
+.carousel-btn {
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: 1px solid var(--pink-100);
   background: var(--white);
@@ -1214,23 +1306,68 @@ p {
   box-shadow: var(--shadow-card);
   transition:
     background 0.2s ease,
-    opacity 0.2s ease;
+    transform 0.2s ease;
 }
-.gallery-btn:hover:not(:disabled) {
+.carousel-btn:hover {
   background: var(--pink-50);
+  transform: translateY(-2px);
 }
-.gallery-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
+.carousel-btn svg {
+  width: 20px;
+  height: 20px;
 }
-.gallery-btn svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.carousel-pause svg {
+  width: 16px;
+  height: 16px;
+}
+.carousel-dots {
+  display: flex;
+  gap: 8px;
+  padding: 0 6px;
+}
+.carousel-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #f4c3d6;
+  cursor: pointer;
+  transition:
+    width 0.3s ease,
+    background 0.3s ease;
+}
+.carousel-dot[aria-current="true"] {
+  width: 28px;
+  background: linear-gradient(90deg, var(--pink-500), var(--pink-600));
+}
+.carousel-progress {
+  width: min(220px, 60%);
+  height: 3px;
+  margin: 18px auto 0;
+  border-radius: 3px;
+  background: var(--pink-100);
+  overflow: hidden;
+}
+.carousel-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--pink-400), var(--pink-600));
+}
+.carousel.is-playing .carousel-progress i {
+  animation: carousel-progress var(--carousel-delay, 5s) linear forwards;
+}
+.carousel.is-paused .carousel-progress i {
+  animation-play-state: paused;
+}
+@keyframes carousel-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 /* Captures dans les blocs bébé / maman */
@@ -1260,9 +1397,6 @@ p {
 }
 
 @media (max-width: 860px) {
-  .gallery-track img {
-    width: 220px;
-  }
   .cta-band .cta-logo img {
     width: 170px;
   }
@@ -1276,14 +1410,182 @@ p {
   .hero-phone {
     width: 46%;
   }
-  .gallery-track {
+}
+
+/* ==========================================================================
+   Refonte : logo en filigrane, profondeur et finitions
+   ========================================================================== */
+
+/* Le logo en filigrane derrière tout le site (fixe pendant le défilement).
+   Les fonds de section sont légèrement transparents pour le laisser voir. */
+body {
+  position: relative;
+  isolation: isolate;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/assets/img/logo-fond.webp") no-repeat center 58% / min(78vw, 760px);
+  opacity: 0.055;
+  pointer-events: none;
+}
+.section-alt {
+  background: rgba(255, 245, 248, 0.82);
+}
+
+/* Hero : grand emblème en arrière-plan, halo plus doux */
+.hero::before {
+  content: "";
+  position: absolute;
+  width: min(900px, 95vw);
+  aspect-ratio: 488 / 470;
+  left: -18%;
+  top: -12%;
+  background: url("/assets/img/logo-fond.webp") no-repeat center / contain;
+  opacity: 0.06;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.hero-grid {
+  position: relative;
+}
+.hero h1 {
+  letter-spacing: -0.02em;
+}
+
+/* Titres de section : petit emblème au-dessus du sur-titre */
+.section-head .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-head .kicker::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: url("/assets/img/logo.webp") no-repeat center / contain;
+}
+
+/* Cartes : verre dépoli léger et liseré dégradé au survol */
+.feature,
+.trust-item,
+.faq details {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.feature {
+  position: relative;
+  border-radius: 22px;
+}
+.feature::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, var(--pink-400), var(--brand-orange), var(--brand-green));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.feature:hover::after {
+  opacity: 1;
+}
+.feature .ic {
+  background: linear-gradient(135deg, var(--pink-500), var(--pink-600));
+  color: var(--white);
+  box-shadow: 0 12px 22px -12px rgba(216, 27, 96, 0.7);
+}
+.step {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* Langues : texte d'accompagnement */
+.langs + p,
+.section-head h3 + p {
+  color: var(--ink-500);
+  max-width: 34em;
+  margin: 8px auto 0;
+}
+
+/* Appel à l'action : emblème en filigrane dans le bandeau */
+.cta-band::before {
+  content: "";
+  position: absolute;
+  width: 380px;
+  aspect-ratio: 488 / 470;
+  left: -90px;
+  bottom: -140px;
+  background: url("/assets/img/logo-fond.webp") no-repeat center / contain;
+  opacity: 0.12;
+  filter: grayscale(1) brightness(3);
+  pointer-events: none;
+}
+.cta-band > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Pied de page : emblème discret */
+.site-footer {
+  position: relative;
+  overflow: hidden;
+}
+.site-footer::before {
+  content: "";
+  position: absolute;
+  width: 420px;
+  aspect-ratio: 488 / 470;
+  right: -80px;
+  bottom: -90px;
+  background: url("/assets/img/logo-fond.webp") no-repeat center / contain;
+  opacity: 0.06;
+  pointer-events: none;
+}
+.site-footer .container {
+  position: relative;
+}
+
+@media (max-width: 860px) {
+  .hero::before {
+    left: -30%;
+    top: 30%;
+  }
+  .carousel.is-ready .carousel-track {
+    --slide-w: clamp(200px, 46vw, 260px);
+  }
+}
+@media (max-width: 560px) {
+  .carousel-track {
     gap: 14px;
     padding-left: 16px;
     padding-right: 16px;
-    scroll-padding: 0 16px;
   }
-  .gallery-track img {
+  .carousel-slide {
     width: 64vw;
     max-width: 250px;
+  }
+  .carousel.is-ready .carousel-track {
+    --slide-w: 58vw;
+  }
+  .carousel.is-ready .carousel-slide {
+    transform: translateX(calc(var(--off) * 64%)) translateZ(calc(var(--abs) * -160px))
+      rotateY(calc(var(--off) * -26deg));
+  }
+  body::before {
+    background-size: 92vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel.is-ready .carousel-slide {
+    transition: none;
   }
 }

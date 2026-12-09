@@ -59,6 +59,12 @@
         <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
         <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 8 10 8a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20M14.1 14.1a3 3 0 1 1-4.2-4.2" /></symbol>
         <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /></symbol>
+        <symbol id="i-chevron-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></symbol>
+        <symbol id="i-chevron-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></symbol>
+        <symbol id="i-resume" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" /></symbol>
         <symbol id="i-play" viewBox="0 0 24 24"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1Z" /><path fill="#fbbc04" d="m17.2 8.6-3.4 3.4 3.4 3.4 3.9-2.2c.8-.5.8-1.7 0-2.2l-3.9-2.4Z" /><path fill="#ea4335" d="M13.8 12 3.6 22.2c.4.2.9.2 1.3 0l12.3-6.8-3.4-3.4Z" /><path fill="#4285f4" d="M3.6 1.8c.4-.2.9-.2 1.3 0l12.3 6.8-3.4 3.4L3.6 1.8Z" /></symbol>
       </defs>
     </svg>
@@ -166,12 +172,12 @@
             <article class="feature reveal">
               <div class="ic"><svg aria-hidden="true"><use href="#i-alert" /></svg></div>
               <h3>Signes de danger</h3>
-              <p>Reconnaître les signes qui doivent pousser à consulter rapidement, sans attendre.</p>
+              <p>Reconnaître les signes qui doivent pousser à consulter, et les signaler à votre agent, par écrit ou de vive voix.</p>
             </article>
             <article class="feature reveal">
-              <div class="ic"><svg aria-hidden="true"><use href="#i-pin" /></svg></div>
-              <h3>Centres et numéros utiles</h3>
-              <p>Trouvez un centre de santé et les contacts importants en cas de besoin.</p>
+              <div class="ic"><svg aria-hidden="true"><use href="#i-chat" /></svg></div>
+              <h3>Assistant santé</h3>
+              <p>Posez vos questions : les réponses sont validées par des professionnels et peuvent être lues à voix haute.</p>
             </article>
             <article class="feature reveal">
               <div class="ic"><svg aria-hidden="true"><use href="#i-bell" /></svg></div>
@@ -189,26 +195,54 @@
           <div class="section-head reveal">
             <span class="kicker">Aperçu</span>
             <h2>Découvrez l'application en images</h2>
-            <p>Une interface douce et claire, pensée pour être utilisée facilement au quotidien.</p>
+            <p>Une interface douce et claire, pensée pour être utilisée facilement au quotidien. Faites défiler les écrans ou touchez-en un.</p>
           </div>
         </div>
-        <div class="gallery reveal">
-          <div class="gallery-track" id="gallery-track" tabindex="0" role="region" aria-label="Captures d'écran de l'application (faire défiler horizontalement)">
-            <img src="/assets/img/screens/accueil.webp" alt="Accueil : semaine de grossesse, date du terme, accès à l'assistant santé, prochaine CPN, prochain vaccin et rappels" width="540" height="1080" loading="lazy" />
-            <img src="/assets/img/screens/assistant.webp" alt="Assistant santé : réponses validées par des professionnels, questions fréquentes, lecture à voix haute et message vocal" width="540" height="1080" loading="lazy" />
-            <img src="/assets/img/screens/cpn.webp" alt="Calendrier des huit consultations prénatales recommandées, avec la prochaine mise en avant" width="540" height="1080" loading="lazy" />
-            <img src="/assets/img/screens/vaccination.webp" alt="Mes vaccins : doses reçues et doses à venir du vaccin antitétanique" width="540" height="1080" loading="lazy" />
-            <img src="/assets/img/screens/contractions.webp" alt="Compteur de contractions : durée, intervalle moyen et bouton pour signaler un signe inquiétant" width="540" height="1080" loading="lazy" />
-            <img src="/assets/img/screens/signalement.webp" alt="Signaler un signe de danger : choix du signe, précisions écrites ou message vocal dans sa langue" width="540" height="1080" loading="lazy" />
-            <img src="/assets/img/screens/espace.webp" alt="Mon espace : profil, mot de passe, rappels sur le téléphone, assistant, rappels, enfants et planification familiale" width="540" height="1080" loading="lazy" />
+        <div class="carousel reveal" id="carousel" role="region" aria-roledescription="carrousel" aria-label="Captures d’écran de l’application">
+          <div class="carousel-stage">
+            <ul class="carousel-track" id="carousel-track" tabindex="0">
+              <li class="carousel-slide" data-title="Toute votre grossesse en un coup d’œil" data-label="Accueil" data-text="Semaine de grossesse, date du terme, prochaine consultation, prochain vaccin et rappels : l’essentiel dès l’ouverture." aria-roledescription="diapositive" aria-label="1 sur 7 : Accueil">
+                <img src="/assets/img/screens/accueil.webp" alt="Écran « Accueil » : Semaine de grossesse, date du terme, prochaine consultation, prochain vaccin et rappels : l’essentiel dès l’ouverture." width="540" height="1080" loading="lazy" draggable="false" />
+              </li>
+              <li class="carousel-slide" data-title="Des réponses validées, jamais inventées" data-label="Assistant santé" data-text="Posez votre question ou touchez une question fréquente. Les réponses, validées par des professionnels, peuvent être lues à voix haute." aria-roledescription="diapositive" aria-label="2 sur 7 : Assistant santé">
+                <img src="/assets/img/screens/assistant.webp" alt="Écran « Assistant santé » : Posez votre question ou touchez une question fréquente. Les réponses, validées par des professionnels, peuvent être lues à voix haute." width="540" height="1080" fetchpriority="low" loading="lazy" draggable="false" />
+              </li>
+              <li class="carousel-slide" data-title="Les 8 consultations prénatales" data-label="Calendrier des CPN" data-text="La prochaine consultation est mise en avant, avec les examens prévus et ce qu’il faut apporter. Un rappel arrive la veille." aria-roledescription="diapositive" aria-label="3 sur 7 : Calendrier des CPN">
+                <img src="/assets/img/screens/cpn.webp" alt="Écran « Calendrier des CPN » : La prochaine consultation est mise en avant, avec les examens prévus et ce qu’il faut apporter. Un rappel arrive la veille." width="540" height="1080" fetchpriority="low" loading="lazy" draggable="false" />
+              </li>
+              <li class="carousel-slide" data-title="Votre carnet de vaccination" data-label="Mes vaccins" data-text="Les doses reçues et celles à venir, et un carnet séparé pour chacun de vos enfants." aria-roledescription="diapositive" aria-label="4 sur 7 : Mes vaccins">
+                <img src="/assets/img/screens/vaccination.webp" alt="Écran « Mes vaccins » : Les doses reçues et celles à venir, et un carnet séparé pour chacun de vos enfants." width="540" height="1080" fetchpriority="low" loading="lazy" draggable="false" />
+              </li>
+              <li class="carousel-slide" data-title="Un chronomètre simple" data-label="Contractions" data-text="Durée de chaque contraction, intervalle et durée moyens. Le bouton pour signaler un signe inquiétant reste toujours visible." aria-roledescription="diapositive" aria-label="5 sur 7 : Contractions">
+                <img src="/assets/img/screens/contractions.webp" alt="Écran « Contractions » : Durée de chaque contraction, intervalle et durée moyens. Le bouton pour signaler un signe inquiétant reste toujours visible." width="540" height="1080" fetchpriority="low" loading="lazy" draggable="false" />
+              </li>
+              <li class="carousel-slide" data-title="Demander de l’aide en un geste" data-label="Signaler un signe" data-text="Choisissez le signe, ajoutez quelques mots ou un message vocal dans votre langue : votre agent communautaire est prévenu." aria-roledescription="diapositive" aria-label="6 sur 7 : Signaler un signe">
+                <img src="/assets/img/screens/signalement.webp" alt="Écran « Signaler un signe » : Choisissez le signe, ajoutez quelques mots ou un message vocal dans votre langue : votre agent communautaire est prévenu." width="540" height="1080" fetchpriority="low" loading="lazy" draggable="false" />
+              </li>
+              <li class="carousel-slide" data-title="Votre compte et votre suivi" data-label="Mon espace" data-text="Profil, rappels sur le téléphone, vos enfants et leur carnet, la planification familiale et l’assistant santé." aria-roledescription="diapositive" aria-label="7 sur 7 : Mon espace">
+                <img src="/assets/img/screens/espace.webp" alt="Écran « Mon espace » : Profil, rappels sur le téléphone, vos enfants et leur carnet, la planification familiale et l’assistant santé." width="540" height="1080" fetchpriority="low" loading="lazy" draggable="false" />
+              </li>
+            </ul>
           </div>
-          <div class="gallery-nav container">
-            <button type="button" class="gallery-btn" data-dir="-1" aria-controls="gallery-track" aria-label="Captures précédentes">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-            </button>
-            <button type="button" class="gallery-btn" data-dir="1" aria-controls="gallery-track" aria-label="Captures suivantes">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </button>
+          <div class="container carousel-info">
+            <p class="carousel-caption" id="carousel-caption" aria-live="polite">
+              <span class="carousel-label"></span>
+              <strong class="carousel-title"></strong>
+              <span class="carousel-text"></span>
+            </p>
+            <div class="carousel-controls" hidden>
+              <button type="button" class="carousel-btn" data-dir="-1" aria-controls="carousel-track" aria-label="Écran précédent">
+                <svg aria-hidden="true"><use href="#i-chevron-l" /></svg>
+              </button>
+              <div class="carousel-dots" role="group" aria-label="Choisir un écran"></div>
+              <button type="button" class="carousel-btn" data-dir="1" aria-controls="carousel-track" aria-label="Écran suivant">
+                <svg aria-hidden="true"><use href="#i-chevron-r" /></svg>
+              </button>
+              <button type="button" class="carousel-btn carousel-pause" aria-label="Mettre en pause le défilement">
+                <svg aria-hidden="true"><use href="#i-pause" /></svg>
+              </button>
+            </div>
+            <div class="carousel-progress" aria-hidden="true"><i></i></div>
           </div>
         </div>
       </section>
@@ -274,6 +308,7 @@
 
           <div class="section-head reveal" style="margin-top: 72px; margin-bottom: 0">
             <h3>Dans la langue de votre choix</h3>
+            <p>Les conseils traduits et l’explication de chaque écran s’écoutent en hausa et en zarma, avec de vraies voix enregistrées.</p>
             <div class="langs">
               <span class="lang">Français</span>
               <span class="lang">Hausa</span>
@@ -343,9 +378,11 @@
             <details class="reveal">
               <summary>Qui peut voir mes informations de grossesse ?</summary>
               <p>
-                Vous seule, depuis votre compte. Nos équipes techniques n'y accèdent que lorsque c'est strictement
-                nécessaire au fonctionnement ou à la sécurité du service. Rien n'est partagé à des fins
-                publicitaires. Tous les détails figurent dans notre
+                Vous, depuis votre compte. Si un agent communautaire vous suit, il voit les signes inquiétants que vous
+                signalez pour pouvoir vous rappeler, mais votre suivi de grossesse seulement si vous l'avez autorisé
+                dans l'application ; vous pouvez retirer cet accord à tout moment. Nos équipes techniques n'y accèdent
+                que lorsque c'est nécessaire au fonctionnement ou à la sécurité du service, et rien n'est partagé à des
+                fins publicitaires. Tous les détails figurent dans notre
                 <a href="/confidentialite">politique de confidentialité</a>.
               </p>
             </details>
