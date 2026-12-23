@@ -10,6 +10,8 @@ export interface ZoneView {
   type: ZoneType;
   parent: string | null;
   actif: boolean;
+  /** Unité d'organisation DHIS2 correspondante (null tant qu'elle n'est pas renseignée). */
+  codeDhis2: string | null;
   /** Chemin complet, ex. « Niamey › Commune V › Lazaret ». */
   chemin: string;
   niveau: number;
@@ -37,6 +39,7 @@ export async function tree(filter: { actifSeulement?: boolean } = {}): Promise<Z
           type: zone.type as ZoneType,
           parent: zone.parent?.toString() ?? null,
           actif,
+          codeDhis2: zone.codeDhis2 ?? null,
           chemin: path.join(SEPARATOR),
           niveau: path.length - 1,
         });
@@ -95,14 +98,32 @@ function duplicate(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: number }).code === 11000;
 }
 
-export async function create(input: { nom: string; type: ZoneType; parent?: string }): Promise<ZoneView> {
+/** Doublon : même nom au même endroit, ou code DHIS2 déjà pris par une autre zone. */
+function duplicateError(error: unknown): AppError {
+  const keys = (error as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
+  return 'codeDhis2' in keys
+    ? AppError.validation('Données invalides.', {
+        codeDhis2: 'Ce code DHIS2 est déjà utilisé par une autre zone.',
+      })
+    : AppError.validation('Données invalides.', { nom: 'Cette zone existe déjà à cet endroit.' });
+}
+
+export async function create(input: {
+  nom: string;
+  type: ZoneType;
+  parent?: string;
+  codeDhis2?: string | null;
+}): Promise<ZoneView> {
   await assertParent(input.parent);
   try {
-    const zone = await Zone.create({ ...input, parent: input.parent || undefined });
+    const zone = await Zone.create({
+      ...input,
+      parent: input.parent || undefined,
+      codeDhis2: input.codeDhis2 || undefined,
+    });
     return (await tree()).find((z) => z.id === zone._id.toString())!;
   } catch (error) {
-    if (duplicate(error))
-      throw AppError.validation('Données invalides.', { nom: 'Cette zone existe déjà à cet endroit.' });
+    if (duplicate(error)) throw duplicateError(error);
     throw error;
   }
 }
@@ -113,7 +134,13 @@ export async function create(input: { nom: string; type: ZoneType; parent?: stri
  */
 export async function update(
   zoneId: string,
-  input: { nom?: string; type?: ZoneType; parent?: string | null; actif?: boolean },
+  input: {
+    nom?: string;
+    type?: ZoneType;
+    parent?: string | null;
+    actif?: boolean;
+    codeDhis2?: string | null;
+  },
 ): Promise<ZoneView> {
   const zone = await Zone.findById(zoneId);
   if (!zone) throw AppError.notFound('Zone introuvable.');
@@ -122,11 +149,11 @@ export async function update(
   if (input.type !== undefined) zone.type = input.type;
   if (input.actif !== undefined) zone.actif = input.actif;
   if (input.parent !== undefined) zone.set('parent', input.parent ?? undefined);
+  if (input.codeDhis2 !== undefined) zone.set('codeDhis2', input.codeDhis2 || undefined);
   try {
     await zone.save();
   } catch (error) {
-    if (duplicate(error))
-      throw AppError.validation('Données invalides.', { nom: 'Cette zone existe déjà à cet endroit.' });
+    if (duplicate(error)) throw duplicateError(error);
     throw error;
   }
   await refreshUserLabels(await withDescendants(zoneId));

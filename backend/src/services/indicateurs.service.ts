@@ -30,6 +30,8 @@ export interface IndicatorFilter {
   secteur?: string;
   /** Zone de la liste, sous-zones comprises. */
   zone?: string;
+  /** Liste exacte de zones, sans y ajouter leurs sous-zones (export DHIS2). */
+  zones?: Types.ObjectId[];
 }
 
 /** Période par défaut : les 12 derniers mois jusqu'à aujourd'hui. */
@@ -53,8 +55,8 @@ const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$
 
 /** Bénéficiaires concernées par le filtre (null = toutes, pas de restriction). */
 async function population(filter: IndicatorFilter): Promise<Types.ObjectId[] | null> {
-  if (!filter.relais && !filter.secteur && !filter.zone) return null;
-  const zones = filter.zone ? await zoneService.withDescendants(filter.zone) : null;
+  if (!filter.relais && !filter.secteur && !filter.zone && !filter.zones) return null;
+  const zones = filter.zones ?? (filter.zone ? await zoneService.withDescendants(filter.zone) : null);
   return User.find({
     role: 'user',
     ...(zones ? { zone: { $in: zones } } : {}),

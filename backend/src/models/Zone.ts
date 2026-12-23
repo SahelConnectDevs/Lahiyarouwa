@@ -17,11 +17,22 @@ const zoneSchema = new Schema(
     type: { type: String, enum: ZONE_TYPES, required: true },
     parent: { type: Schema.Types.ObjectId, ref: 'Zone', index: true },
     actif: { type: Boolean, default: true },
+    /**
+     * Identifiant de l'unité d'organisation correspondante dans le DHIS2
+     * national (UID ou code, selon DHIS2_ID_SCHEME). Sert à l'export ADX des
+     * indicateurs (services/dhis2.service.ts, NORMES.md étape 4).
+     */
+    codeDhis2: { type: String, trim: true, maxlength: 50 },
   },
   baseSchemaOptions,
 );
 
 // Deux zones sœurs ne portent pas le même nom.
+// Deux zones ne peuvent pas pointer vers la même unité DHIS2.
+zoneSchema.index(
+  { codeDhis2: 1 },
+  { unique: true, partialFilterExpression: { codeDhis2: { $type: 'string' } }, name: 'code_dhis2_unique' },
+);
 zoneSchema.index({ parent: 1, nom: 1 }, { unique: true, collation: { locale: 'fr', strength: 1 } });
 
 export type ZoneDocument = HydratedDocumentFromSchema<typeof zoneSchema>;

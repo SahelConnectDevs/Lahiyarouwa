@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { api, download, errorMessage } from '../api/client';
-import type { Agent, AgentActivity, Indicators, MonthlyRow, Rate } from '../api/types';
+import type { Agent, AgentActivity, Dhis2Status, Indicators, MonthlyRow, Rate } from '../api/types';
 import { Empty, ErrorBox, Loading, PageHeader, StatCard } from '../components/ui';
 import { ZoneSelect } from '../components/ZoneSelect';
 import { useApi } from '../hooks/useApi';
@@ -232,6 +232,8 @@ export function IndicatorsPage() {
             </div>
           ))}
       </section>
+
+      <Dhis2Export />
     </>
   );
 }
@@ -420,6 +422,78 @@ function MonthlyChart({ rows }: { rows: MonthlyRow[] }) {
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Mois « AAAA-MM » à l'heure du Niger, décalé de `offset` mois. */
+function nigerMonth(offset = 0, now = new Date()): string {
+  const [year, month] = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Africa/Niamey' })
+    .format(now)
+    .split('-')
+    .map(Number) as [number, number];
+  const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+  return date.toISOString().slice(0, 7);
+}
+
+/**
+ * Export mensuel au format IHE ADX pour le DHIS2 national (NORMES.md, étape 4).
+ * Des agrégats par zone codée, jamais de données individuelles.
+ */
+function Dhis2Export() {
+  const status = useApi((signal) => api<Dhis2Status>('/admin/dhis2/configuration', { signal }), 'dhis2-status');
+  const [mois, setMois] = useState(() => nigerMonth(-1));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const s = status.data;
+
+  async function exportAdx() {
+    setBusy(true);
+    setError(null);
+    try {
+      await download('/admin/exports/dhis2.adx', { mois });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2 className="section-title">Export DHIS2 (format ADX)</h2>
+      <p className="muted small">
+        Les indicateurs d’un mois, par zone, au format standard IHE ADX, à importer dans le DHIS2 national. Seules les
+        zones qui ont un code DHIS2 (page Zones) et les indicateurs reliés à un élément de données du Ministère sont
+        envoyés. Ce sont des nombres agrégés : aucune donnée individuelle.
+      </p>
+      {status.error && <ErrorBox message={status.error} onRetry={status.reload} />}
+      {s && (
+        <>
+          <p className="small">
+            Zones reliées : <strong>{s.zonesAvecCode}</strong> · indicateurs reliés :{' '}
+            <strong>
+              {s.elementsRelies} / {s.elements.length}
+            </strong>{' '}
+            · data set : <strong>{s.dataSet ?? '—'}</strong>
+          </p>
+          {!s.pret && (
+            <p className="small">
+              Pas encore prêt. Il manque : {s.manque.join(' ; ')}.
+            </p>
+          )}
+          <div className="export-row">
+            <label className="field">
+              <span>Mois</span>
+              <input type="month" value={mois} max={nigerMonth()} onChange={(e) => e.target.value && setMois(e.target.value)} />
+            </label>
+            <button type="button" className="btn btn-small" disabled={busy || !s.pret} onClick={exportAdx}>
+              {busy ? 'Export…' : 'Télécharger le fichier ADX'}
+            </button>
+          </div>
+        </>
+      )}
+      {error && <ErrorBox message={error} />}
     </section>
   );
 }

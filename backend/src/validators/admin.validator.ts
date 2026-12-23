@@ -95,6 +95,12 @@ export const zoneValidator = (partial: boolean) => [
   req(body('type'), partial).isIn(ZONE_TYPES).withMessage('Type invalide.'),
   nullable('parent', (v) => typeof v === 'string' && /^[a-f\d]{24}$/i.test(v), 'Zone parente invalide.'),
   body('actif').optional().isBoolean({ strict: true }).withMessage('actif doit valoir true ou false.'),
+  // UID DHIS2 (11 caractères) ou code d'unité d'organisation ; "" ou null efface.
+  nullable(
+    'codeDhis2',
+    (v) => typeof v === 'string' && /^[A-Za-z0-9_.-]{0,50}$/.test(v.trim()),
+    'Code DHIS2 invalide (lettres, chiffres, « _ », « . », « - », 50 caractères maximum).',
+  ),
 ];
 
 // --- Indicateurs et exports -------------------------------------------------
@@ -236,4 +242,21 @@ export const cpnStepValidator = (partial: boolean) => [
   ...stringList('examens'),
   ...stringList('aApporter'),
   body('actif').optional().isBoolean({ strict: true }),
+];
+
+// --- DHIS2 -------------------------------------------------------------------
+
+/** Mois « AAAA-MM » de l'export ADX, pas dans le futur (heure du Niger). */
+export const dhis2ExportValidator = [
+  query('mois')
+    .matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .withMessage('Mois invalide (AAAA-MM).')
+    .bail()
+    .custom((mois: string) => {
+      const current = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Africa/Niamey' })
+        .format(new Date())
+        .slice(0, 7);
+      return mois <= current;
+    })
+    .withMessage('Ce mois n’est pas encore commencé.'),
 ];

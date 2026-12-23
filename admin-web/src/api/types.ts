@@ -421,9 +421,22 @@ export interface Zone {
   actif: boolean;
   chemin: string;
   niveau: number;
+  /** Unité d'organisation du DHIS2 national (UID ou code), null si non reliée. */
+  codeDhis2: string | null;
 }
 
 export interface AdminZone extends Zone {
   beneficiaires: number;
   agents: number;
+}
+
+/** État de la correspondance avec le DHIS2 national (GET /admin/dhis2/configuration). */
+export interface Dhis2Status {
+  dataSet: string | null;
+  idScheme: 'UID' | 'CODE';
+  elements: { cle: string; libelle: string; definition: string; dataElement: string | null }[];
+  elementsRelies: number;
+  zonesAvecCode: number;
+  pret: boolean;
+  manque: string[];
 }

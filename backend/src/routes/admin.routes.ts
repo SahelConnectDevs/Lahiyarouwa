@@ -18,6 +18,7 @@ import {
   auditListValidator,
   createUserValidator,
   cpnStepValidator,
+  dhis2ExportValidator,
   indicatorsQueryValidator,
   listAlertsValidator,
   listUsersValidator,
@@ -71,6 +72,9 @@ router.get(
   audit('export.agents'),
   admin.exportAgents,
 );
+// Agrégats au format IHE ADX pour le DHIS2 national (NORMES.md, étape 4).
+router.get('/dhis2/configuration', admin.dhis2Status);
+router.get('/exports/dhis2.adx', dhis2ExportValidator, validate, audit('export.dhis2'), admin.exportDhis2);
 // Liste nominative : chaque export est journalisé.
 router.get(
   '/exports/beneficiaires.csv',

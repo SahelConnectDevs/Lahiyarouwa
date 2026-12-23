@@ -79,6 +79,7 @@ export function ZonesPage() {
                 <tr>
                   <th>Zone</th>
                   <th>Type</th>
+                  <th>Code DHIS2</th>
                   <th className="num">Femmes</th>
                   <th className="num">Agents</th>
                   <th>État</th>
@@ -95,6 +96,7 @@ export function ZonesPage() {
                       </span>
                     </td>
                     <td>{TYPE_LABELS[z.type]}</td>
+                    <td>{z.codeDhis2 ? <code>{z.codeDhis2}</code> : <span className="muted">—</span>}</td>
                     <td className="num">
                       {z.beneficiaires > 0 ? <Link to={`/indicateurs?zone=${z.id}`}>{z.beneficiaires}</Link> : 0}
                     </td>
@@ -122,6 +124,8 @@ export function ZonesPage() {
         ))}
       <p className="muted small">
         Une zone désactivée n’est plus proposée mais garde ses comptes. Une zone ne peut être supprimée que si elle est vide.
+        Le code DHIS2 relie la zone à l’unité d’organisation correspondante du DHIS2 national, pour l’export des
+        indicateurs (page Indicateurs).
       </p>
 
       <Modal
@@ -151,6 +155,7 @@ function ZoneForm({ editing, zones, onDone }: { editing: Editing; zones: AdminZo
     zone?.type ?? (editing.mode === 'create' && editing.parent ? CHILD_TYPE[editing.parent.type] : 'region'),
   );
   const [parent, setParent] = useState(zone?.parent ?? (editing.mode === 'create' ? (editing.parent?.id ?? '') : ''));
+  const [codeDhis2, setCodeDhis2] = useState(zone?.codeDhis2 ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -162,9 +167,15 @@ function ZoneForm({ editing, zones, onDone }: { editing: Editing; zones: AdminZo
     setError(null);
     try {
       if (zone) {
-        await api(`/admin/zones/${zone.id}`, { method: 'PATCH', body: { nom: nom.trim(), type, parent: parent || null } });
+        await api(`/admin/zones/${zone.id}`, {
+          method: 'PATCH',
+          body: { nom: nom.trim(), type, parent: parent || null, codeDhis2: codeDhis2.trim() || null },
+        });
       } else {
-        await api('/admin/zones', { method: 'POST', body: { nom: nom.trim(), type, ...(parent && { parent }) } });
+        await api('/admin/zones', {
+          method: 'POST',
+          body: { nom: nom.trim(), type, ...(parent && { parent }), ...(codeDhis2.trim() && { codeDhis2: codeDhis2.trim() }) },
+        });
       }
       onDone();
     } catch (err) {
@@ -207,6 +218,16 @@ function ZoneForm({ editing, zones, onDone }: { editing: Editing; zones: AdminZo
               ))}
           </select>
           {errors.parent && <small className="field-error">{errors.parent}</small>}
+        </label>
+        <label className="field field-wide">
+          <span>Code DHIS2 (unité d’organisation)</span>
+          <input
+            value={codeDhis2}
+            maxLength={50}
+            placeholder="Fourni par le Ministère — laisser vide si inconnu"
+            onChange={(e) => setCodeDhis2(e.target.value)}
+          />
+          {errors.codeDhis2 && <small className="field-error">{errors.codeDhis2}</small>}
         </label>
       </div>
       <div className="form-actions">

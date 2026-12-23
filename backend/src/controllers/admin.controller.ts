@@ -5,6 +5,7 @@ import type { Role } from '../models/User';
 import * as adminService from '../services/admin.service';
 import * as alerteService from '../services/alerte.service';
 import * as auditService from '../services/audit.service';
+import * as dhis2Service from '../services/dhis2.service';
 import * as systemService from '../services/system.service';
 import * as zoneService from '../services/zone.service';
 import * as exportsService from '../services/exports.service';
@@ -78,6 +79,26 @@ export const exportBeneficiaries = asyncHandler(async (req: Request, res: Respon
   const filter = indicatorFilter(req);
   const today = new Date().toISOString().slice(0, 10);
   sendCsv(res, `beneficiaires_${today}.csv`, await exportsService.beneficiariesCsv(filter));
+});
+
+/** État de la correspondance avec le DHIS2 national. */
+export const dhis2Status = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await dhis2Service.status());
+});
+
+/** Indicateurs d'un mois au format IHE ADX, à importer dans DHIS2. */
+export const exportDhis2 = asyncHandler(async (req: Request, res: Response) => {
+  const { mois } = queryData<{ mois: string }>(req);
+  // Générer avant de poser les en-têtes : une erreur doit repartir en JSON.
+  const adx = await dhis2Service.adxExport(mois);
+  res
+    .status(200)
+    .set({
+      'Content-Type': 'application/adx+xml; charset=utf-8',
+      'Content-Disposition': `attachment; filename="dhis2_${mois}.adx.xml"`,
+      'Cache-Control': 'no-store',
+    })
+    .send(adx);
 });
 
 // --- Zones -------------------------------------------------------------------

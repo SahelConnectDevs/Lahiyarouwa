@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
+> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
 
 ---
 
@@ -16,7 +16,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 2 | **Terminologies** LOINC, CVX, ATC | ✅ Fait pour les données exposées | `backend/src/services/fhir/terminology.ts` |
 | 3 | Validation officielle des ressources FHIR | ✅ Fait : 0 erreur | [Étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7) |
 | 3 bis | Codes locaux publiés et narratif des ressources | ✅ Fait (redirection du site à téléverser) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
-| 4 | **DHIS2 / ADX** — remontée des indicateurs | ⏳ À faire (bloqué : codes DHIS2 du Ministère) | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
+| 4 | **DHIS2 / ADX** — remontée des indicateurs | 🟡 Préparé : export ADX prêt, codes du Ministère à saisir | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Partiel (zones exposées en `Location`) | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | ⏳ À faire | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | ⏳ À faire (dépend du pays) | [Étape 7](#étape-7--identifiant-de-la-patiente) |
@@ -190,15 +190,24 @@ Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
 - le **code d'unité d'organisation** (orgUnit) de chaque zone ou structure du pilote ;
 - la période attendue (mensuelle, `AAAAMM`) et les règles de validation.
 
-**Comment**
-1. Ajouter un champ `codeDhis2` au modèle `Zone`, éditable dans l'admin web (page Zones).
-2. Créer une table de correspondance indicateur → data element (fichier de configuration, sans secret).
-3. Écrire `services/dhis2.service.ts`, qui produit le format **ADX** (profil IHE, XML) et/ou le JSON `dataValueSets` de DHIS2, par mois et par orgUnit, à partir de `indicateurs.service`.
-4. Ajouter d'abord un **export manuel** dans l'admin (`GET /admin/exports/dhis2.adx`, audité, `Cache-Control: no-store`), puis seulement un **envoi automatique** mensuel par une tâche PM2, comme `lahiyarouwa-notifications`.
-5. Mettre les identifiants DHIS2 dans le `.env` du VPS (`DHIS2_URL`, `DHIS2_USER`, `DHIS2_PASSWORD`), jamais dans le dépôt.
-6. Tester sur une **instance DHIS2 de test** du Ministère avant la production.
+> 🟡 **Préparé le 23/12/2026** (tout ce qui ne dépend pas du Ministère). L'export reste désactivé tant que les codes ne sont pas saisis.
 
-> Seuls des **agrégats** partent vers DHIS2, jamais de données individuelles.
+**Ce qui a été fait**
+1. **Code DHIS2 des zones** : champ `codeDhis2` du modèle `Zone` (UID ou code d'unité d'organisation, unique, facultatif), éditable dans l'admin web (page Zones, colonne et champ « Code DHIS2 »).
+2. **Table de correspondance** : `backend/src/config/dhis2.ts`. Elle liste 16 indicateurs (des **nombres**, jamais des taux : DHIS2 calcule les taux lui-même), chacun avec sa définition côté plateforme et un `dataElement` à `null`. Le `dataSet` est à `null` aussi. Ce ne sont pas des secrets.
+3. **Export ADX manuel** : `GET /api/admin/exports/dhis2.adx?mois=AAAA-MM` (admin, audité `export.dhis2`, `Cache-Control: no-store`), produit par `services/dhis2.service.ts` au format **IHE ADX** (`urn:ihe:qrph:adx:2015`, période `AAAA-MM-01/P1M`). Dans l'admin : page Indicateurs, bloc « Export DHIS2 (format ADX) », avec l'état de la configuration (`GET /api/admin/dhis2/configuration`). Tant qu'il manque le data set, un data element ou un code de zone, l'export répond 503 avec la liste de ce qui manque.
+4. **Pas de double compte** : chaque bénéficiaire est comptée une seule fois, dans la zone codée **la plus précise** qui la contient. Une zone codée reçoit ses bénéficiaires et celles de ses sous-zones sans code, mais pas celles d'une sous-zone qui a son propre code. DHIS2 refait lui-même les totaux vers le haut. Les bénéficiaires hors de toute zone codée ne sont pas exportées.
+5. Tests : `backend/tests/dhis2.test.ts` (code de zone, configuration incomplète, document ADX sans double compte ni donnée nominative, validation du mois, accès admin, bornes du mois à l'heure du Niger).
+
+**Ce qui reste, une fois les codes reçus**
+1. Remplir `backend/src/config/dhis2.ts` : `dataSet`, `idScheme` (`UID` ou `CODE`) et le `dataElement` de chaque indicateur. **Ne relier un indicateur que si sa définition est la même que celle du data element**, avec l'accord écrit du Ministère : par exemple, un data element « CPN1 » du registre des centres de santé compte des consultations faites au centre, alors que la plateforme compte les CPN que les femmes ont saisies. Laisser `null` ce qui ne correspond pas.
+2. Saisir le code DHIS2 de chaque zone du pilote (page Zones), puis déployer.
+3. Télécharger un fichier ADX et l'importer à la main sur l'**instance DHIS2 de test** du Ministère (*Import/Export › Data import*, format ADX, avec *ID scheme* = CODE si les codes ne sont pas des UID), en *dry run* d'abord. Corriger jusqu'à 0 conflit.
+4. Seulement ensuite, l'**envoi automatique** mensuel : tâche PM2 comme `lahiyarouwa-notifications`, qui poste le fichier sur `POST {DHIS2_URL}/api/dataValueSets` (Content-Type `application/adx+xml`), avec un compte technique aux droits limités à ce data set. Mettre `DHIS2_URL`, `DHIS2_USER`, `DHIS2_PASSWORD` dans le `.env` du VPS, jamais dans le dépôt. Journaliser chaque envoi et son résumé d'import.
+
+**Précautions**
+- Seuls des **agrégats** partent vers DHIS2, jamais de données individuelles.
+- **Petits effectifs** : dans un quartier ou une case de santé, un chiffre de 1 peut désigner une femme reconnaissable (par exemple « 1 signe de danger »). Préférer des codes au niveau de l'aire de santé ou de la commune, et demander au Ministère sa règle sur les petits effectifs.
 
 ### Étape 5 — Relier les zones aux référentiels officiels (IHE mCSD)
 
@@ -206,7 +215,7 @@ Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
 
 **Comment**
 1. Obtenir la liste officielle des structures de santé (souvent les orgUnits du DHIS2 national) et ses codes.
-2. Ajouter à `Zone` un identifiant officiel (`identifier` en FHIR), et un type `structure` pour les centres de santé.
+2. Exposer le `codeDhis2` des zones (déjà saisi à l'étape 4) comme `identifier` de la `Location` FHIR, et ajouter un type `structure` pour les centres de santé.
 3. Permettre à une alerte, une CPN ou un vaccin de pointer vers une structure plutôt qu'un texte libre (`lieu`).
 4. Exposer `Organization` et `Location` selon le profil IHE **mCSD**.
 
