@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) faite dans le code, **à déployer**, et redirection du site vitrine **à téléverser**.
+> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
 
 ---
 
@@ -15,7 +15,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 1 | **HL7 FHIR R4** — lecture du dossier | ✅ Fait (lecture seule) | `backend/src/services/fhir*`, `/api/fhir` |
 | 2 | **Terminologies** LOINC, CVX, ATC | ✅ Fait pour les données exposées | `backend/src/services/fhir/terminology.ts` |
 | 3 | Validation officielle des ressources FHIR | ✅ Fait : 0 erreur | [Étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7) |
-| 3 bis | Codes locaux publiés et narratif des ressources | ✅ Fait (à déployer) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
+| 3 bis | Codes locaux publiés et narratif des ressources | ✅ Fait (redirection du site à téléverser) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
 | 4 | **DHIS2 / ADX** — remontée des indicateurs | ⏳ À faire (bloqué : codes DHIS2 du Ministère) | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Partiel (zones exposées en `Location`) | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | ⏳ À faire | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
@@ -168,7 +168,7 @@ Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
 
 ### Étape 3 bis — Publier les codes locaux et le narratif
 
-> ✅ **Fait le 23/12/2026** dans le code — à déployer (backend) et à téléverser (site vitrine).
+> ✅ **Fait et déployé le 23/12/2026.** Reste à téléverser `website/.htaccess` sur Hostinger : tant que ce n'est pas fait, `https://lahiyarouwadayaro.com/fhir/CodeSystem/…` répond 404.
 
 **Ce qui a été fait**
 1. **Codes locaux publiés** : `GET /api/fhir/CodeSystem` et `/CodeSystem/{vaccin|methode-pf|signe-danger|consultation|episode|type-zone}` (public, sans donnée personnelle). Les vaccins, méthodes de PF et étapes CPN sont lus dans les catalogues que l'admin modifie, donc toujours à jour.
