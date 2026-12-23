@@ -10,6 +10,7 @@ import notificationRoutes from './notification.routes';
 import nutritionRoutes from './nutrition.routes';
 import contractionRoutes from './contraction.routes';
 import enfantRoutes from './enfant.routes';
+import fhirRoutes from './fhir.routes';
 import grossesseRoutes from './grossesse.routes';
 import planificationRoutes from './planification.routes';
 import rappelRoutes from './rappel.routes';
@@ -36,6 +37,8 @@ router.use('/assistant', assistantRoutes);
 router.use('/relais', relaisRoutes);
 router.use('/vocaux', voiceRoutes);
 router.use('/admin', adminRoutes);
+// Façade FHIR R4 en lecture seule (normes d'interopérabilité, voir NORMES.md).
+router.use('/fhir', fhirRoutes);
 
 // Restent à brancher sur le même modèle (un router dédié, des validators,
 // un controller fin, un service) : messages vocaux

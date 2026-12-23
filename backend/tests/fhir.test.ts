@@ -1,0 +1,242 @@
+import request from 'supertest';
+
+import { seedContent } from '../src/scripts/seed';
+import { VACCINE_CODES, splitVaccineCode, vaccineCodings } from '../src/services/fhir/terminology';
+import { Zone } from '../src/models/Zone';
+import { VACCINES } from '../src/scripts/seedData';
+import {
+  app,
+  assignToRelais,
+  bearer,
+  isoDaysAgo,
+  loginAdmin,
+  registerRelais,
+  registerUser,
+  useTestDatabase,
+} from './helpers';
+
+useTestDatabase();
+
+beforeEach(async () => {
+  await seedContent();
+});
+
+type Resource = { resourceType: string; id: string; [key: string]: unknown };
+type Bundle = {
+  resourceType: 'Bundle';
+  type: string;
+  total: number;
+  entry: { fullUrl: string; resource: Resource }[];
+};
+
+const resources = (bundle: Bundle) => bundle.entry.map((e) => e.resource);
+const ofType = (bundle: Bundle, type: string) => resources(bundle).filter((r) => r.resourceType === type);
+
+/** Une bénéficiaire avec grossesse, CPN, enfant vacciné, méthode de PF et alerte. */
+async function fullRecord() {
+  const woman = await registerUser({ name: 'Aïcha' });
+  const auth = bearer(woman.token);
+  await request(app)
+    .put('/api/grossesse')
+    .set(auth)
+    .send({ ddr: isoDaysAgo(20 * 7) })
+    .expect(201);
+  await request(app)
+    .put('/api/grossesse/cpn/1')
+    .set(auth)
+    .send({ effectuee: true, date: isoDaysAgo(60) })
+    .expect(200);
+  const child = await request(app)
+    .post('/api/enfants')
+    .set(auth)
+    .send({ prenom: 'Ali', dateNaissance: isoDaysAgo(120), sexe: 'M', poidsNaissanceGrammes: 3200 })
+    .expect(201);
+  const vaccins = await request(app).get('/api/vaccins?cible=enfant').set(auth);
+  const penta2 = vaccins.body.find((v: { code: string }) => v.code === 'penta-2');
+  await request(app)
+    .post('/api/vaccinations')
+    .set(auth)
+    .send({ vaccin: penta2.id, enfant: child.body.id, date: isoDaysAgo(50), lieu: 'CSI Lazaret' })
+    .expect(201);
+  await request(app)
+    .post('/api/planification/ma-methode')
+    .set(auth)
+    .send({ methode: 'injectable', dateDebut: isoDaysAgo(30) })
+    .expect(201);
+  await request(app)
+    .post('/api/alertes')
+    .set(auth)
+    .send({ signe: 'Forte fièvre', details: 'Depuis hier' })
+    .expect(201);
+  return { ...woman, childId: child.body.id as string };
+}
+
+describe('FHIR : déclaration de capacités', () => {
+  it('répond sans authentification, en application/fhir+json', async () => {
+    const response = await request(app).get('/api/fhir/metadata');
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/application\/fhir\+json/);
+    expect(response.body.resourceType).toBe('CapabilityStatement');
+    expect(response.body.fhirVersion).toBe('4.0.1');
+    const types = response.body.rest[0].resource.map((r: { type: string }) => r.type);
+    expect(types).toEqual(expect.arrayContaining(['Patient', 'Immunization', 'Observation', 'Location']));
+  });
+});
+
+describe('FHIR : dossier de la bénéficiaire', () => {
+  it('renvoie tout le dossier en Bundle avec des codes standard', async () => {
+    const { token, userId, childId } = await fullRecord();
+    const response = await request(app).get(`/api/fhir/Patient/${userId}/$everything`).set(bearer(token));
+
+    expect(response.status).toBe(200);
+    const bundle = response.body as Bundle;
+    expect(bundle.type).toBe('searchset');
+    expect(bundle.total).toBe(bundle.entry.length);
+    for (const entry of bundle.entry) {
+      expect(entry.fullUrl).toMatch(
+        new RegExp(`/api/fhir/${entry.resource.resourceType}/${entry.resource.id}$`),
+      );
+    }
+
+    const patients = ofType(bundle, 'Patient');
+    expect(patients.map((p) => p.id).sort()).toEqual([userId, childId].sort());
+    expect(patients.find((p) => p.id === userId)).toMatchObject({
+      gender: 'female',
+      name: [{ text: 'Aïcha' }],
+    });
+    expect(patients.find((p) => p.id === childId)).toMatchObject({ gender: 'male' });
+    expect(ofType(bundle, 'RelatedPerson')[0]).toMatchObject({
+      patient: { reference: `Patient/${childId}` },
+      relationship: [{ coding: [{ code: 'MTH' }] }],
+    });
+
+    const episode = ofType(bundle, 'EpisodeOfCare')[0];
+    expect(episode).toMatchObject({ status: 'active', patient: { reference: `Patient/${userId}` } });
+    expect(ofType(bundle, 'Encounter')).toHaveLength(1);
+
+    const loincCodes = ofType(bundle, 'Observation').flatMap((o) =>
+      ((o.code as { coding: { system: string; code: string }[] }).coding ?? [])
+        .filter((c) => c.system === 'http://loinc.org')
+        .map((c) => c.code),
+    );
+    expect(loincCodes).toEqual(expect.arrayContaining(['8665-2', '11779-6', '49051-6', '8339-4', '8659-5']));
+
+    const immunization = ofType(bundle, 'Immunization')[0];
+    expect(immunization).toMatchObject({
+      status: 'completed',
+      patient: { reference: `Patient/${childId}` },
+      primarySource: false,
+      protocolApplied: [{ doseNumberPositiveInt: 2 }],
+      location: { display: 'CSI Lazaret' },
+    });
+    const systems = (immunization?.vaccineCode as { coding: { system: string; code: string }[] }).coding;
+    expect(systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ system: 'http://hl7.org/fhir/sid/cvx', code: '198' }),
+        expect.objectContaining({ system: 'http://www.whocc.no/atc', code: 'J07CA11' }),
+      ]),
+    );
+  });
+
+  it("limite le dossier d'un enfant à ce qui le concerne", async () => {
+    const { token, childId } = await fullRecord();
+    const response = await request(app).get(`/api/fhir/Patient/${childId}/$everything`).set(bearer(token));
+    expect(response.status).toBe(200);
+    const types = resources(response.body)
+      .map((r) => r.resourceType)
+      .sort();
+    expect(types).toEqual(['Immunization', 'Observation', 'Patient', 'RelatedPerson']);
+  });
+
+  it('cherche par type et par patient, sous les deux formes admises', async () => {
+    const { token, userId } = await fullRecord();
+    const plain = await request(app).get(`/api/fhir/Observation?patient=${userId}`).set(bearer(token));
+    const prefixed = await request(app)
+      .get(`/api/fhir/Observation?patient=Patient/${userId}`)
+      .set(bearer(token));
+    expect(plain.status).toBe(200);
+    expect(plain.body.total).toBeGreaterThan(0);
+    expect(prefixed.body.total).toBe(plain.body.total);
+    expect(resources(plain.body).every((r) => r.resourceType === 'Observation')).toBe(true);
+
+    const patient = await request(app).get(`/api/fhir/Patient/${userId}`).set(bearer(token));
+    expect(patient.status).toBe(200);
+    expect(patient.body.resourceType).toBe('Patient');
+  });
+});
+
+describe('FHIR : contrôle des accès', () => {
+  it("refuse le dossier d'une autre femme (404, sans révéler qu'il existe)", async () => {
+    const owner = await fullRecord();
+    const other = await registerUser({ name: 'Fati' });
+    const response = await request(app)
+      .get(`/api/fhir/Patient/${owner.userId}/$everything`)
+      .set(bearer(other.token));
+    expect(response.status).toBe(404);
+    expect(response.body.resourceType).toBe('OperationOutcome');
+    expect(response.body.issue[0].code).toBe('not-found');
+  });
+
+  it("n'ouvre le dossier à l'agent qu'avec le consentement de la bénéficiaire", async () => {
+    const woman = await fullRecord();
+    const agent = await registerRelais();
+    const url = `/api/fhir/Patient/${woman.userId}/$everything`;
+
+    await assignToRelais(woman.userId, agent.userId, false);
+    expect((await request(app).get(url).set(bearer(agent.token))).status).toBe(404);
+
+    await assignToRelais(woman.userId, agent.userId, true);
+    const response = await request(app).get(url).set(bearer(agent.token));
+    expect(response.status).toBe(200);
+    expect(ofType(response.body, 'Practitioner')[0]).toMatchObject({ id: agent.userId });
+    expect(ofType(response.body, 'Patient').find((p) => p.id === woman.userId)).toMatchObject({
+      generalPractitioner: [{ reference: `Practitioner/${agent.userId}` }],
+    });
+  });
+
+  it('ferme le suivi de santé aux administrateurs, mais leur ouvre les zones', async () => {
+    const woman = await fullRecord();
+    const { token } = await loginAdmin();
+    const record = await request(app).get(`/api/fhir/Patient/${woman.userId}`).set(bearer(token));
+    expect(record.status).toBe(403);
+    expect(record.body.resourceType).toBe('OperationOutcome');
+
+    const region = await Zone.create({ nom: 'Maradi', type: 'region' });
+    await Zone.create({ nom: 'Dakoro', type: 'departement', parent: region._id });
+    const locations = await request(app).get('/api/fhir/Location').set(bearer(token));
+    expect(locations.status).toBe(200);
+    const dakoro = resources(locations.body).find((r) => r.name === 'Dakoro');
+    expect(dakoro).toMatchObject({ partOf: { reference: `Location/${region._id.toString()}` } });
+  });
+
+  it('exige une connexion et répond en OperationOutcome', async () => {
+    const response = await request(app).get('/api/fhir/Location');
+    expect(response.status).toBe(401);
+    expect(response.body.issue[0].code).toBe('login');
+  });
+
+  it('rejette un type ou une opération non pris en charge', async () => {
+    const { token, userId } = await registerUser();
+    const badType = await request(app).get(`/api/fhir/Medication?patient=${userId}`).set(bearer(token));
+    expect(badType.status).toBe(422);
+    expect(badType.body.resourceType).toBe('OperationOutcome');
+    const badOperation = await request(app).get(`/api/fhir/Patient/${userId}/$summary`).set(bearer(token));
+    expect(badOperation.status).toBe(422);
+  });
+});
+
+describe('FHIR : terminologies', () => {
+  it('donne un code standard à chaque famille de vaccin du calendrier de départ', () => {
+    for (const vaccine of VACCINES) {
+      const famille = splitVaccineCode(vaccine.code).famille;
+      expect(VACCINE_CODES[famille]).toBeDefined();
+      expect(vaccineCodings(vaccine.code, vaccine.nom).length).toBeGreaterThan(1);
+    }
+  });
+
+  it('sépare famille et numéro de dose', () => {
+    expect(splitVaccineCode('penta-2')).toEqual({ famille: 'penta', dose: 2 });
+    expect(splitVaccineCode('vpo-0')).toEqual({ famille: 'vpo', dose: 0 });
+    expect(splitVaccineCode('bcg')).toEqual({ famille: 'bcg', dose: null });
+  });
+});
