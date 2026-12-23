@@ -23,6 +23,8 @@ import { VaccinationRecord } from '../models/VaccinationRecord';
 import { Vaccine } from '../models/Vaccine';
 import { Zone } from '../models/Zone';
 import { AppError } from '../utils/AppError';
+import { CODE_SYSTEM_IDS, codeSystem, type CodeSystemId } from './fhir/codeSystems';
+import { withNarrative } from './fhir/narrative';
 import * as fhir from './fhir/resources';
 import type { FhirResource } from './fhir/resources';
 
@@ -120,7 +122,7 @@ async function motherRecord(mother: UserDocument, now: Date): Promise<FhirResour
     );
   }
   for (const alert of alerts) resources.push(fhir.dangerSign(alert, motherId));
-  return resources;
+  return resources.map(withNarrative);
 }
 
 /** Identifiant du patient auquel une ressource se rapporte (pour filtrer « ?patient= »). */
@@ -158,17 +160,36 @@ export async function search(requester: UserDocument, type: SearchableType, pati
 /** Zones (sans donnée personnelle) : lisibles par tout compte connecté. */
 export async function listLocations(): Promise<FhirResource[]> {
   const zones = await Zone.find().sort({ type: 1, nom: 1 });
-  return zones.map(fhir.location);
+  return zones.map((zone) => withNarrative(fhir.location(zone)));
 }
 
 export async function readLocation(id: string): Promise<FhirResource> {
   const zone = Types.ObjectId.isValid(id) ? await Zone.findById(id) : null;
   if (!zone) throw notFound();
-  return fhir.location(zone);
+  return withNarrative(fhir.location(zone));
+}
+
+/** Systèmes de codes locaux (terminologie publique, sans donnée personnelle). */
+export async function listCodeSystems(): Promise<FhirResource[]> {
+  const [vaccins, methodesPf, cpn] = await Promise.all([
+    Vaccine.find({}, { code: 1, nom: 1, moment: 1 }).sort({ ordre: 1, code: 1 }),
+    ContraceptiveMethod.find({}, { code: 1, nom: 1, resume: 1 }).sort({ ordre: 1, code: 1 }),
+    CpnStep.find({}, { numero: 1, titre: 1, periode: 1 }).sort({ numero: 1 }),
+  ]);
+  const sources = { vaccins, methodesPf, cpn };
+  return CODE_SYSTEM_IDS.map((id) => withNarrative(codeSystem(id, sources)));
+}
+
+export async function readCodeSystem(id: string): Promise<FhirResource> {
+  if (!(CODE_SYSTEM_IDS as readonly string[]).includes(id)) throw notFound();
+  const all = await listCodeSystems();
+  const found = all.find((cs) => cs.id === (id as CodeSystemId));
+  if (!found) throw notFound();
+  return found;
 }
 
 /** Déclaration de ce que sait faire ce serveur FHIR (GET /fhir/metadata). */
-export function capabilityStatement(baseUrl: string, now = new Date()): Record<string, unknown> {
+export function capabilityStatement(baseUrl: string, now = new Date()): FhirResource {
   const byPatient = [
     { name: 'patient', type: 'reference', documentation: 'Identifiant du Patient (femme ou enfant).' },
   ];
@@ -178,8 +199,9 @@ export function capabilityStatement(baseUrl: string, now = new Date()): Record<s
     ...(interactions.length ? { interaction: interactions.map((code) => ({ code })) } : {}),
     ...(searchParam ? { searchParam } : {}),
   });
-  return {
+  return withNarrative({
     resourceType: 'CapabilityStatement',
+    id: 'lahiyarouwa',
     status: 'active',
     date: now.toISOString().slice(0, 10),
     publisher: 'ONG CCCP AHASKÉ — Lahiyar Ouwa Da Yaro',
@@ -193,7 +215,7 @@ export function capabilityStatement(baseUrl: string, now = new Date()): Record<s
         mode: 'server',
         documentation:
           'Lecture seule. Une bénéficiaire lit son dossier ; un agent lit celui des bénéficiaires ' +
-          'qui lui sont rattachées et ont consenti au partage. Les administrateurs ne lisent que Location.',
+          'qui lui sont rattachées et ont consenti au partage. Les administrateurs ne lisent que Location. CodeSystem est public.',
         security: {
           description:
             'En-tête Authorization: Bearer suivi du jeton JWT obtenu par POST /api/auth/login (double authentification pour les agents).',
@@ -211,8 +233,9 @@ export function capabilityStatement(baseUrl: string, now = new Date()): Record<s
           resource('Practitioner', []),
           ...SEARCHABLE_TYPES.map((t) => resource(t, ['search-type'], byPatient)),
           resource('Location', ['read', 'search-type']),
+          resource('CodeSystem', ['read', 'search-type']),
         ],
       },
     ],
-  };
+  });
 }

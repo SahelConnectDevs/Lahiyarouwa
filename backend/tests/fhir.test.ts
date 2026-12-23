@@ -239,6 +239,45 @@ describe('FHIR : contrôle des accès', () => {
   });
 });
 
+describe('FHIR : codes locaux et narratif', () => {
+  it('publie chaque système de codes local, sans connexion', async () => {
+    const list = await request(app).get('/api/fhir/CodeSystem');
+    expect(list.status).toBe(200);
+    const ids = resources(list.body).map((r) => r.id);
+    expect(ids).toEqual(['vaccin', 'methode-pf', 'signe-danger', 'consultation', 'episode', 'type-zone']);
+
+    const vaccin = await request(app).get('/api/fhir/CodeSystem/vaccin');
+    expect(vaccin.status).toBe(200);
+    expect(vaccin.body).toMatchObject({
+      resourceType: 'CodeSystem',
+      url: 'https://lahiyarouwadayaro.com/fhir/CodeSystem/vaccin',
+      status: 'active',
+      content: 'complete',
+    });
+    const codes = (vaccin.body.concept as { code: string }[]).map((c) => c.code);
+    expect(codes).toEqual(expect.arrayContaining(['bcg', 'penta-2', 'td-1']));
+    expect(vaccin.body.count).toBe(codes.length);
+
+    const signes = await request(app).get('/api/fhir/CodeSystem/signe-danger');
+    expect(signes.body.concept).toEqual(
+      expect.arrayContaining([{ code: 'forte-fievre', display: 'Forte fièvre' }]),
+    );
+    expect((await request(app).get('/api/fhir/CodeSystem/inconnu')).status).toBe(404);
+  });
+
+  it('donne à chaque ressource un narratif dont le HTML est échappé', async () => {
+    const { token, userId } = await registerUser({ name: 'Awa <b>test</b> & "co"' });
+    const response = await request(app).get(`/api/fhir/Patient/${userId}/$everything`).set(bearer(token));
+    for (const r of resources(response.body)) {
+      expect(r.text).toMatchObject({ status: 'generated' });
+    }
+    const div = (resources(response.body)[0]?.text as { div: string }).div;
+    expect(div).toMatch(/^<div xmlns="http:\/\/www\.w3\.org\/1999\/xhtml">/);
+    expect(div).toContain('Awa &lt;b&gt;test&lt;/b&gt; &amp; &quot;co&quot;');
+    expect(div).not.toContain('<b>');
+  });
+});
+
 describe('FHIR : terminologies', () => {
   it('donne un code standard à chaque famille de vaccin du calendrier de départ', () => {
     for (const vaccine of VACCINES) {

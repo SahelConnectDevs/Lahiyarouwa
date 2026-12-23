@@ -21,6 +21,9 @@ const auditAgentRead = (action: string) => {
 };
 
 router.get('/metadata', fhir.metadata);
+// Terminologie publique : les adresses canoniques de nos codes locaux y redirigent (website/.htaccess).
+router.get('/CodeSystem', fhir.codeSystems);
+router.get('/CodeSystem/:id', fhir.readCodeSystem);
 
 router.get('/Location', requireAuth(), fhir.locations);
 router.get('/Location/:id', requireAuth(), objectIdParam(), validate, fhir.readLocation);

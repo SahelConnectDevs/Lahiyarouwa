@@ -8,6 +8,9 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Adresses canoniques des codes locaux FHIR -> leur définition servie par l'API (NORMES.md, étape 3 bis)
+  RewriteRule ^fhir/CodeSystem/([a-z-]+)/?$ https://api.lahiyarouwadayaro.com/api/fhir/CodeSystem/$1 [L,R=302]
+
   # /confidentialite.html -> /confidentialite (URL déclarée dans la Play Console)
   RewriteCond %{THE_REQUEST} \s/(confidentialite|suppression-compte)\.html[\s?]
   RewriteRule ^ /%1 [L,R=301]

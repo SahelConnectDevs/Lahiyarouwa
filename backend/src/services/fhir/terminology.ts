@@ -124,12 +124,18 @@ export function splitVaccineCode(code: string): { famille: string; dose: number 
   return { famille, dose: Number(dose) };
 }
 
-/** Codages d'un vaccin : code local, puis CVX et ATC quand ils sont connus. */
+/**
+ * Codages d'un vaccin : CVX et ATC quand ils sont connus, puis le code local.
+ * Les codes standard passent en premier : beaucoup de systèmes ne lisent que
+ * le premier codage, et le validateur HL7 ne vérifie bien le code local
+ * qu'à cette place (constaté à l'étape 3 bis de NORMES.md).
+ */
 export function vaccineCodings(code: string, nom: string): Coding[] {
-  const codings: Coding[] = [{ system: LOCAL_SYSTEMS.vaccin, code, display: nom }];
+  const codings: Coding[] = [];
   const standard = VACCINE_CODES[splitVaccineCode(code).famille];
   if (standard?.cvx) codings.push({ system: SYSTEMS.cvx, ...standard.cvx });
   if (standard?.atc) codings.push({ system: SYSTEMS.atc, ...standard.atc });
+  codings.push({ system: LOCAL_SYSTEMS.vaccin, code, display: nom });
   return codings;
 }
 

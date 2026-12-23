@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étape 1 (façade FHIR et terminologies) **déployée** sur https://api.lahiyarouwadayaro.com/api/fhir ; étape 3 (validateur officiel HL7) **0 erreur**, corrections dans le code, à déployer.
+> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) faite dans le code, **à déployer**, et redirection du site vitrine **à téléverser**.
 
 ---
 
@@ -15,7 +15,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 1 | **HL7 FHIR R4** — lecture du dossier | ✅ Fait (lecture seule) | `backend/src/services/fhir*`, `/api/fhir` |
 | 2 | **Terminologies** LOINC, CVX, ATC | ✅ Fait pour les données exposées | `backend/src/services/fhir/terminology.ts` |
 | 3 | Validation officielle des ressources FHIR | ✅ Fait : 0 erreur | [Étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7) |
-| 3 bis | Codes locaux publiés et narratif des ressources | ⏳ À faire (avertissements restants) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
+| 3 bis | Codes locaux publiés et narratif des ressources | ✅ Fait (à déployer) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
 | 4 | **DHIS2 / ADX** — remontée des indicateurs | ⏳ À faire (bloqué : codes DHIS2 du Ministère) | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Partiel (zones exposées en `Location`) | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | ⏳ À faire | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
@@ -44,6 +44,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 | `GET /api/fhir/Patient/:id/$everything` | femme, agent | `Bundle` de tout le dossier |
 | `GET /api/fhir/{Type}?patient=:id` | femme, agent | `Bundle` filtré : `RelatedPerson`, `EpisodeOfCare`, `Encounter`, `Observation`, `Immunization` |
 | `GET /api/fhir/Location` et `/Location/:id` | tout compte connecté | Zones administratives |
+| `GET /api/fhir/CodeSystem` et `/CodeSystem/:id` | public | Codes locaux de la plateforme (étape 3 bis) |
 
 `?patient=` accepte `abc…` comme `Patient/abc…`. Les erreurs sont des `OperationOutcome` (codes `login`, `forbidden`, `not-found`, `invalid`, `throttled`, `exception`).
 
@@ -93,7 +94,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 
 Quand le produit exact n'est pas connu, on a pris le code CVX « formulation non précisée ». Pour le VPO, on a retenu la forme bivalente, seule utilisée en routine depuis le retrait mondial du VPO trivalent en 2016.
 
-**Codes locaux** : quand aucun code standard ne convient (signes de danger, méthodes de PF, numéro de CPN, types de zone), la plateforme publie ses propres codes sous `https://lahiyarouwadayaro.com/fhir/CodeSystem/…`. Ces adresses servent d'identifiants : elles n'ont pas besoin d'afficher une page.
+**Codes locaux** : quand aucun code standard ne convient (signes de danger, méthodes de PF, numéro de CPN, types de zone), la plateforme utilise ses propres codes, identifiés par `https://lahiyarouwadayaro.com/fhir/CodeSystem/…`. Depuis l'étape 3 bis, leurs définitions sont publiées par l'API, et le site vitrine redirige ces adresses vers elles.
 
 **Fichiers**
 
@@ -105,7 +106,9 @@ Quand le produit exact n'est pas connu, on a pris le code CVX « formulation non
 | `backend/src/controllers/fhir.controller.ts` | Réponses `application/fhir+json` et `OperationOutcome` |
 | `backend/src/routes/fhir.routes.ts` | Routes, rôles, audit des lectures par les agents |
 | `backend/src/validators/fhir.validator.ts` | Contrôle du type demandé et du paramètre `patient` |
-| `backend/tests/fhir.test.ts` | 11 tests : contenu, codes, accès, erreurs |
+| `backend/src/services/fhir/codeSystems.ts` | Publication des CodeSystems locaux (étape 3 bis) |
+| `backend/src/services/fhir/narrative.ts` | Narratif lisible et échappé de chaque ressource (étape 3 bis) |
+| `backend/tests/fhir.test.ts` | 13 tests : contenu, codes, accès, erreurs, CodeSystems, narratif |
 
 **Essayer en local**
 
@@ -165,13 +168,17 @@ Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
 
 ### Étape 3 bis — Publier les codes locaux et le narratif
 
-**Pourquoi** : pour faire disparaître les avertissements restants et permettre à un partenaire de vérifier nos codes locaux.
+> ✅ **Fait le 23/12/2026** dans le code — à déployer (backend) et à téléverser (site vitrine).
 
-**Comment**
-1. Exposer chaque CodeSystem local en ressource `CodeSystem` (`GET /api/fhir/CodeSystem/vaccin`, etc.), construite à partir des collections (`Vaccine`, `ContraceptiveMethod`, `CpnStep`) et des listes fixes (`ALERT_SIGNS`, types de zone).
-2. Faire pointer les adresses `https://lahiyarouwadayaro.com/fhir/CodeSystem/…` vers ces ressources : redirection sur le site vitrine, ou changement de l'adresse de base vers l'API (à décider, car les codes déjà émis changeraient de système).
-3. Optionnel : ajouter à chaque ressource un `text` (narratif) généré, avec les valeurs échappées pour éviter toute injection HTML.
-4. Relancer la validation de l'étape 3.
+**Ce qui a été fait**
+1. **Codes locaux publiés** : `GET /api/fhir/CodeSystem` et `/CodeSystem/{vaccin|methode-pf|signe-danger|consultation|episode|type-zone}` (public, sans donnée personnelle). Les vaccins, méthodes de PF et étapes CPN sont lus dans les catalogues que l'admin modifie, donc toujours à jour.
+2. **Adresse canonique conservée** : `url` reste `https://lahiyarouwadayaro.com/fhir/CodeSystem/<nom>`, pour ne pas changer le système des codes déjà émis. Le site vitrine redirige cette adresse vers l'API : règle dans `website/.htaccess` (Hostinger) et `website/deploy/nginx.conf` (redirection 302, qui reste modifiable plus tard).
+3. **Narratif** : chaque ressource porte un `text` généré (résumé en français, une ligne), avec toutes les valeurs échappées. Un nom saisi comme `<b>…</b>` est affiché tel quel, jamais interprété (testé).
+4. **Ordre des codages des vaccins** : CVX, puis ATC, puis le code local. Le validateur ne vérifiait pas le code local quand il était placé avant un code CVX ; beaucoup de systèmes ne lisent de toute façon que le premier codage.
+
+**Résultat du validateur** (dossier complet, enfant, zones, déclaration de capacités et les 6 CodeSystems, avec `-ig` pointant sur ces CodeSystems) : **0 erreur**. Il reste 4 avertissements, un par zone : les types de zone (région, commune…) ne figurent pas dans la liste HL7 des lieux de soins, ce que FHIR admet quand aucun code ne convient. Ils seront levés à l'[étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd).
+
+**Pour valider les codes locaux** : télécharger les CodeSystems (`GET /api/fhir/CodeSystem`), enregistrer chaque ressource dans un dossier `cs/`, puis ajouter `-ig cs` à la commande de l'étape 3.
 
 ### Étape 4 — Remonter les indicateurs vers DHIS2 (ADX)
 

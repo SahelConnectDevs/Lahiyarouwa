@@ -48,6 +48,14 @@ export const readLocation = asyncHandler(async (req: Request, res: Response) => 
   sendFhir(res, await fhirService.readLocation(routeParam(req, 'id')));
 });
 
+export const codeSystems = asyncHandler(async (req: Request, res: Response) => {
+  sendFhir(res, searchset(baseUrl(req), await fhirService.listCodeSystems(), selfUrl(req)));
+});
+
+export const readCodeSystem = asyncHandler(async (req: Request, res: Response) => {
+  sendFhir(res, await fhirService.readCodeSystem(routeParam(req, 'id')));
+});
+
 export function unknownRoute(req: Request, _res: Response, next: NextFunction): void {
   next(AppError.notFound(`Interaction FHIR non prise en charge : ${req.method} ${req.originalUrl}`));
 }
