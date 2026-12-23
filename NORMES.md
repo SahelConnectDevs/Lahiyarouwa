@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étape 1 (façade FHIR et terminologies) terminée dans le code, **pas encore déployée**.
+> Dernière mise à jour : 23 décembre 2026 — étape 1 (façade FHIR et terminologies) terminée et **déployée** sur https://api.lahiyarouwadayaro.com/api/fhir (`metadata` vérifié en ligne).
 
 ---
 
