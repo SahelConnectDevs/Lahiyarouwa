@@ -78,8 +78,12 @@ describe('FHIR : déclaration de capacités', () => {
     expect(response.headers['content-type']).toMatch(/application\/fhir\+json/);
     expect(response.body.resourceType).toBe('CapabilityStatement');
     expect(response.body.fhirVersion).toBe('4.0.1');
-    const types = response.body.rest[0].resource.map((r: { type: string }) => r.type);
-    expect(types).toEqual(expect.arrayContaining(['Patient', 'Immunization', 'Observation', 'Location']));
+    const declared = response.body.rest[0].resource as { type: string; interaction?: unknown[] }[];
+    expect(declared.map((r) => r.type)).toEqual(
+      expect.arrayContaining(['Patient', 'Immunization', 'Observation', 'Location']),
+    );
+    // Le validateur HL7 refuse les tableaux vides.
+    for (const r of declared) if (r.interaction) expect(r.interaction.length).toBeGreaterThan(0);
   });
 });
 
@@ -91,6 +95,9 @@ describe('FHIR : dossier de la bénéficiaire', () => {
     expect(response.status).toBe(200);
     const bundle = response.body as Bundle;
     expect(bundle.type).toBe('searchset');
+    expect((bundle as unknown as { link: { relation: string; url: string }[] }).link[0]).toMatchObject({
+      relation: 'self',
+    });
     expect(bundle.total).toBe(bundle.entry.length);
     for (const entry of bundle.entry) {
       expect(entry.fullUrl).toMatch(
@@ -119,6 +126,11 @@ describe('FHIR : dossier de la bénéficiaire', () => {
         .filter((c) => c.system === 'http://loinc.org')
         .map((c) => c.code),
     );
+    // Toute observation dit qui l'a déclarée et quand (bonnes pratiques du validateur HL7).
+    for (const o of ofType(bundle, 'Observation')) {
+      expect(o.performer).toBeDefined();
+      expect(o.effectiveDateTime ?? o.effectivePeriod).toBeDefined();
+    }
     expect(loincCodes).toEqual(expect.arrayContaining(['8665-2', '11779-6', '49051-6', '8339-4', '8659-5']));
 
     const immunization = ofType(bundle, 'Immunization')[0];
@@ -126,6 +138,8 @@ describe('FHIR : dossier de la bénéficiaire', () => {
       status: 'completed',
       patient: { reference: `Patient/${childId}` },
       primarySource: false,
+      // Codes admis par le CodeSystem immunization-origin : provider, record, recall, school.
+      reportOrigin: { coding: [{ code: 'recall' }] },
       protocolApplied: [{ doseNumberPositiveInt: 2 }],
       location: { display: 'CSI Lazaret' },
     });

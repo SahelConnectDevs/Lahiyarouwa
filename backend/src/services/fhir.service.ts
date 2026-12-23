@@ -174,7 +174,8 @@ export function capabilityStatement(baseUrl: string, now = new Date()): Record<s
   ];
   const resource = (type: string, interactions: string[], searchParam?: typeof byPatient) => ({
     type,
-    interaction: interactions.map((code) => ({ code })),
+    // FHIR interdit les tableaux vides : pas de propriété si aucune interaction.
+    ...(interactions.length ? { interaction: interactions.map((code) => ({ code })) } : {}),
     ...(searchParam ? { searchParam } : {}),
   });
   return {
@@ -195,7 +196,7 @@ export function capabilityStatement(baseUrl: string, now = new Date()): Record<s
           'qui lui sont rattachées et ont consenti au partage. Les administrateurs ne lisent que Location.',
         security: {
           description:
-            'Authorization: Bearer <JWT> obtenu par POST /api/auth/login (double authentification pour les agents).',
+            'En-tête Authorization: Bearer suivi du jeton JWT obtenu par POST /api/auth/login (double authentification pour les agents).',
         },
         resource: [
           {

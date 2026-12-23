@@ -11,6 +11,8 @@ import { currentUser, routeParam } from '../utils/request';
 
 /** URL de base absolue de la façade, ex. https://api.lahiyarouwadayaro.com/api/fhir. */
 const baseUrl = (req: Request) => `${req.protocol}://${req.get('host')}${req.baseUrl}`;
+/** URL complète de la requête, pour le lien « self » des Bundles. */
+const selfUrl = (req: Request) => `${req.protocol}://${req.get('host')}${req.originalUrl}`;
 
 function sendFhir(res: Response, body: unknown, status = 200): void {
   res.status(status).type('application/fhir+json').send(JSON.stringify(body));
@@ -29,17 +31,17 @@ export const readPatient = asyncHandler(async (req: Request, res: Response) => {
 
 export const everything = asyncHandler(async (req: Request, res: Response) => {
   const resources = await fhirService.everything(currentUser(req), routeParam(req, 'id'));
-  sendFhir(res, searchset(baseUrl(req), resources));
+  sendFhir(res, searchset(baseUrl(req), resources, selfUrl(req)));
 });
 
 export const search = asyncHandler(async (req: Request, res: Response) => {
   const type = routeParam(req, 'type') as fhirService.SearchableType;
   const resources = await fhirService.search(currentUser(req), type, patientParam(req));
-  sendFhir(res, searchset(baseUrl(req), resources));
+  sendFhir(res, searchset(baseUrl(req), resources, selfUrl(req)));
 });
 
 export const locations = asyncHandler(async (req: Request, res: Response) => {
-  sendFhir(res, searchset(baseUrl(req), await fhirService.listLocations()));
+  sendFhir(res, searchset(baseUrl(req), await fhirService.listLocations(), selfUrl(req)));
 });
 
 export const readLocation = asyncHandler(async (req: Request, res: Response) => {

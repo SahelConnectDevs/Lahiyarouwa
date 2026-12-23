@@ -113,6 +113,8 @@ export function pregnancyResources(
   const subject = ref('Patient', patientId);
   const episode = ref('EpisodeOfCare', id);
   const enCours = pregnancy.status === 'en_cours';
+  // Date à laquelle la femme a saisi ou corrigé ces informations.
+  const saisie = pregnancy.updatedAt ?? pregnancy.createdAt ?? now;
   const observation = (
     suffix: string,
     code: { code: string; display: string },
@@ -124,6 +126,9 @@ export function pregnancyResources(
     code: concept([{ system: SYSTEMS.loinc, ...code }]),
     subject,
     focus: [episode],
+    effectiveDateTime: instant(saisie),
+    // Déclaré par la femme elle-même dans l'application.
+    performer: [subject],
     ...value,
   });
 
@@ -194,7 +199,7 @@ export interface VaccinationInput {
 /**
  * Une dose de vaccin. Elle est saisie par la mère dans l'application, pas
  * par le centre de santé : d'où primarySource = false et reportOrigin =
- * « recipient ».
+ * « recall » (souvenir ou carnet de la patiente, du parent ou du tuteur).
  */
 export function immunization(input: VaccinationInput): FhirResource {
   const { dose } = splitVaccineCode(input.code);
@@ -207,7 +212,9 @@ export function immunization(input: VaccinationInput): FhirResource {
     patient: ref('Patient', input.patientId),
     occurrenceDateTime: day(input.date),
     primarySource: false,
-    reportOrigin: concept([{ system: SYSTEMS.immunizationOrigin, code: 'recipient', display: 'Parent' }]),
+    reportOrigin: concept([
+      { system: SYSTEMS.immunizationOrigin, code: 'recall', display: 'Parent/Guardian/Patient Recall' },
+    ]),
     ...(input.lieu ? { location: { display: input.lieu } } : {}),
     // positiveInt commence à 1 : la dose « 0 » (naissance) passe en texte.
     ...(dose !== null
@@ -229,6 +236,8 @@ export function birthWeight(child: ChildDocument): FhirResource | null {
     code: concept([{ system: SYSTEMS.loinc, ...LOINC.birthWeight }]),
     subject: ref('Patient', child._id.toString()),
     effectiveDateTime: day(child.dateNaissance),
+    // Poids saisi par la mère.
+    performer: [ref('RelatedPerson', `${child._id.toString()}-mere`)],
     valueQuantity: { value: child.poidsNaissanceGrammes, unit: 'g', system: SYSTEMS.ucum, code: 'g' },
   };
 }
@@ -250,6 +259,7 @@ export function contraception(
     category: category('social-history', 'Social History'),
     code: concept([{ system: SYSTEMS.loinc, ...LOINC.birthControlMethod }]),
     subject: ref('Patient', patientId),
+    performer: [ref('Patient', patientId)],
     effectivePeriod: {
       start: day(record.dateDebut),
       ...(record.dateFin ? { end: day(record.dateFin) } : {}),
@@ -271,6 +281,7 @@ export function dangerSign(alert: AlertDocument, patientId: string): FhirResourc
       'Signe de danger signalé',
     ),
     subject: ref('Patient', patientId),
+    performer: [ref('Patient', patientId)],
     ...(alert.createdAt ? { effectiveDateTime: instant(alert.createdAt) } : {}),
     valueCodeableConcept: concept([
       { system: LOCAL_SYSTEMS.signeDanger, code: slug(alert.signe), display: alert.signe },
@@ -294,12 +305,16 @@ export function location(zone: ZoneDocument): FhirResource {
   };
 }
 
-/** Bundle de type « searchset », avec des fullUrl absolues comme l'exige FHIR. */
-export function searchset(baseUrl: string, resources: FhirResource[]): FhirResource {
+/**
+ * Bundle de type « searchset », avec des fullUrl absolues comme l'exige FHIR
+ * et un lien « self » qui rappelle la requête.
+ */
+export function searchset(baseUrl: string, resources: FhirResource[], selfUrl?: string): FhirResource {
   return {
     resourceType: 'Bundle',
     id: cryptoRandomId(),
     type: 'searchset',
+    ...(selfUrl ? { link: [{ relation: 'self', url: selfUrl }] } : {}),
     total: resources.length,
     entry: resources.map((resource) => ({
       fullUrl: `${baseUrl}/${resource.resourceType}/${resource.id}`,

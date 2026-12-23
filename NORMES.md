@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étape 1 (façade FHIR et terminologies) terminée et **déployée** sur https://api.lahiyarouwadayaro.com/api/fhir (`metadata` vérifié en ligne).
+> Dernière mise à jour : 23 décembre 2026 — étape 1 (façade FHIR et terminologies) **déployée** sur https://api.lahiyarouwadayaro.com/api/fhir ; étape 3 (validateur officiel HL7) **0 erreur**, corrections dans le code, à déployer.
 
 ---
 
@@ -14,7 +14,8 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 |---|---|---|---|
 | 1 | **HL7 FHIR R4** — lecture du dossier | ✅ Fait (lecture seule) | `backend/src/services/fhir*`, `/api/fhir` |
 | 2 | **Terminologies** LOINC, CVX, ATC | ✅ Fait pour les données exposées | `backend/src/services/fhir/terminology.ts` |
-| 3 | Validation officielle des ressources FHIR | ⏳ À faire | [Étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7) |
+| 3 | Validation officielle des ressources FHIR | ✅ Fait : 0 erreur | [Étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7) |
+| 3 bis | Codes locaux publiés et narratif des ressources | ⏳ À faire (avertissements restants) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
 | 4 | **DHIS2 / ADX** — remontée des indicateurs | ⏳ À faire (bloqué : codes DHIS2 du Ministère) | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Partiel (zones exposées en `Location`) | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | ⏳ À faire | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
@@ -66,7 +67,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 | Âge gestationnel (grossesse en cours) | `Observation` (UCUM `wk`) | LOINC **49051-6** |
 | Date d'accouchement | `Observation` | LOINC **93857-1** |
 | CPN effectuée | `Encounter` (classe `AMB`) | code local `consultation#cpn-N` |
-| Dose de vaccin (`VaccinationRecord`) | `Immunization` | CVX + ATC + code local ; `primarySource: false`, `reportOrigin: recipient` (saisi par la mère) |
+| Dose de vaccin (`VaccinationRecord`) | `Immunization` | CVX + ATC + code local ; `primarySource: false`, `reportOrigin: recall` (saisi par la mère, d'après son carnet ou son souvenir) |
 | Poids de naissance | `Observation` (UCUM `g`) | LOINC **8339-4** |
 | Méthode de PF (`ContraceptionRecord`) | `Observation` (catégorie `social-history`) | LOINC **8659-5** ; valeur = code local `methode-pf` |
 | Signe de danger (`Alert`) | `Observation` (catégorie `survey`) | code local `signe-danger` |
@@ -117,7 +118,7 @@ curl -H "Authorization: Bearer <token>" "http://localhost:3000/api/fhir/Patient/
 
 **Limites connues de l'étape 1**
 - Lecture seule : aucune donnée n'est reçue au format FHIR.
-- Les ressources n'ont pas encore été passées au validateur officiel HL7 ([étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7)). Elles suivent la spécification R4, mais aucun profil national ni guide d'implémentation n'est déclaré.
+- Les ressources passent le validateur officiel HL7 sans erreur ([étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7)), mais aucun profil national ni guide d'implémentation n'est déclaré.
 - Pas de pagination : un dossier tient dans une seule réponse (quelques dizaines de ressources).
 - Les recherches ne prennent en charge que `patient` (pas de `date`, `code`, `_lastUpdated`…).
 - Un vaccin ajouté par l'admin avec une famille de code inconnue n'a que son code local. Ajoutez sa famille dans `VACCINE_CODES` après vérification à la source.
@@ -128,15 +129,49 @@ curl -H "Authorization: Bearer <token>" "http://localhost:3000/api/fhir/Patient/
 
 ### Étape 3 — Valider les ressources avec le validateur officiel HL7
 
-**Pourquoi** : c'est la preuve qu'un autre système FHIR pourra lire nos ressources.
+> ✅ **Fait le 23/12/2026** — validateur HL7 `validator_cli` (org.hl7.fhir.validation 7.0.10), FHIR 4.0.1, serveur de terminologie public de HL7.
+
+**Ce qui a été validé** : un dossier fictif complet produit par l'API de démo, sans aucune donnée réelle. Il comprend la femme, l'enfant, le lien mère-enfant, la grossesse, la CPN, 5 vaccins dont la dose de naissance et MenA, la méthode de PF et un signe de danger, soit 16 ressources. S'y ajoutent la fiche de l'enfant, les zones et la déclaration de capacités.
+
+**Résultat** : **0 erreur** sur les 4 fichiers.
+
+**Ce que la validation a corrigé**
+
+| Problème signalé | Correction |
+|---|---|
+| ❌ Code `recipient` inconnu pour l'origine d'une vaccination | Remplacé par `recall` (« Parent/Guardian/Patient Recall »). Le CodeSystem `immunization-origin` n'admet que `provider`, `record`, `recall` et `school` |
+| ❌ Tableau `interaction` vide dans la déclaration de capacités | Propriété omise quand il n'y a aucune interaction |
+| ⚠️ Observations sans auteur ni date de constat | `performer` = la femme (ou la mère, comme personne liée, pour le poids de naissance) ; `effectiveDateTime` = date de saisie |
+| ⚠️ Bundle sans lien `self` | Lien `self` ajouté, avec l'URL de la requête |
+| ⚠️ `<JWT>` pris pour une balise HTML | Texte reformulé |
+
+Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
+
+**Avertissements restants, attendus** (traités à l'[étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif)) :
+- *dom-6* : les ressources n'ont pas de narratif HTML (bonne pratique, pas une obligation) ;
+- les CodeSystems locaux (`vaccin`, `methode-pf`, `signe-danger`, `consultation`, `episode`, `type-zone`) ne sont pas publiés, donc leurs codes ne peuvent pas être vérifiés ;
+- `Location.type` : les types de zone (région, commune…) ne figurent pas dans la liste de valeurs HL7 des lieux de soins, ce que FHIR admet quand aucun code ne convient.
+
+**Libellés LOINC et langue** : il faut lancer le validateur avec `-language en`. Sans cette option, il prend la langue du PC (le français) et exige les libellés LOINC français (par exemple « Date des dernières règles » pour 8665-2). La plateforme envoie les libellés anglais officiels, qui sont ceux de la langue par défaut de LOINC. Si un partenaire demande les libellés français, il faudra les ajouter en traduction (`display` + extension de traduction), sans retirer les libellés anglais.
+
+**Refaire la validation** (après toute modification de `services/fhir/`)
+1. Java 17 ou plus. Télécharger `validator_cli.jar` (environ 200 Mo) depuis les *Releases* du dépôt GitHub `hapifhir/org.hl7.fhir.core`, en dehors du dépôt du projet.
+2. `cd backend && MONGOMS_VERSION=7.0.24 npm run dev:memory` (base en mémoire, jamais la production).
+3. Inscrire une bénéficiaire fictive (`POST /api/auth/register`), lui saisir une grossesse, une CPN, un enfant, des vaccins, une méthode de PF et une alerte, puis exporter :
+   `curl -H "Authorization: Bearer <token>" "http://localhost:3000/api/fhir/Patient/<id>/\$everything" > dossier.json`
+   (faire de même pour `/api/fhir/Location` et `/api/fhir/metadata`).
+4. `java -jar validator_cli.jar dossier.json locations.json metadata.json -version 4.0.1 -language en`
+5. Exiger **0 erreur** ; noter ici tout nouvel avertissement.
+
+### Étape 3 bis — Publier les codes locaux et le narratif
+
+**Pourquoi** : pour faire disparaître les avertissements restants et permettre à un partenaire de vérifier nos codes locaux.
 
 **Comment**
-1. Installer Java 17 ou plus, puis télécharger `validator_cli.jar` depuis le dépôt GitHub `hapifhir/org.hl7.fhir.core` (page *Releases*).
-2. Exporter un dossier de démonstration avec `npm run dev:memory` et un compte de démo (aucune donnée réelle) :
-   `curl -H "Authorization: Bearer <token>" "http://localhost:3000/api/fhir/Patient/<id>/\$everything" > dossier.json`
-3. Lancer `java -jar validator_cli.jar dossier.json -version 4.0.1`.
-4. Corriger dans `services/fhir/resources.ts` toute erreur signalée ; les avertissements sur les codes locaux sont attendus.
-5. Ajouter un test qui fige un exemple validé, puis cocher l'étape ici.
+1. Exposer chaque CodeSystem local en ressource `CodeSystem` (`GET /api/fhir/CodeSystem/vaccin`, etc.), construite à partir des collections (`Vaccine`, `ContraceptiveMethod`, `CpnStep`) et des listes fixes (`ALERT_SIGNS`, types de zone).
+2. Faire pointer les adresses `https://lahiyarouwadayaro.com/fhir/CodeSystem/…` vers ces ressources : redirection sur le site vitrine, ou changement de l'adresse de base vers l'API (à décider, car les codes déjà émis changeraient de système).
+3. Optionnel : ajouter à chaque ressource un `text` (narratif) généré, avec les valeurs échappées pour éviter toute injection HTML.
+4. Relancer la validation de l'étape 3.
 
 ### Étape 4 — Remonter les indicateurs vers DHIS2 (ADX)
 
