@@ -287,6 +287,21 @@ describe('FHIR : terminologies', () => {
     }
   });
 
+  it('ajoute le type de vaccin du kit SMART de l’OMS (IMMZ.Z) à chaque famille', () => {
+    const IMMZ = 'http://smart.who.int/immunizations/CodeSystem/IMMZ.Z';
+    for (const vaccine of VACCINES) {
+      const systems = vaccineCodings(vaccine.code, vaccine.nom).map((c) => c.system);
+      expect(systems).toContain(IMMZ);
+      // Les codes standard d'abord, le code local en dernier.
+      expect(systems[systems.length - 1]).toBe('https://lahiyarouwadayaro.com/fhir/CodeSystem/vaccin');
+    }
+    expect(vaccineCodings('penta-3', 'Penta 3')).toContainEqual({
+      system: IMMZ,
+      code: 'DE29',
+      display: 'Pentavalent vaccines',
+    });
+  });
+
   it('sépare famille et numéro de dose', () => {
     expect(splitVaccineCode('penta-2')).toEqual({ famille: 'penta', dose: 2 });
     expect(splitVaccineCode('vpo-0')).toEqual({ famille: 'vpo', dose: 0 });

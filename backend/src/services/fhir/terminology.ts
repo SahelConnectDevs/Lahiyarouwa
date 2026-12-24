@@ -21,6 +21,12 @@ export const SYSTEMS = {
   observationCategory: 'http://terminology.hl7.org/CodeSystem/observation-category',
   immunizationOrigin: 'http://terminology.hl7.org/CodeSystem/immunization-origin',
   locationPhysicalType: 'http://terminology.hl7.org/CodeSystem/location-physical-type',
+  /**
+   * Types de vaccins du kit SMART de l'OMS pour la vaccination (IMMZ.Z),
+   * guide smart.who.int.immunizations 1.0.0 (FHIR 4.0.1), vérifié le 24/12/2026.
+   * Les codes sont « nus » dans le CodeSystem (DE1, DE29…).
+   */
+  immz: 'http://smart.who.int/immunizations/CodeSystem/IMMZ.Z',
   /** Types « facility » / « jurisdiction » de IHE mCSD 4.0.0 (vérifié le 24/12/2026). */
   mcsdType: 'https://profiles.ihe.net/ITI/mCSD/CodeSystem/IHE.mCSD.Organization.Location.Types',
 } as const;
@@ -80,6 +86,8 @@ export interface Coding {
 interface VaccineStandardCodes {
   cvx?: { code: string; display: string };
   atc?: { code: string; display: string };
+  /** Type de vaccin du kit SMART OMS (famille, pas le produit). */
+  immz?: { code: string; display: string };
 }
 
 /**
@@ -95,48 +103,59 @@ export const VACCINE_CODES: Record<string, VaccineStandardCodes> = {
   bcg: {
     cvx: { code: '19', display: 'BCG' },
     atc: { code: 'J07AN01', display: 'tuberculosis, live attenuated' },
+    immz: { code: 'DE1', display: 'BCG vaccines' },
   },
   // Polio oral bivalent : seul VPO utilisé en routine depuis le retrait
   // mondial du VPO trivalent (2016).
   vpo: {
     cvx: { code: '178', display: 'OPV bivalent' },
     atc: { code: 'J07BF04', display: 'poliomyelitis oral, bivalent, live attenuated' },
+    immz: { code: 'DE30', display: 'Oral polio vaccines' },
   },
   vpi: {
     cvx: { code: '10', display: 'IPV' },
     atc: { code: 'J07BF03', display: 'poliomyelitis, trivalent, inactivated, whole virus' },
+    immz: { code: 'DE31', display: 'Inactivated polio vaccines' },
   },
   hepb: {
     cvx: { code: '08', display: 'Hep B, adolescent or pediatric' },
     atc: { code: 'J07BC01', display: 'hepatitis B, purified antigen' },
+    immz: { code: 'DE6', display: 'Hepatitis B-containing vaccines' },
   },
   penta: {
     cvx: { code: '198', display: 'DTP-hepB-Hib Pentavalent Non-US' },
     atc: { code: 'J07CA11', display: 'diphtheria-haemophilus influenzae B-pertussis-tetanus-hepatitis B' },
+    immz: { code: 'DE29', display: 'Pentavalent vaccines' },
   },
   pcv: {
     cvx: { code: '152', display: 'Pneumococcal Conjugate, unspecified formulation' },
     atc: { code: 'J07AL02', display: 'pneumococcus, purified polysaccharides antigen conjugated' },
+    immz: { code: 'DE13', display: 'Pneumococcal vaccines' },
   },
   rota: {
     cvx: { code: '122', display: 'rotavirus, unspecified formulation' },
     atc: { code: 'J07BH01', display: 'rota virus, live attenuated' },
+    immz: { code: 'DE16', display: 'Rotavirus vaccines' },
   },
   rr: {
     cvx: { code: '04', display: 'M/R' },
     atc: { code: 'J07BD53', display: 'measles, combinations with rubella, live attenuated' },
+    immz: { code: 'DE32', display: 'Measles and rubella-containing vaccines' },
   },
   vaa: {
     cvx: { code: '184', display: 'Yellow fever, unspecified' },
     atc: { code: 'J07BL01', display: 'yellow fever, live attenuated' },
+    immz: { code: 'DE23', display: 'Yellow fever vaccines' },
   },
   // MenAfriVac (méningocoque A conjugué) n'a pas de code CVX : ATC seul.
   mena: {
     atc: { code: 'J07AH10', display: 'meningococcus A, purified polysaccharides antigen conjugated' },
+    immz: { code: 'DE10', display: 'Meningococcal vaccines' },
   },
   td: {
     cvx: { code: '139', display: 'Td(adult) unspecified formulation' },
     atc: { code: 'J07AM51', display: 'tetanus toxoid, combinations with diphtheria toxoid' },
+    immz: { code: 'DE34', display: 'Tetanus and diphtheria-containing vaccines (Td)' },
   },
 };
 
@@ -148,7 +167,8 @@ export function splitVaccineCode(code: string): { famille: string; dose: number 
 }
 
 /**
- * Codages d'un vaccin : CVX et ATC quand ils sont connus, puis le code local.
+ * Codages d'un vaccin : CVX, ATC et type SMART OMS (IMMZ.Z) quand ils sont
+ * connus, puis le code local.
  * Les codes standard passent en premier : beaucoup de systèmes ne lisent que
  * le premier codage, et le validateur HL7 ne vérifie bien le code local
  * qu'à cette place (constaté à l'étape 3 bis de NORMES.md).
@@ -158,6 +178,7 @@ export function vaccineCodings(code: string, nom: string): Coding[] {
   const standard = VACCINE_CODES[splitVaccineCode(code).famille];
   if (standard?.cvx) codings.push({ system: SYSTEMS.cvx, ...standard.cvx });
   if (standard?.atc) codings.push({ system: SYSTEMS.atc, ...standard.atc });
+  if (standard?.immz) codings.push({ system: SYSTEMS.immz, ...standard.immz });
   codings.push({ system: LOCAL_SYSTEMS.vaccin, code, display: nom });
   return codings;
 }

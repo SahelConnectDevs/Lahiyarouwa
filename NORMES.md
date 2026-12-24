@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; étape 5 **en partie faite** (annuaire IHE mCSD 4.0.0 : zones et structures de santé en `Location` + `Organization`, recherches ITI-90, validateur HL7 : 0 erreur), en attente de la liste officielle des structures ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
+> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; étape 5 **en partie faite** (annuaire IHE mCSD 4.0.0 : zones et structures de santé en `Location` + `Organization`, recherches ITI-90, validateur HL7 : 0 erreur), en attente de la liste officielle des structures ; étape 6 **en partie faite** (codes OMS IMMZ.Z sur les vaccins ; kits CPN et PF encore en brouillon) ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
 
 ---
 
@@ -18,7 +18,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 3 bis | Codes locaux publiés et narratif des ressources | ✅ Fait (redirection du site à téléverser) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
 | 4 | **DHIS2 / ADX** — remontée des indicateurs | 🟡 Préparé : export ADX prêt, codes du Ministère à saisir | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Annuaire mCSD fait ; liste officielle des structures à importer | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
-| 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | ⏳ À faire | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
+| 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | 🟡 Codes vaccination OMS émis ; CPN/PF en attente de guides publiés | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | ⏳ À faire (dépend du pays) | [Étape 7](#étape-7--identifiant-de-la-patiente) |
 | 8 | **OWASP ASVS** niveau 2 | 🟡 Bonnes pratiques en place, audit à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
 | 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Mesures en place, formalités à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
@@ -68,7 +68,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 | Âge gestationnel (grossesse en cours) | `Observation` (UCUM `wk`) | LOINC **49051-6** |
 | Date d'accouchement | `Observation` | LOINC **93857-1** |
 | CPN effectuée | `Encounter` (classe `AMB`) | code local `consultation#cpn-N` |
-| Dose de vaccin (`VaccinationRecord`) | `Immunization` | CVX + ATC + code local ; `primarySource: false`, `reportOrigin: recall` (saisi par la mère, d'après son carnet ou son souvenir) |
+| Dose de vaccin (`VaccinationRecord`) | `Immunization` | CVX + ATC + type OMS IMMZ.Z (étape 6) + code local ; `primarySource: false`, `reportOrigin: recall` (saisi par la mère, d'après son carnet ou son souvenir) |
 | Poids de naissance | `Observation` (UCUM `g`) | LOINC **8339-4** |
 | Méthode de PF (`ContraceptionRecord`) | `Observation` (catégorie `social-history`) | LOINC **8659-5** ; valeur = code local `methode-pf` |
 | Signe de danger (`Alert`) | `Observation` (catégorie `survey`) | code local `signe-danger` |
@@ -240,13 +240,89 @@ Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
 
 ### Étape 6 — Aligner les données sur les kits SMART de l'OMS
 
-**Pourquoi** : l'OMS publie pour les CPN, la vaccination et la planification familiale des **kits d'adaptation numérique** (DAK) et des guides FHIR (« SMART Guidelines ») : dictionnaire de données, logique de décision, indicateurs.
+> 🟡 **En partie fait le 24/12/2026** : les codes du kit vaccination (publié) sont ajoutés aux ressources ; la correspondance avec les kits CPN et PF est faite ici, sans émettre leurs codes, car ces deux guides ne sont que des brouillons.
 
-**Comment**
-1. Télécharger les dictionnaires de données des kits CPN, vaccination et PF sur le site de l'OMS (*SMART guidelines*).
-2. Faire un tableau « donnée de la plateforme → élément du kit » ; noter ce qui manque.
-3. Ajouter les codes du kit aux ressources FHIR, en plus des codes actuels.
-4. Les écarts de **contenu médical** (par exemple 8 contacts prénatals recommandés par l'OMS contre 7 dans la plateforme, ou 1 seule consultation post-natale) sont une **décision de la DSRSE** : ne rien changer au calendrier sans sa validation écrite.
+**Où en sont les kits de l'OMS** (vérifié le 24/12/2026 sur https://smart.who.int et les guides eux-mêmes)
+
+| Kit | Guide FHIR | État | Ce que fait la plateforme |
+|---|---|---|---|
+| Vaccination (IMMZ) | `smart.who.int.immunizations#1.0.0`, http://smart.who.int/immunizations | **1.0.0 publiée** (le guide garde un avertissement « démonstration ») | ✅ codes IMMZ.Z ajoutés aux `Immunization` |
+| CPN (ANC) | `smart.who.int.anc#0.3.0`, https://build.fhir.org/ig/WorldHealthOrganization/smart-anc/ | brouillon (*CI build*), pas de version publiée | correspondance ci-dessous, codes **non émis** |
+| Planification familiale (FP) | `who.fhir.fp-cds#0.2.0`, https://build.fhir.org/ig/WorldHealthOrganization/smart-fp/ | brouillon (*CI build*) ; DAK de juin 2021 (ISBN 978 92 4 002974 3) | pas de liste de codes des méthodes dans le guide : rien à émettre |
+| Soins post-natals (PNC) | aucun guide FHIR (DAK de juillet 2025 seulement) | — | rien à faire pour l'instant |
+
+**Pourquoi ne pas émettre les codes CPN et PF** : un guide en construction continue peut renuméroter ses éléments (`ANC.B5.DE50`…) d'une version à l'autre. Des codes émis aujourd'hui pourraient désigner autre chose demain chez un partenaire. On les ajoutera quand une version sera publiée, après avoir revérifié chaque code.
+
+**Ce qui a été fait : vaccination**
+
+Chaque `Immunization.vaccineCode` porte désormais, après CVX et ATC, le **type de vaccin du kit OMS** (système `http://smart.who.int/immunizations/CodeSystem/IMMZ.Z`, codes et libellés lus dans le CodeSystem du guide 1.0.0) :
+
+| Famille | IMMZ.Z | Libellé OMS |
+|---|---|---|
+| `bcg` | DE1 | BCG vaccines |
+| `vpo` | DE30 | Oral polio vaccines |
+| `vpi` | DE31 | Inactivated polio vaccines |
+| `hepb` | DE6 | Hepatitis B-containing vaccines |
+| `penta` | DE29 | Pentavalent vaccines |
+| `pcv` | DE13 | Pneumococcal vaccines |
+| `rota` | DE16 | Rotavirus vaccines |
+| `rr` | DE32 | Measles and rubella-containing vaccines |
+| `vaa` | DE23 | Yellow fever vaccines |
+| `mena` | DE10 | Meningococcal vaccines (le kit n'a pas de code de vaccin propre au MenA ; il le précise par un « type de dose » à part) |
+| `td` | DE34 | Tetanus and diphtheria-containing vaccines (Td) |
+
+Ce sont des **types** de vaccins, pas des produits : le produit reste décrit par CVX et ATC. Test : `tests/fhir.test.ts` (« terminologies »).
+
+**Validation** : dossier fictif complet validé avec `-ig smart.who.int.immunizations#1.0.0` → **0 erreur, 0 avertissement**. Le guide de l'OMS contient une table de correspondance IMMZ.Z → ATC, qui confirme nos codes ATC pour 9 familles sur 11. Il reste deux notes d'information, sans conséquence :
+- **BCG** : la table de l'OMS donne L03AX03, la classe ATC des immunostimulants (usage du BCG en cancérologie). La plateforme garde J07AN01 (« tuberculosis, live attenuated »), qui est la classe des vaccins.
+- **MenA** : la table de l'OMS donne le groupe J07AH (méningocoques), qui contient le code J07AH10 de la plateforme.
+
+Pour refaire la validation, ajouter `-ig smart.who.int.immunizations#1.0.0` à la commande de l'étape 3. Le premier lancement télécharge les dépendances du guide et prend plus de dix minutes.
+
+**Correspondance CPN (kit ANC 0.3.0, brouillon), non émise**
+
+| Plateforme | Élément du kit ANC | Remarque |
+|---|---|---|
+| Date des dernières règles | ANC.B6.DE14 | |
+| Date prévue d'accouchement | ANC.B6.DE22 (déduit de l'identifiant de la définition) | |
+| Âge gestationnel | ANC.B6.DE17 | |
+| Première CPN | ANC.B5.DE2 « First antenatal care contact » | |
+| Date d'accouchement | ANC.End.12 | |
+| Poids de naissance | ANC.End.23 | le kit l'exprime en **kg**, la plateforme en grammes |
+| Doses de Td de la mère | ANC.B10.DE165 à DE173 (TT1 à TT5) | le kit parle encore de « tétanos toxoïde (TT) » |
+| Méthode de PF choisie | ANC.B10.DE145 (méthodes DE146 à DE163) | |
+
+Signes de danger (liste « Danger signs », ValueSet `anc-b5-de50`) :
+
+| Signe de la plateforme | Code ANC | Libellé OMS |
+|---|---|---|
+| Saignement vaginal | ANC.B5.DE50 | Bleeding vaginally |
+| Convulsions | ANC.B5.DE52 | Convulsing |
+| Forte fièvre | ANC.B5.DE53 | Fever |
+| Maux de tête sévères | ANC.B5.DE57 | Severe headache |
+| Vision trouble | ANC.B5.DE62 | Visual disturbance |
+| Douleur abdominale intense | ANC.B5.DE60 | Severe abdominal pain |
+| Perte de liquide | — | pas dans la liste des signes de danger (le kit a un élément « Fluid loss », à vérifier) |
+| Absence de mouvements du bébé | — | pas dans la liste des signes de danger |
+| Autre signe | — | |
+
+Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air très malade, douleur intense, vomissements sévères, inconsciente. Les ajouter est une **décision de contenu médical** (DSRSE), pas une question technique.
+
+**Indicateurs**
+
+| Indicateur de la plateforme | Indicateur OMS | Remarque |
+|---|---|---|
+| CPN1 précoce (avant 12 semaines) | ANC.IND.01 | même définition |
+| CPN4+ | ANC.IND.04 | même seuil (au moins 4 contacts) |
+| — | ANC.IND.05 (au moins 8 contacts) | non calculé : le calendrier de la plateforme suit la DSRSE |
+| Penta3 chez les 12–23 mois | IMMZ.IND.04 (pentavalent, 3e dose) | à vérifier sur la page de l'indicateur avant de s'y référer |
+| RR1 chez les 12–23 mois | IMMZ.IND.12 (rougeole-rubéole, 1re dose) | idem |
+| Td2+, enfants complètement vaccinés | — | pas d'indicateur correspondant trouvé dans les kits |
+
+**Ce qui reste**
+1. Quand le kit ANC (ou FP) sera **publié** : revérifier chaque code à la source, puis l'ajouter aux ressources après le code LOINC (comme IMMZ.Z après CVX/ATC), avec un test, et valider avec `-ig smart.who.int.anc#<version>`.
+2. Vérifier les définitions des indicateurs IMMZ (pages `Measure` du guide) avant de les citer dans un rapport.
+3. Les écarts de **contenu médical** restent une **décision de la DSRSE** : ne rien changer au calendrier sans sa validation écrite. Exemples : 8 contacts prénatals recommandés par l'OMS contre 7 dans la plateforme, une seule consultation post-natale, les signes de danger ci-dessus.
 
 ### Étape 7 — Identifiant de la patiente
 
