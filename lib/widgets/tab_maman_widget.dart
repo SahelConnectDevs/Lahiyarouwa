@@ -1,14 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:provider/provider.dart';
 
+import '../features/grossesse/data/models/pregnancy_model.dart';
+import '../features/grossesse/providers/grossesse_provider.dart';
 import 'listen_button.dart';
 import '../core/theme/palette.dart';
 
+/// Part de la grossesse déjà faite (0 à 1), de la DDR au terme prévu.
+double pregnancyProgress(PregnancyModel pregnancy) {
+  final done = pregnancy.semaine * 7 + pregnancy.jour;
+  final total = done + pregnancy.joursRestants;
+  if (total <= 0) return 0;
+  return (done / total).clamp(0.0, 1.0);
+}
+
+/// « 1ᵉʳ trimestre », « 2ᵉ trimestre », « 3ᵉ trimestre ».
+String trimestreLabel(int trimestre) =>
+    trimestre <= 1 ? '1ᵉʳ trimestre' : '$trimestreᵉ trimestre';
+
+/// Onglet « Maman » : progression de la grossesse en cours (anneau) et
+/// changements fréquents du corps pendant la grossesse.
 class TabMamanWidget extends StatelessWidget {
   const TabMamanWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final pregnancy = context.watch<GrossesseProvider>().pregnancy;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -16,103 +34,25 @@ class TabMamanWidget extends StatelessWidget {
         children: [
           // Image
 
-          // Progression
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Palette.surface,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  'Votre progression',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Palette.fg(0xFF55515A),
-                  ),
-                ),
-
-                SizedBox(
-                  height: 220,
-                  width: 220,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      PieChart(
-                        PieChartData(
-                          centerSpaceRadius: 65,
-                          sectionsSpace: 0,
-                          startDegreeOffset: -90,
-                          sections: [
-                            PieChartSectionData(
-                              value: 60,
-                              color: Palette.c(0xFFFF2D6F),
-                              radius: 17,
-                              title: '',
-                            ),
-                            PieChartSectionData(
-                              value: 40,
-                              color: Palette.c(0xFFEFE7EB),
-                              radius: 17,
-                              title: '',
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Centre de l'anneau (130 px) : le texte rétrécit au lieu
-                      // de déborder quand il est agrandi dans les réglages.
-                      SizedBox.square(
-                        dimension: 120,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '2ᵉ trimestre',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Palette.fg(0xFF666670),
-                                ),
-                              ),
-                              Text(
-                                '24 SA + 3 j',
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-
-                              SizedBox(height: 3),
-                              Text(
-                                '60 %',
-                                style: TextStyle(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.bold,
-                                  color: Palette.fg(0xFFD81B60),
-                                ),
-                              ),
-                              Text(
-                                'de parcours',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: Palette.fg(0xFF666670),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // Progression (seulement avec une grossesse enregistrée)
+          if (pregnancy == null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Palette.surface,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Text(
+                'Indiquez la date de vos dernières règles depuis l’accueil pour '
+                'suivre la progression de votre grossesse.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Palette.fg(0xFF55515A), height: 1.4),
+              ),
+            )
+          else
+            _Progression(pregnancy: pregnancy),
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(24),
             child: SizedBox(
@@ -259,3 +199,119 @@ const changements = [
   Changement(Icons.mood, 'Des variations d’humeur sont possibles.'),
   Changement(Icons.bedtime, 'Vous pouvez ressentir plus de fatigue.'),
 ];
+
+/// Anneau de progression : trimestre, semaine et part de la grossesse faite.
+class _Progression extends StatelessWidget {
+  const _Progression({required this.pregnancy});
+
+  final PregnancyModel pregnancy;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = pregnancyProgress(pregnancy);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Palette.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        children: [
+          Text(
+            'Votre progression',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Palette.fg(0xFF55515A),
+            ),
+          ),
+
+          // TalkBack lit une phrase complète plutôt que « 22 SA + 5 j ».
+          Semantics(
+            label:
+                '${trimestreLabel(pregnancy.trimestre)}, '
+                '${pregnancy.semaine} semaines et ${pregnancy.jour} jours, '
+                '${(progress * 100).round()} % du parcours',
+            excludeSemantics: true,
+            child: SizedBox(
+              height: 220,
+              width: 220,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  PieChart(
+                    PieChartData(
+                      centerSpaceRadius: 65,
+                      sectionsSpace: 0,
+                      startDegreeOffset: -90,
+                      sections: [
+                        PieChartSectionData(
+                          value: progress * 100,
+                          color: Palette.c(0xFFFF2D6F),
+                          radius: 17,
+                          title: '',
+                        ),
+                        PieChartSectionData(
+                          value: (1 - progress) * 100,
+                          color: Palette.c(0xFFEFE7EB),
+                          radius: 17,
+                          title: '',
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Centre de l'anneau (130 px) : le texte rétrécit au lieu
+                  // de déborder quand il est agrandi dans les réglages.
+                  SizedBox.square(
+                    dimension: 120,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            trimestreLabel(pregnancy.trimestre),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Palette.fg(0xFF666670),
+                            ),
+                          ),
+                          Text(
+                            '${pregnancy.semaine} SA + ${pregnancy.jour} j',
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          SizedBox(height: 3),
+                          Text(
+                            '${(progress * 100).round()} %',
+                            style: TextStyle(
+                              fontSize: 23,
+                              fontWeight: FontWeight.bold,
+                              color: Palette.fg(0xFFD81B60),
+                            ),
+                          ),
+                          Text(
+                            'de parcours',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Palette.fg(0xFF666670),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
