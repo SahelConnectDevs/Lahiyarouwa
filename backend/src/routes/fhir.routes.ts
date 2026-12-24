@@ -1,4 +1,4 @@
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import express, { Router, type NextFunction, type Request, type Response } from 'express';
 
 import * as fhir from '../controllers/fhir.controller';
 import { audit } from '../middlewares/audit.middleware';
@@ -25,8 +25,13 @@ router.get('/metadata', fhir.metadata);
 router.get('/CodeSystem', fhir.codeSystems);
 router.get('/CodeSystem/:id', fhir.readCodeSystem);
 
-router.get('/Location', requireAuth(), fhir.locations);
-router.get('/Location/:id', requireAuth(), objectIdParam(), validate, fhir.readLocation);
+// Annuaire des zones et structures de santé (IHE mCSD) : sans donnée personnelle.
+const searchForm = express.urlencoded({ extended: false, limit: '10kb' });
+for (const type of ['Location', 'Organization']) {
+  router.get(`/${type}`, requireAuth(), fhir.searchDirectory);
+  router.post(`/${type}/_search`, requireAuth(), searchForm, fhir.searchDirectory);
+  router.get(`/${type}/:id`, requireAuth(), objectIdParam(), validate, fhir.readDirectory);
+}
 
 router.get(
   '/Patient/:id',

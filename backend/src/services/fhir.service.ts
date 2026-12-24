@@ -23,9 +23,11 @@ import { VaccinationRecord } from '../models/VaccinationRecord';
 import { Vaccine } from '../models/Vaccine';
 import { Zone } from '../models/Zone';
 import { AppError } from '../utils/AppError';
+import { searchDirectory, type DirectoryType, type SearchParams } from './fhir/directory';
 import { CODE_SYSTEM_IDS, codeSystem, type CodeSystemId } from './fhir/codeSystems';
 import { withNarrative } from './fhir/narrative';
 import * as fhir from './fhir/resources';
+import { MCSD_PROFILES } from './fhir/terminology';
 import type { FhirResource } from './fhir/resources';
 
 export const FHIR_VERSION = '4.0.1';
@@ -157,16 +159,39 @@ export async function search(requester: UserDocument, type: SearchableType, pati
   return resources.filter((r) => r.resourceType === type);
 }
 
-/** Zones (sans donnée personnelle) : lisibles par tout compte connecté. */
-export async function listLocations(): Promise<FhirResource[]> {
+// --- Annuaire (IHE mCSD) ----------------------------------------------------
+// Zones et structures de santé, sans donnée personnelle : lisibles par tout
+// compte connecté. Chaque zone donne une Location et une Organization.
+
+export type { DirectoryType };
+
+/** Toutes les ressources de l'annuaire, avec l'état effectif de chaque zone. */
+async function directory(): Promise<Record<DirectoryType, FhirResource[]>> {
   const zones = await Zone.find().sort({ type: 1, nom: 1 });
-  return zones.map((zone) => withNarrative(fhir.location(zone)));
+  const byId = new Map(zones.map((z) => [z._id.toString(), z]));
+  // Une zone sous une zone désactivée est désactivée aussi (comme dans l'admin).
+  const effective = (id: string, seen = new Set<string>()): boolean => {
+    const zone = byId.get(id);
+    if (!zone || seen.has(id)) return false;
+    seen.add(id);
+    return zone.actif && (!zone.parent || effective(zone.parent.toString(), seen));
+  };
+  return {
+    Location: zones.map((z) => withNarrative(fhir.location(z, effective(z._id.toString())))),
+    Organization: zones.map((z) => withNarrative(fhir.organization(z, effective(z._id.toString())))),
+  };
 }
 
-export async function readLocation(id: string): Promise<FhirResource> {
-  const zone = Types.ObjectId.isValid(id) ? await Zone.findById(id) : null;
-  if (!zone) throw notFound();
-  return withNarrative(fhir.location(zone));
+/** GET /fhir/Location et /fhir/Organization, avec les paramètres de recherche ITI-90. */
+export async function searchDirectoryResources(type: DirectoryType, params: SearchParams) {
+  return searchDirectory(type, await directory(), params);
+}
+
+export async function readDirectoryResource(type: DirectoryType, id: string): Promise<FhirResource> {
+  if (!Types.ObjectId.isValid(id)) throw notFound();
+  const found = (await directory())[type].find((r) => r.id === id);
+  if (!found) throw notFound();
+  return found;
 }
 
 /** Systèmes de codes locaux (terminologie publique, sans donnée personnelle). */
@@ -193,6 +218,15 @@ export function capabilityStatement(baseUrl: string, now = new Date()): FhirReso
   const byPatient = [
     { name: 'patient', type: 'reference', documentation: 'Identifiant du Patient (femme ou enfant).' },
   ];
+  const param = (name: string, type: string, documentation: string) => ({ name, type, documentation });
+  const directoryParams = [
+    param('_id', 'token', 'Identifiant de la ressource.'),
+    param('_lastUpdated', 'date', 'Date de dernière modification (préfixes eq, ne, gt, lt, ge, le, sa, eb).'),
+    param('identifier', 'token', 'Code DHIS2 de l’unité d’organisation.'),
+    param('name', 'string', 'Nom (début du nom ; modificateurs :contains et :exact).'),
+    param('type', 'token', 'Type mCSD (jurisdiction, facility) ou type de zone local.'),
+    param('partof', 'reference', 'Zone parente.'),
+  ];
   const resource = (type: string, interactions: string[], searchParam?: typeof byPatient) => ({
     type,
     // FHIR interdit les tableaux vides : pas de propriété si aucune interaction.
@@ -215,7 +249,8 @@ export function capabilityStatement(baseUrl: string, now = new Date()): FhirReso
         mode: 'server',
         documentation:
           'Lecture seule. Une bénéficiaire lit son dossier ; un agent lit celui des bénéficiaires ' +
-          'qui lui sont rattachées et ont consenti au partage. Les administrateurs ne lisent que Location. CodeSystem est public.',
+          'qui lui sont rattachées et ont consenti au partage. Les administrateurs ne lisent que l’annuaire ' +
+          '(Location, Organization, profils IHE mCSD 4.0.0). CodeSystem est public.',
         security: {
           description:
             'En-tête Authorization: Bearer suivi du jeton JWT obtenu par POST /api/auth/login (double authentification pour les agents).',
@@ -232,7 +267,28 @@ export function capabilityStatement(baseUrl: string, now = new Date()): FhirReso
           },
           resource('Practitioner', []),
           ...SEARCHABLE_TYPES.map((t) => resource(t, ['search-type'], byPatient)),
-          resource('Location', ['read', 'search-type']),
+          {
+            ...resource(
+              'Location',
+              ['read', 'search-type'],
+              [
+                ...directoryParams,
+                param('status', 'token', 'active ou inactive.'),
+                param('organization', 'reference', 'Organization qui gère le lieu.'),
+              ],
+            ),
+            supportedProfile: [MCSD_PROFILES.jurisdictionLocation, MCSD_PROFILES.facilityLocation],
+            searchInclude: ['Location:organization'],
+          },
+          {
+            ...resource(
+              'Organization',
+              ['read', 'search-type'],
+              [...directoryParams, param('active', 'token', 'true ou false.')],
+            ),
+            supportedProfile: [MCSD_PROFILES.jurisdictionOrganization, MCSD_PROFILES.facilityOrganization],
+            searchRevInclude: ['Location:organization'],
+          },
           resource('CodeSystem', ['read', 'search-type']),
         ],
       },

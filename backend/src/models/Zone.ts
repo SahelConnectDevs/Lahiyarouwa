@@ -2,8 +2,14 @@ import { Schema, model, type HydratedDocumentFromSchema } from 'mongoose';
 
 import { baseSchemaOptions } from './schemaOptions';
 
-/** Découpage administratif du Niger, du plus large au plus fin. */
-export const ZONE_TYPES = ['region', 'departement', 'commune', 'quartier'] as const;
+/**
+ * Découpage administratif du Niger, du plus large au plus fin, puis les
+ * structures de santé (CSI, case de santé, hôpital…). Une structure est une
+ * feuille de l'arbre : elle n'a pas de sous-zone et aucun compte n'y est
+ * rattaché (ce n'est pas un lieu de résidence). En FHIR, les zones sont des
+ * « juridictions » et les structures des « établissements » (IHE mCSD).
+ */
+export const ZONE_TYPES = ['region', 'departement', 'commune', 'quartier', 'structure'] as const;
 export type ZoneType = (typeof ZONE_TYPES)[number];
 
 /**

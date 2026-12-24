@@ -21,6 +21,29 @@ export const SYSTEMS = {
   observationCategory: 'http://terminology.hl7.org/CodeSystem/observation-category',
   immunizationOrigin: 'http://terminology.hl7.org/CodeSystem/immunization-origin',
   locationPhysicalType: 'http://terminology.hl7.org/CodeSystem/location-physical-type',
+  /** Types « facility » / « jurisdiction » de IHE mCSD 4.0.0 (vérifié le 24/12/2026). */
+  mcsdType: 'https://profiles.ihe.net/ITI/mCSD/CodeSystem/IHE.mCSD.Organization.Location.Types',
+} as const;
+
+/**
+ * Profils IHE mCSD 4.0.0 (FHIR 4.0.1), adresses officielles relevées sur
+ * profiles.ihe.net/ITI/mCSD le 24/12/2026.
+ */
+const MCSD_BASE = 'https://profiles.ihe.net/ITI/mCSD/StructureDefinition';
+export const MCSD_PROFILES = {
+  jurisdictionLocation: `${MCSD_BASE}/IHE.mCSD.JurisdictionLocation`,
+  jurisdictionOrganization: `${MCSD_BASE}/IHE.mCSD.JurisdictionOrganization`,
+  facilityLocation: `${MCSD_BASE}/IHE.mCSD.FacilityLocation`,
+  facilityOrganization: `${MCSD_BASE}/IHE.mCSD.FacilityOrganization`,
+} as const;
+
+/**
+ * Systèmes d'identifiants. `dhis2OrgUnit` porte le code DHIS2 saisi dans
+ * l'admin (Zone.codeDhis2). À remplacer par le système officiel du Ministère
+ * s'il en publie un (NORMES.md, étape 5).
+ */
+export const IDENTIFIER_SYSTEMS = {
+  dhis2OrgUnit: 'https://lahiyarouwadayaro.com/fhir/sid/dhis2-orgunit',
 } as const;
 
 /**

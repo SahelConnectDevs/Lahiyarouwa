@@ -411,7 +411,8 @@ export interface SystemStatus {
 
 // --- Zones (backend/src/services/zone.service.ts) ---------------------------
 
-export type ZoneType = 'region' | 'departement' | 'commune' | 'quartier';
+/** `structure` : centre de santé (feuille de l'arbre, sans compte rattaché). */
+export type ZoneType = 'region' | 'departement' | 'commune' | 'quartier' | 'structure';
 
 export interface Zone {
   id: string;

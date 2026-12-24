@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
+> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; étape 5 **en partie faite** (annuaire IHE mCSD 4.0.0 : zones et structures de santé en `Location` + `Organization`, recherches ITI-90, validateur HL7 : 0 erreur), en attente de la liste officielle des structures ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
 
 ---
 
@@ -17,7 +17,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 3 | Validation officielle des ressources FHIR | ✅ Fait : 0 erreur | [Étape 3](#étape-3--valider-les-ressources-avec-le-validateur-officiel-hl7) |
 | 3 bis | Codes locaux publiés et narratif des ressources | ✅ Fait (redirection du site à téléverser) | [Étape 3 bis](#étape-3-bis--publier-les-codes-locaux-et-le-narratif) |
 | 4 | **DHIS2 / ADX** — remontée des indicateurs | 🟡 Préparé : export ADX prêt, codes du Ministère à saisir | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
-| 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Partiel (zones exposées en `Location`) | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
+| 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Annuaire mCSD fait ; liste officielle des structures à importer | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | ⏳ À faire | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | ⏳ À faire (dépend du pays) | [Étape 7](#étape-7--identifiant-de-la-patiente) |
 | 8 | **OWASP ASVS** niveau 2 | 🟡 Bonnes pratiques en place, audit à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
@@ -43,7 +43,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 | `GET /api/fhir/Patient/:id` | femme, agent | `Patient` (la femme ou l'un de ses enfants) |
 | `GET /api/fhir/Patient/:id/$everything` | femme, agent | `Bundle` de tout le dossier |
 | `GET /api/fhir/{Type}?patient=:id` | femme, agent | `Bundle` filtré : `RelatedPerson`, `EpisodeOfCare`, `Encounter`, `Observation`, `Immunization` |
-| `GET /api/fhir/Location` et `/Location/:id` | tout compte connecté | Zones administratives |
+| `GET /api/fhir/{Location\|Organization}`, `POST …/_search`, `GET …/:id` | tout compte connecté | Annuaire des zones et structures de santé (IHE mCSD, étape 5) |
 | `GET /api/fhir/CodeSystem` et `/CodeSystem/:id` | public | Codes locaux de la plateforme (étape 3 bis) |
 
 `?patient=` accepte `abc…` comme `Patient/abc…`. Les erreurs sont des `OperationOutcome` (codes `login`, `forbidden`, `not-found`, `invalid`, `throttled`, `exception`).
@@ -72,7 +72,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 | Poids de naissance | `Observation` (UCUM `g`) | LOINC **8339-4** |
 | Méthode de PF (`ContraceptionRecord`) | `Observation` (catégorie `social-history`) | LOINC **8659-5** ; valeur = code local `methode-pf` |
 | Signe de danger (`Alert`) | `Observation` (catégorie `survey`) | code local `signe-danger` |
-| Zone (`Zone`) | `Location` (`physicalType: jdn`, `partOf`) | code local `type-zone` |
+| Zone (`Zone`) | `Location` + `Organization` de même id, profils IHE mCSD (juridiction ou établissement), `partOf`, `identifier` = code DHIS2 | type mCSD `jurisdiction` / `facility` ; code local `type-zone` |
 
 **Pas exposé, volontairement** : contractions, notes de suivi des agents, messages vocaux, questions à l'assistant, journal d'audit. Soit ce ne sont pas des données cliniques, soit ce sont des notes internes.
 
@@ -211,13 +211,32 @@ Chaque correction est figée par un test dans `backend/tests/fhir.test.ts`.
 
 ### Étape 5 — Relier les zones aux référentiels officiels (IHE mCSD)
 
-**Pourquoi** : les zones (région › département › commune › quartier) sont exposées en `Location` FHIR, mais elles ne sont reliées à aucune liste officielle. Les centres de santé (CSI, cases de santé, hôpitaux) n'existent pas encore dans la plateforme.
+> 🟡 **En partie fait le 24/12/2026** : l'annuaire suit IHE mCSD. Reste la liste officielle des structures et le lien des soins vers une structure.
 
-**Comment**
-1. Obtenir la liste officielle des structures de santé (souvent les orgUnits du DHIS2 national) et ses codes.
-2. Exposer le `codeDhis2` des zones (déjà saisi à l'étape 4) comme `identifier` de la `Location` FHIR, et ajouter un type `structure` pour les centres de santé.
-3. Permettre à une alerte, une CPN ou un vaccin de pointer vers une structure plutôt qu'un texte libre (`lieu`).
-4. Exposer `Organization` et `Location` selon le profil IHE **mCSD**.
+**Référence** : IHE ITI mCSD **4.0.0** (FHIR 4.0.1), https://profiles.ihe.net/ITI/mCSD/, lue le 24/12/2026. Rôle tenu par la plateforme : *Directory*, en lecture seule.
+
+**Ce qui a été fait**
+1. **Structures de santé** : nouveau type de zone `structure` (CSI, case de santé, hôpital…), saisi dans l'admin (page Zones) sous sa commune ou son quartier. Une structure n'a pas de sous-zone et aucun compte ne peut y être rattaché : ce n'est pas un lieu de résidence. Les listes de zones des comptes, des indicateurs et des messages ne la proposent pas.
+2. **Annuaire mCSD** : chaque zone est publiée en `Location` **et** en `Organization`, avec le même identifiant.
+   - Région, département, commune et quartier suivent les profils `IHE.mCSD.JurisdictionLocation` et `IHE.mCSD.JurisdictionOrganization`.
+   - Une structure suit `IHE.mCSD.FacilityLocation` et `IHE.mCSD.FacilityOrganization`.
+   - Chaque ressource porte le profil dans `meta.profile` et le type mCSD (`jurisdiction` ou `facility`, système `https://profiles.ihe.net/ITI/mCSD/CodeSystem/IHE.mCSD.Organization.Location.Types`), suivi du type de zone local.
+   - `Location.managingOrganization` pointe vers l'`Organization` de même id ; `partOf` pointe vers la zone parente.
+   - L'état effectif est repris : une zone sous une zone désactivée est `inactive`.
+3. **Code DHIS2** : il est publié en `identifier`, avec le système `https://lahiyarouwadayaro.com/fhir/sid/dhis2-orgunit`. Ce système est provisoire : le remplacer si le Ministère publie le sien.
+4. **Recherches ITI-90** (`services/fhir/directory.ts`) :
+   - `_id`, `_lastUpdated` (préfixes eq, ne, gt, lt, ge, le, sa, eb), `identifier`, `name` (début du nom, sans casse ni accents ; `:contains`, `:exact`), `type`, `partof` ;
+   - pour `Location`, en plus : `status`, `organization` et `_include=Location:organization` ;
+   - pour `Organization`, en plus : `active` et `_revinclude=Location:organization` ;
+   - en GET et en `POST /_search` (formulaire). Les paramètres inconnus sont ignorés, comme le prévoit FHIR ; un paramètre mal formé répond 400 (`OperationOutcome`).
+   - Les profils et paramètres sont déclarés dans `/metadata`.
+5. **Validation** : validateur HL7 avec `-ig ihe.iti.mcsd#4.0.0` → **0 erreur** sur les Location, les Organization (avec `_revinclude`) et `/metadata`. Restent des avertissements sur `Location.type` : FHIR rattache ce champ à une liste HL7 des lieux de soins, extensible, où ni les types mCSD ni les types de zone ne figurent. C'est admis, et mCSD prévoit ces types.
+6. Tests : `backend/tests/mcsd.test.ts`.
+
+**Ce qui reste**
+1. Obtenir du Ministère la **liste officielle des structures de santé** (souvent les orgUnits du DHIS2 national) avec leurs codes, et la saisir (page Zones) ou l'importer. Un import en masse demandera un petit script.
+2. Permettre à une vaccination, une CPN ou une alerte de pointer vers une structure plutôt qu'un texte libre (`VaccinationRecord.lieu`, seul champ concerné aujourd'hui). Cela touche l'application mobile : à faire quand la liste officielle existe, pour ne pas faire saisir des structures provisoires.
+3. Non pris en charge, faute de données : `near` (option *Distance* : il faudrait les coordonnées GPS des structures), les limites géographiques des zones (extension `location-boundary-geojson`), `HealthcareService`, `PractitionerRole`, `OrganizationAffiliation`, `Endpoint`, et la pagination (`_count` est ignoré ; l'annuaire tient en une réponse).
 
 ### Étape 6 — Aligner les données sur les kits SMART de l'OMS
 

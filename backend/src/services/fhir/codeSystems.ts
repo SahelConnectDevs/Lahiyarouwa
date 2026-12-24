@@ -36,11 +36,13 @@ export interface CodeSystemSources {
   cpn: { numero: number; titre: string; periode?: string | null }[];
 }
 
-const ZONE_LABELS: Record<(typeof ZONE_TYPES)[number], string> = {
+/** Libellés des types de zone, repris dans les ressources Location et Organization. */
+export const ZONE_LABELS: Record<(typeof ZONE_TYPES)[number], string> = {
   region: 'Région',
   departement: 'Département',
   commune: 'Commune',
   quartier: 'Quartier',
+  structure: 'Structure de santé',
 };
 
 const META: Record<CodeSystemId, { title: string; description: string; url: string }> = {

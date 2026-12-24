@@ -59,7 +59,9 @@ export function summarize(r: FhirResource): string {
     case 'Immunization':
       return `${label(r.vaccineCode)} le ${String(r.occurrenceDateTime ?? '?')}`;
     case 'Location':
-      return `${firstName(r)} (${label((r.type as unknown[] | undefined)?.[0])})`;
+    case 'Organization':
+      // Le premier type est celui de mCSD (« Jurisdiction »), le second le type de zone.
+      return `${firstName(r)} (${label((r.type as unknown[] | undefined)?.[1] ?? (r.type as unknown[] | undefined)?.[0])})`;
     case 'CapabilityStatement':
       return 'Serveur FHIR R4 en lecture seule de Lahiyar Ouwa Da Yaro';
     case 'CodeSystem':

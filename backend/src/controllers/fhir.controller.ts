@@ -40,12 +40,24 @@ export const search = asyncHandler(async (req: Request, res: Response) => {
   sendFhir(res, searchset(baseUrl(req), resources, selfUrl(req)));
 });
 
-export const locations = asyncHandler(async (req: Request, res: Response) => {
-  sendFhir(res, searchset(baseUrl(req), await fhirService.listLocations(), selfUrl(req)));
+/** Type de l'annuaire d'après le chemin (/Location… ou /Organization…). */
+const directoryType = (req: Request): fhirService.DirectoryType =>
+  req.path.startsWith('/Organization') ? 'Organization' : 'Location';
+
+/**
+ * Recherche dans l'annuaire (IHE mCSD ITI-90), en GET (?name=…) ou en
+ * POST /_search (formulaire). Paramètres libres, vérifiés par le service :
+ * FHIR ignore ceux qu'il ne connaît pas.
+ */
+export const searchDirectory = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.method === 'POST' && req.body && typeof req.body === 'object' ? req.body : {};
+  const params = { ...(req.query as Record<string, unknown>), ...(body as Record<string, unknown>) };
+  const { matches, included } = await fhirService.searchDirectoryResources(directoryType(req), params);
+  sendFhir(res, searchset(baseUrl(req), matches, selfUrl(req), included));
 });
 
-export const readLocation = asyncHandler(async (req: Request, res: Response) => {
-  sendFhir(res, await fhirService.readLocation(routeParam(req, 'id')));
+export const readDirectory = asyncHandler(async (req: Request, res: Response) => {
+  sendFhir(res, await fhirService.readDirectoryResource(directoryType(req), routeParam(req, 'id')));
 });
 
 export const codeSystems = asyncHandler(async (req: Request, res: Response) => {

@@ -79,13 +79,25 @@ export async function withDescendants(zoneId: string): Promise<Types.ObjectId[]>
 export async function requireActivePath(zoneId: string, field = 'zone'): Promise<string> {
   const zone = (await tree({ actifSeulement: true })).find((z) => z.id === zoneId);
   if (!zone) throw AppError.validation('Données invalides.', { [field]: 'Zone inconnue ou désactivée.' });
+  if (zone.type === 'structure') {
+    throw AppError.validation('Données invalides.', {
+      [field]:
+        'Une structure de santé n’est pas un lieu de résidence : choisissez un quartier ou un village.',
+    });
+  }
   return zone.chemin;
 }
 
 async function assertParent(parentId: string | null | undefined, selfId?: string): Promise<void> {
   if (!parentId) return;
-  if (!(await Zone.exists({ _id: parentId }))) {
+  const parent = await Zone.findById(parentId, 'type');
+  if (!parent) {
     throw AppError.validation('Données invalides.', { parent: 'Zone parente introuvable.' });
+  }
+  if (parent.type === 'structure') {
+    throw AppError.validation('Données invalides.', {
+      parent: 'Une structure de santé ne contient pas de sous-zone.',
+    });
   }
   if (selfId && (await withDescendants(selfId)).some((id) => id.equals(parentId))) {
     throw AppError.validation('Données invalides.', {
@@ -145,6 +157,17 @@ export async function update(
   const zone = await Zone.findById(zoneId);
   if (!zone) throw AppError.notFound('Zone introuvable.');
   if (input.parent !== undefined) await assertParent(input.parent, zoneId);
+  if (input.type === 'structure' && zone.type !== 'structure') {
+    const [children, users] = await Promise.all([
+      Zone.exists({ parent: zoneId }),
+      User.countDocuments({ zone: zoneId }),
+    ]);
+    if (children || users) {
+      throw AppError.validation('Données invalides.', {
+        type: 'Une zone qui a des sous-zones ou des comptes rattachés ne peut pas devenir une structure de santé.',
+      });
+    }
+  }
   if (input.nom !== undefined) zone.nom = input.nom;
   if (input.type !== undefined) zone.type = input.type;
   if (input.actif !== undefined) zone.actif = input.actif;

@@ -11,10 +11,13 @@ import type { ContraceptionRecordDocument } from '../../models/ContraceptionReco
 import type { PregnancyDocument } from '../../models/Pregnancy';
 import type { UserDocument } from '../../models/User';
 import type { ZoneDocument } from '../../models/Zone';
+import { ZONE_LABELS } from './codeSystems';
 import { PREGNANCY_DAYS, addDays, daysBetween } from '../../utils/dates';
 import {
   LOCAL_SYSTEMS,
   LOINC,
+  IDENTIFIER_SYSTEMS,
+  MCSD_PROFILES,
   SYSTEMS,
   slug,
   splitVaccineCode,
@@ -291,17 +294,71 @@ export function dangerSign(alert: AlertDocument, patientId: string): FhirResourc
 }
 
 /** Zone administrative (région › département › commune › quartier) en Location FHIR. */
-export function location(zone: ZoneDocument): FhirResource {
+/**
+ * Une zone est publiée deux fois, avec le même identifiant, comme le veut IHE
+ * mCSD : une `Location` (le lieu) et une `Organization` (l'entité qui le
+ * gère). Région, département, commune et quartier sont des juridictions ;
+ * une structure de santé est un établissement (« facility »).
+ *
+ * `actif` : état effectif (une zone sous une zone désactivée l'est aussi).
+ */
+function directoryParts(zone: ZoneDocument) {
+  const facility = zone.type === 'structure';
+  const mcsd = facility ? 'facility' : 'jurisdiction';
+  return {
+    facility,
+    mcsdType: {
+      coding: [{ system: SYSTEMS.mcsdType, code: mcsd, display: facility ? 'Facility' : 'Jurisdiction' }],
+    },
+    localType: concept([{ system: LOCAL_SYSTEMS.zone, code: zone.type, display: ZONE_LABELS[zone.type] }]),
+    identifier: zone.codeDhis2
+      ? [{ system: IDENTIFIER_SYSTEMS.dhis2OrgUnit, value: zone.codeDhis2 }]
+      : undefined,
+  };
+}
+
+export function location(zone: ZoneDocument, actif = zone.actif): FhirResource {
+  const { facility, mcsdType, localType, identifier } = directoryParts(zone);
+  const id = zone._id.toString();
   return {
     resourceType: 'Location',
-    id: zone._id.toString(),
-    ...meta(zone),
-    status: zone.actif ? 'active' : 'inactive',
+    id,
+    meta: {
+      ...(zone.updatedAt ? { lastUpdated: instant(zone.updatedAt) } : {}),
+      profile: [facility ? MCSD_PROFILES.facilityLocation : MCSD_PROFILES.jurisdictionLocation],
+    },
+    ...(identifier ? { identifier } : {}),
+    status: actif ? 'active' : 'inactive',
     name: zone.nom,
     mode: 'instance',
-    type: [concept([{ system: LOCAL_SYSTEMS.zone, code: zone.type }])],
-    physicalType: concept([{ system: SYSTEMS.locationPhysicalType, code: 'jdn', display: 'Jurisdiction' }]),
+    // Type mCSD d'abord (tranche obligatoire du profil), puis le type de zone local.
+    type: [mcsdType, localType],
+    ...(facility
+      ? {}
+      : {
+          physicalType: concept([
+            { system: SYSTEMS.locationPhysicalType, code: 'jdn', display: 'Jurisdiction' },
+          ]),
+        }),
+    managingOrganization: ref('Organization', id, zone.nom),
     ...(zone.parent ? { partOf: ref('Location', zone.parent.toString()) } : {}),
+  };
+}
+
+export function organization(zone: ZoneDocument, actif = zone.actif): FhirResource {
+  const { facility, mcsdType, localType, identifier } = directoryParts(zone);
+  return {
+    resourceType: 'Organization',
+    id: zone._id.toString(),
+    meta: {
+      ...(zone.updatedAt ? { lastUpdated: instant(zone.updatedAt) } : {}),
+      profile: [facility ? MCSD_PROFILES.facilityOrganization : MCSD_PROFILES.jurisdictionOrganization],
+    },
+    ...(identifier ? { identifier } : {}),
+    active: actif,
+    type: [mcsdType, localType],
+    name: zone.nom,
+    ...(zone.parent ? { partOf: ref('Organization', zone.parent.toString()) } : {}),
   };
 }
 
@@ -309,18 +366,25 @@ export function location(zone: ZoneDocument): FhirResource {
  * Bundle de type « searchset », avec des fullUrl absolues comme l'exige FHIR
  * et un lien « self » qui rappelle la requête.
  */
-export function searchset(baseUrl: string, resources: FhirResource[], selfUrl?: string): FhirResource {
+export function searchset(
+  baseUrl: string,
+  resources: FhirResource[],
+  selfUrl?: string,
+  included: FhirResource[] = [],
+): FhirResource {
+  const entry = (resource: FhirResource, mode: 'match' | 'include') => ({
+    fullUrl: `${baseUrl}/${resource.resourceType}/${resource.id}`,
+    resource,
+    search: { mode },
+  });
   return {
     resourceType: 'Bundle',
     id: cryptoRandomId(),
     type: 'searchset',
     ...(selfUrl ? { link: [{ relation: 'self', url: selfUrl }] } : {}),
+    // `total` ne compte que les résultats, pas les ressources ajoutées par _include.
     total: resources.length,
-    entry: resources.map((resource) => ({
-      fullUrl: `${baseUrl}/${resource.resourceType}/${resource.id}`,
-      resource,
-      search: { mode: 'match' },
-    })),
+    entry: [...resources.map((r) => entry(r, 'match')), ...included.map((r) => entry(r, 'include'))],
   };
 }
 

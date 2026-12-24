@@ -11,6 +11,7 @@ const TYPE_LABELS: Record<ZoneType, string> = {
   departement: 'Département',
   commune: 'Commune',
   quartier: 'Quartier / village',
+  structure: 'Structure de santé (CSI, case de santé…)',
 };
 
 /** Niveau proposé par défaut sous un parent de ce type. */
@@ -19,6 +20,7 @@ const CHILD_TYPE: Record<ZoneType, ZoneType> = {
   departement: 'commune',
   commune: 'quartier',
   quartier: 'quartier',
+  structure: 'structure',
 };
 
 type Editing = { mode: 'create'; parent: AdminZone | null } | { mode: 'edit'; zone: AdminZone };
@@ -103,9 +105,11 @@ export function ZonesPage() {
                     <td className="num">{z.agents}</td>
                     <td>{z.actif ? <Badge tone="green">Active</Badge> : <Badge>Désactivée</Badge>}</td>
                     <td className="nowrap actions-cell">
-                      <button type="button" className="btn btn-small" onClick={() => setEditing({ mode: 'create', parent: z })}>
-                        + Sous-zone
-                      </button>
+                      {z.type !== 'structure' && (
+                        <button type="button" className="btn btn-small" onClick={() => setEditing({ mode: 'create', parent: z })}>
+                          + Sous-zone
+                        </button>
+                      )}
                       <button type="button" className="btn btn-small" onClick={() => setEditing({ mode: 'edit', zone: z })}>
                         Modifier
                       </button>
@@ -124,7 +128,8 @@ export function ZonesPage() {
         ))}
       <p className="muted small">
         Une zone désactivée n’est plus proposée mais garde ses comptes. Une zone ne peut être supprimée que si elle est vide.
-        Le code DHIS2 relie la zone à l’unité d’organisation correspondante du DHIS2 national, pour l’export des
+        Les structures de santé (CSI, cases de santé, hôpitaux) se placent dans leur commune ou leur quartier ; aucun
+        compte ne leur est rattaché. Le code DHIS2 relie la zone à l’unité d’organisation correspondante du DHIS2 national, pour l’export des
         indicateurs (page Indicateurs).
       </p>
 
@@ -210,7 +215,7 @@ function ZoneForm({ editing, zones, onDone }: { editing: Editing; zones: AdminZo
           <select value={parent} onChange={(e) => setParent(e.target.value)}>
             <option value="">— (niveau le plus haut)</option>
             {zones
-              .filter((z) => z.id !== zone?.id)
+              .filter((z) => z.id !== zone?.id && z.type !== 'structure')
               .map((z) => (
                 <option key={z.id} value={z.id}>
                   {z.chemin}
@@ -218,6 +223,7 @@ function ZoneForm({ editing, zones, onDone }: { editing: Editing; zones: AdminZo
               ))}
           </select>
           {errors.parent && <small className="field-error">{errors.parent}</small>}
+          {errors.type && <small className="field-error">{errors.type}</small>}
         </label>
         <label className="field field-wide">
           <span>Code DHIS2 (unité d’organisation)</span>
