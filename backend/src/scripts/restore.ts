@@ -5,8 +5,7 @@ import { createGunzip } from 'node:zlib';
 
 import mongoose from 'mongoose';
 
-import { connectDatabase, disconnectDatabase } from '../config/db';
-import { BACKUP_FORMAT } from './backup';
+import { BACKUP_FORMAT } from './lib/backupFormat';
 
 /**
  * Restaure une sauvegarde faite par src/scripts/backup.ts dans la base de
@@ -16,7 +15,9 @@ import { BACKUP_FORMAT } from './backup';
  *   npm run restore -- <fichier.ejson.gz> --confirm
  *
  * Sans --confirm, le script se contente de lire le fichier et d'afficher ce
- * qu'il contient (vérification d'une sauvegarde sans rien modifier).
+ * qu'il contient (vérification d'une sauvegarde sans rien modifier). Ce mode
+ * ne lit pas le .env : il marche sur un PC de l'équipe après
+ * `npm run backup:decrypt`.
  */
 
 const { EJSON } = mongoose.mongo.BSON;
@@ -109,15 +110,19 @@ if (require.main === module) {
       return;
     }
 
+    // Import tardif : la configuration (MONGODB_URI…) n'est exigée que pour restaurer.
+    const { connectDatabase, disconnectDatabase } = await import('../config/db');
     await connectDatabase();
-    const db = mongoose.connection.db;
-    if (!db) throw new Error('Connexion MongoDB indisponible.');
-    const counts = await restoreDatabase(db, file);
-    console.log('Restauration terminée :', counts);
-    await disconnectDatabase();
-  })().catch(async (error: unknown) => {
+    try {
+      const db = mongoose.connection.db;
+      if (!db) throw new Error('Connexion MongoDB indisponible.');
+      const counts = await restoreDatabase(db, file);
+      console.log('Restauration terminée :', counts);
+    } finally {
+      await disconnectDatabase();
+    }
+  })().catch((error: unknown) => {
     console.error('Échec de la restauration :', error);
-    await disconnectDatabase();
     process.exit(1);
   });
 }

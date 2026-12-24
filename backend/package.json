@@ -24,7 +24,10 @@
     "create-admin": "node dist/scripts/createAdmin.js",
     "create-admin:dev": "tsx src/scripts/createAdmin.ts",
     "backup": "node dist/scripts/backup.js",
-    "restore": "node dist/scripts/restore.js"
+    "restore": "node dist/scripts/restore.js",
+    "restore:dev": "tsx src/scripts/restore.ts",
+    "backup:keygen": "tsx src/scripts/backupKeys.ts",
+    "backup:decrypt": "tsx src/scripts/backupDecrypt.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

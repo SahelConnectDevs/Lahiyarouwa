@@ -20,7 +20,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Annuaire mCSD fait ; liste officielle des structures à importer | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | 🟡 Codes vaccination OMS émis ; CPN/PF en attente de guides publiés | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | 🟡 Identifiant de la plateforme publié ; identifiant national en attente du Ministère | [Étape 7](#étape-7--identifiant-de-la-patiente) |
-| 8 | **OWASP ASVS** niveau 2 | 🟡 Vérification ASVS L2 faite et premiers écarts corrigés ; test d'intrusion et sauvegarde hors VPS à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
+| 8 | **OWASP ASVS** niveau 2 | 🟡 Vérification ASVS L2 faite et premiers écarts corrigés ; copie chiffrée hors VPS prête (fournisseur à choisir) ; test d'intrusion à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
 | 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Registre, analyse d'impact et consentement enregistré faits ; formalités HAPDP à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
 | 10 | **WCAG 2.1 AA** (accessibilité) | 🟡 Audit automatique fait et écarts corrigés ; test avec des utilisatrices à faire | [Étape 10](#étape-10--accessibilité-wcag-21-aa) |
 | 11 | FHIR en écriture (recevoir des données d'un centre de santé) | ⏳ Plus tard | [Étape 11](#étape-11--fhir-en-écriture) |
@@ -370,12 +370,18 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
   - jetons : algorithme imposé `HS256`, émetteur et destinataire vérifiés. Les anciens jetons sans ces champs restent acceptés jusqu'au 1er janvier 2027, pour ne pas déconnecter les téléphones ;
   - sessions de **12 heures** pour les admins et les agents (`JWT_STAFF_EXPIRES_IN`) ;
   - en-têtes de l'API : CSP `default-src 'none'`, `frame-ancestors 'none'`, et `Cache-Control: no-store` par défaut.
+- **Copie chiffrée des sauvegardes hors du VPS** (`backend/src/services/backup/`) :
+  - chaque sauvegarde nocturne est chiffrée avec AES-256-GCM, et la clé de chaque fichier est chiffrée avec la clé publique RSA 4096 de l'équipe ;
+  - le VPS ne garde que la clé publique : même un serveur compromis ne peut pas relire les copies ;
+  - les copies partent vers un stockage compatible S3, avec une signature AWS V4 écrite sans nouvelle dépendance et vérifiée sur l'exemple officiel d'AWS ;
+  - l'état de la dernière copie est affiché dans « Supervision › État du système » ;
+  - `npm run backup:keygen` et `npm run backup:decrypt` se lancent sur un PC de l'équipe.
 - **Procédure de gestion des incidents** : [docs/procedure-incident.md](docs/procedure-incident.md). Les noms et les contacts sont à compléter par l'ONG. Le délai de notification à la HAPDP est à confirmer avec un juriste.
 
 **Reste à faire**
 1. Traiter les écarts listés dans [docs/securite-asvs.md](docs/securite-asvs.md) (« Reste à faire »). Le premier est une décision d'équipe : longueur minimale et liste de mots de passe interdits.
 2. Faire réaliser un **test d'intrusion** par un tiers indépendant, avec un accord écrit, sur un environnement de test (`npm run dev:memory` ou une copie sans données réelles).
-3. Ajouter une copie des sauvegardes **hors du VPS**, chiffrée (aujourd'hui, elles restent sur le serveur). Il faut choisir un stockage et un hébergeur acceptables pour des données de santé : c'est une décision de l'ONG, à vérifier avec la HAPDP.
+3. **Copie chiffrée des sauvegardes hors du VPS** : le code est prêt (24/12/2026, voir plus bas), mais pas encore en service. Il reste à **choisir le fournisseur de stockage**. C'est une décision de l'ONG, à vérifier avec la HAPDP : pays d'hébergement, et mention dans la politique et dans le registre. Ensuite, il faut créer les clés et configurer le VPS (backend/README.md, « Copie chiffrée hors du VPS »).
 4. Compléter et faire valider la procédure d'incident.
 5. ISO 27001 est une **certification d'organisation** : elle concerne l'ONG, pas seulement le code. On peut appliquer ses pratiques sans viser la certification.
 

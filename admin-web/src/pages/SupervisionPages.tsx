@@ -198,6 +198,7 @@ export function SystemPage() {
   const s = status.data;
   const db = s?.base;
   const backups = s?.sauvegardes;
+  const offsite = backups && 'horsSite' in backups ? backups.horsSite : null;
 
   return (
     <>
@@ -216,6 +217,7 @@ export function SystemPage() {
         <div className="stack">
           {(db.etat !== 'en ligne' ||
             (backups.configure && 'enRetard' in backups && backups.enRetard) ||
+            offsite?.enRetard ||
             (db.etat === 'en ligne' && db.quotaM0Pourcent >= 80) ||
             s.dernieres24h.echecsConnexion >= 10) && (
             <div className="callouts">
@@ -223,6 +225,13 @@ export function SystemPage() {
               {backups.configure && 'enRetard' in backups && backups.enRetard && (
                 <div className="callout callout-red">
                   Aucune sauvegarde depuis plus de 36 h : vérifiez l’application PM2 « lahiyarouwa-backup ».
+                </div>
+              )}
+              {offsite?.enRetard && (
+                <div className="callout callout-red">
+                  {'erreurConfiguration' in offsite
+                    ? `Copie hors site mal configurée : ${offsite.erreurConfiguration}`
+                    : 'Aucune copie hors site réussie depuis plus de 36 h : voir le journal de « lahiyarouwa-backup ».'}
                 </div>
               )}
               {db.etat === 'en ligne' && db.quotaM0Pourcent >= 80 && (
@@ -325,6 +334,32 @@ export function SystemPage() {
                     </strong>
                   </li>
                 )}
+                {offsite && (
+                  <li>
+                    <span>Copie hors site</span>
+                    <strong>
+                      {'erreurConfiguration' in offsite ? (
+                        <Badge tone="orange">Configuration incomplète</Badge>
+                      ) : !offsite.configure ? (
+                        <Badge tone="orange">Non configurée</Badge>
+                      ) : offsite.dernierEnvoi ? (
+                        <>
+                          {formatDateTime(offsite.dernierEnvoi.date)} · {size(offsite.dernierEnvoi.octets)} · chiffrée
+                        </>
+                      ) : (
+                        'Aucun envoi pour l’instant'
+                      )}
+                    </strong>
+                  </li>
+                )}
+                {offsite && 'dernierEchec' in offsite && offsite.dernierEchec && (
+                  <li>
+                    <span>Dernier échec hors site</span>
+                    <strong>
+                      {formatDateTime(offsite.dernierEchec.date)} · {offsite.dernierEchec.erreur}
+                    </strong>
+                  </li>
+                )}
                 {'erreur' in backups && (
                   <li>
                     <span>Sauvegardes</span>
@@ -344,9 +379,12 @@ export function SystemPage() {
                   </strong>
                 </li>
               </ul>
-              <p className="muted small">
-                Les sauvegardes restent sur le VPS : une copie hors serveur est encore à mettre en place.
-              </p>
+              {offsite && !offsite.configure && (
+                <p className="muted small">
+                  Les sauvegardes restent sur le VPS : la copie chiffrée hors serveur n’est pas encore configurée
+                  (voir backend/README.md).
+                </p>
+              )}
             </section>
           </div>
         </div>

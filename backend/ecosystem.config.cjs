@@ -50,6 +50,9 @@ module.exports = {
         NODE_ENV: 'production',
         BACKUP_DIR: '/var/www/api.lahiyarouwadayaro.com/shared/backups',
         BACKUP_KEEP: '14',
+        // Clé publique de la copie chiffrée hors site (pas un secret ; la clé
+        // privée reste hors ligne). Le stockage S3 se configure dans shared/.env.
+        BACKUP_PUBLIC_KEY_FILE: '/var/www/api.lahiyarouwadayaro.com/shared/backup-public.pem',
       },
       time: true,
     },

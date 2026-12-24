@@ -172,6 +172,50 @@ describe('État du système', () => {
     expect(res.body.dernieres24h).toEqual({ echecsConnexion: 0, exports: 0 });
   });
 
+  it('copie hors site : non configurée, puis dernier envoi lu dans hors-site.json', async () => {
+    process.env.BACKUP_DIR = dir;
+    const admin = await loginAdmin();
+    let res = await request(app).get('/api/admin/systeme').set(bearer(admin.token));
+    expect(res.body.sauvegardes.horsSite).toEqual({
+      configure: false,
+      dernierEnvoi: null,
+      dernierEchec: null,
+      enRetard: false,
+    });
+
+    const saved = { ...process.env };
+    Object.assign(process.env, {
+      BACKUP_S3_BUCKET: 'sauvegardes',
+      BACKUP_S3_ENDPOINT: 'https://s3.example.test',
+      BACKUP_S3_ACCESS_KEY_ID: 'id',
+      BACKUP_S3_SECRET_ACCESS_KEY: 'secret-de-test',
+      BACKUP_PUBLIC_KEY_FILE: '/inexistant.pem',
+    });
+    try {
+      await writeFile(
+        path.join(dir, 'hors-site.json'),
+        JSON.stringify({
+          dernierEnvoi: { date: new Date().toISOString(), objet: 'a.enc', octets: 42, cle: 'abcd' },
+        }),
+      );
+      res = await request(app).get('/api/admin/systeme').set(bearer(admin.token));
+      expect(res.body.sauvegardes.horsSite).toMatchObject({
+        configure: true,
+        dernierEnvoi: { objet: 'a.enc', octets: 42 },
+        enRetard: false,
+      });
+      expect(JSON.stringify(res.body)).not.toContain('secret-de-test');
+
+      delete process.env.BACKUP_S3_ACCESS_KEY_ID;
+      res = await request(app).get('/api/admin/systeme').set(bearer(admin.token));
+      expect(res.body.sauvegardes.horsSite).toMatchObject({ configure: true, enRetard: true });
+      expect(res.body.sauvegardes.horsSite.erreurConfiguration).toContain('BACKUP_S3_ACCESS_KEY_ID');
+    } finally {
+      for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+      Object.assign(process.env, saved);
+    }
+  });
+
   it('sans dossier de sauvegarde configuré', async () => {
     delete process.env.BACKUP_DIR;
     const admin = await loginAdmin();

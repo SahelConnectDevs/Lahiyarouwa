@@ -37,14 +37,14 @@ Gravité et vraisemblance : faible, moyenne, élevée. L'évaluation est à revo
 |---|---|---|---|---|---|---|
 | R1 | Un proche lit l'app sur un téléphone partagé | grossesse ou contraception révélée, violences | élevée | moyenne | session protégée par un mot de passe | verrouillage de l'app par code, et contenu masqué dans les notifications (à étudier avec le terrain) |
 | R2 | Compte d'agent ou d'admin compromis | accès aux dossiers de plusieurs femmes | élevée | faible | double authentification par e-mail, sessions de 12 h, journal d'audit, cloisonnement par agent | règle de mot de passe plus forte (securite-asvs.md) |
-| R3 | Fuite de la base ou des sauvegardes | divulgation massive | élevée | faible | accès Atlas limité au VPS, HTTPS, sauvegardes sur le VPS | copie hors VPS **chiffrée**, test d'intrusion (étape 8) |
+| R3 | Fuite de la base ou des sauvegardes | divulgation massive | élevée | faible | accès Atlas limité au VPS, HTTPS, sauvegardes sur le VPS ; copie hors VPS **chiffrée** prête (clé privée hors ligne) | mise en service de la copie, test d'intrusion (étape 8) |
 | R4 | Un agent consulte des dossiers sans raison | atteinte à la vie privée | moyenne | moyenne | seulement ses bénéficiaires et avec leur accord ; consultations inscrites au journal | revue régulière du journal par un responsable ; charte signée par les agents |
 | R5 | Export CSV conservé sur un ordinateur | fuite de la liste des bénéficiaires | moyenne | moyenne | identité seulement, pas de santé ; chaque export journalisé | règle interne : où stocker les exports, quand les effacer |
 | R6 | Agrégat d'une très petite zone (DHIS2, indicateurs) | réidentification | moyenne | faible | comptes par zone et par mois seulement | seuil de masquage des petits effectifs, à décider avec le Ministère |
 | R7 | Nom ou numéro écrit dans une question à l'assistant | question liée à une personne | faible | moyenne | questions non reliées au compte, effacées après 1 an, avertissement dans la politique | filtre automatique des numéros de téléphone dans les questions |
 | R8 | Transfert hors du Niger (Atlas, VPS, Brevo) | données soumises à un autre droit | moyenne | élevée (c'est le cas) | — | établir le cadre avec la HAPDP (registre, sous-traitants) |
 | R9 | Message vocal reconnaissable | identification par la voix | moyenne | faible | lien d'écoute signé de 5 min, journalisé ; effacé après 1 an | — |
-| R10 | Donnée perdue (panne, erreur) | suivi interrompu | moyenne | faible | sauvegarde chaque nuit, procédure de restauration | copie hors VPS |
+| R10 | Donnée perdue (panne, erreur) | suivi interrompu | moyenne | faible | sauvegarde chaque nuit, procédure de restauration ; copie hors VPS chiffrée prête | mise en service de la copie, test de récupération trimestriel |
 | R11 | Mineure inscrite sans accompagnement | consentement fragile | moyenne | moyenne | la politique invite à l'accompagnement d'un adulte | conduite à tenir à définir pour les agents (consentement d'une mineure) |
 
 ## 4. Plan d'action
@@ -52,7 +52,7 @@ Gravité et vraisemblance : faible, moyenne, élevée. L'évaluation est à revo
 | Priorité | Action | Qui | Lien |
 |---|---|---|---|
 | 1 | Établir les formalités HAPDP (déclaration ou autorisation) et le cadre des transferts | direction + juriste | NORMES.md étape 9 |
-| 2 | Copie chiffrée des sauvegardes hors VPS | technique + direction (choix de l'hébergeur) | étape 8 |
+| 2 | Copie chiffrée des sauvegardes hors VPS : code prêt, choix du fournisseur et mise en service restants | direction (choix du fournisseur) + technique | étape 8 |
 | 3 | Installer la rotation des journaux PM2 sur le VPS | technique (root) | registre, fiche 11 |
 | 4 | Bouton « Télécharger mes données » dans l'app (accès, portabilité) | technique | registre, droits |
 | 5 | Verrouillage de l'app et notifications discrètes (R1) | technique + terrain | — |

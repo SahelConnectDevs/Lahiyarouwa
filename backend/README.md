@@ -239,7 +239,30 @@ L'offre gratuite d'Atlas (M0) ne sauvegarde rien : le VPS fait donc lui-même un
 - Vérifier une sauvegarde sans rien modifier : `npm run restore -- <fichier>`.
 - Restaurer (**remplace** le contenu des collections sauvegardées dans la base de `MONGODB_URI`) : `npm run restore -- <fichier> --confirm`. De préférence vers une base de test d'abord (`MONGODB_URI=... npm run restore -- ...`).
 
-⚠️ Ces sauvegardes restent sur le VPS : elles protègent contre une erreur ou une suppression dans la base, pas contre la perte du serveur. Copier régulièrement le dossier ailleurs (ex. `scp deploy@IP:/var/www/api.lahiyarouwadayaro.com/shared/backups/*.gz .`) — ce sont des données de santé : les conserver chiffrées et hors de tout dossier partagé.
+#### Copie chiffrée hors du VPS
+
+Les sauvegardes locales ne protègent pas contre la perte du serveur. Si `BACKUP_S3_BUCKET` est configuré, chaque sauvegarde est aussi **chiffrée** puis envoyée vers un stockage objet compatible S3 (`src/services/backup/`) :
+
+- chiffrement hybride : une clé AES-256-GCM aléatoire par fichier, elle-même chiffrée avec la **clé publique RSA 4096** de l'équipe. Le VPS n'a que la clé publique : même un serveur compromis ne peut pas relire les copies. Le fichier n'est jamais envoyé en clair (sans clé publique lisible, l'envoi échoue) ;
+- envoi : un `PUT` signé (AWS Signature V4), sans SDK. Objet : `<BACKUP_S3_PREFIX>/lahiyarouwa-AAAAMMJJ-HHMMSS.ejson.gz.enc` ;
+- état : `shared/backups/hors-site.json`, affiché dans l'admin web (« Supervision › État du système »), avec une alerte si aucune copie n'a réussi depuis 36 h. Un échec fait sortir `lahiyarouwa-backup` en erreur, mais la sauvegarde locale est gardée.
+
+**Mise en place (une fois)** :
+
+1. **Sur un PC de l'équipe**, jamais sur le VPS : `cd backend && npm run backup:keygen -- --dossier <dossier sûr>`. La phrase secrète est demandée, sans s'afficher (16 caractères minimum). Le script affiche l'empreinte de la clé.
+2. Garder la **clé privée** (`lahiyarouwa-sauvegarde-privee.pem`) et sa phrase secrète **hors ligne**, en deux exemplaires et à deux endroits différents (par exemple deux clés USB, ou un gestionnaire de mots de passe de l'ONG). Sans elles, les copies sont **définitivement illisibles**.
+3. Copier la clé publique sur le VPS : `scp lahiyarouwa-sauvegarde-publique.pem deploy@<vps>:/var/www/api.lahiyarouwadayaro.com/shared/backup-public.pem`.
+4. Chez le fournisseur de stockage :
+   - créer un bucket **privé** ;
+   - ajouter une **règle de cycle de vie qui supprime les objets après 30 jours**. La politique de confidentialité promet qu'une donnée effacée disparaît des sauvegardes en 90 jours au plus ;
+   - créer une clé d'accès limitée à ce bucket, **en écriture seulement** si le fournisseur le permet. Ainsi, un serveur compromis ne peut ni lire ni effacer les copies.
+5. Renseigner `BACKUP_S3_*` dans `shared/.env` sur le VPS (voir `.env.example`). L'adresse doit être en `https://`, et la région est `auto` si le fournisseur n'en demande pas. Puis lancer une sauvegarde à la main pour tester : `pm2 restart lahiyarouwa-backup && pm2 logs lahiyarouwa-backup --lines 20 --nostream`.
+
+**Récupérer une copie** (sur le PC qui a la clé privée) : télécharger le fichier `.enc` depuis le fournisseur, puis lancer `npm run backup:decrypt -- <fichier.enc> --cle <privee.pem>`. La commande déchiffre le fichier, puis affiche le nombre de documents par collection. Ensuite, `npm run restore -- <fichier.ejson.gz> --confirm` restaure la base. Le fichier déchiffré contient des données de santé : il faut le supprimer après usage.
+
+**Tester la récupération** au moins une fois par trimestre, avec une copie réelle. Une sauvegarde qu'on n'a jamais restaurée n'est pas une sauvegarde.
+
+Les fichiers audio (`shared/vocaux`) ne font pas partie de ces copies.
 
 ### Côté app mobile
 

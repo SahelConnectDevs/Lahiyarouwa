@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 
 import { AuditLog } from '../models/AuditLog';
 import { BACKUP_PREFIX, BACKUP_SUFFIX } from '../scripts/backup';
+import { offsiteConfig, readOffsiteStatus } from './backup/offsite';
 import { addDays } from '../utils/dates';
 import { isMailConfigured } from './mail.service';
 
@@ -49,6 +50,27 @@ async function database() {
   };
 }
 
+/** Copie chiffrée hors du VPS : configuration et dernier envoi (aucun secret renvoyé). */
+async function offsite(dir: string, now: Date) {
+  let configure: boolean;
+  try {
+    configure = offsiteConfig() !== null;
+  } catch (error) {
+    return { configure: true as const, erreurConfiguration: (error as Error).message, enRetard: true };
+  }
+  const state = await readOffsiteStatus(dir);
+  const last = state?.dernierEnvoi;
+  const ageHeures = last
+    ? Math.round(((now.getTime() - new Date(last.date).getTime()) / 3_600_000) * 10) / 10
+    : null;
+  return {
+    configure,
+    dernierEnvoi: last ? { ...last, ageHeures } : null,
+    dernierEchec: state?.dernierEchec ?? null,
+    enRetard: configure && (ageHeures === null || ageHeures > BACKUP_MAX_AGE_HOURS),
+  };
+}
+
 async function backups(now: Date) {
   const dir = process.env.BACKUP_DIR;
   if (!dir) return { configure: false as const };
@@ -69,6 +91,7 @@ async function backups(now: Date) {
       enRetard: ageHeures === null || ageHeures > BACKUP_MAX_AGE_HOURS,
       disqueLibreOctets: disk.bavail * disk.bsize,
       disqueTotalOctets: disk.blocks * disk.bsize,
+      horsSite: await offsite(dir, now),
     };
   } catch {
     return { configure: true as const, erreur: 'Dossier des sauvegardes illisible.' };

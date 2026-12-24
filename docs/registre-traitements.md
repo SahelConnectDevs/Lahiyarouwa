@@ -117,7 +117,7 @@ Pour la direction de SahelConnect, son référent protection des données et le 
 - **Finalité** : restaurer la base après un incident.
 - **Données** : toute la base, données de santé comprises (pas les fichiers audio).
 - **Conservation** : 14 sauvegardes nocturnes, sur le VPS. Une donnée effacée disparaît donc des sauvegardes au plus tard 14 jours après (la politique annonce 90 jours au maximum).
-- **À faire** : copie chiffrée hors du VPS ([NORMES.md](../NORMES.md), étape 8).
+- **Copie hors du VPS** (prête, pas encore en service) : chaque sauvegarde chiffrée par une clé que seule l'équipe détient (le fournisseur de stockage ne peut pas la lire), effacée après 30 jours par une règle du stockage. Quand le fournisseur sera choisi, l'ajouter au tableau des sous-traitants ci-dessous et à la politique de confidentialité.
 
 ### 13. Envoi d'e-mails
 - **Finalité** : codes de connexion, liens de mot de passe, invitations, avertissement d'inactivité.
@@ -130,6 +130,7 @@ Pour la direction de SahelConnect, son référent protection des données et le 
 |---|---|---|---|---|
 | MongoDB Atlas (offre M0) | base de données | toutes, sauf les audios | […] (région du cluster, visible dans Atlas) | […] |
 | Hébergeur du VPS | API, fichiers audio, sauvegardes, modèle de l'assistant | toutes | […] | […] |
+| Stockage des copies de sauvegarde (à choisir) | copie hors du VPS | toutes, chiffrées (illisibles pour lui) | […] | […] |
 | Brevo | envoi des e-mails | e-mail, nom | […] | […] |
 | Hostinger | site vitrine (pages statiques, aucune donnée collectée) | journaux d'accès du site | […] | […] |
 | Google Play | distribution de l'app | selon Google | — | politique de Google |

@@ -8,6 +8,7 @@ import { createGzip } from 'node:zlib';
 import mongoose from 'mongoose';
 
 import { connectDatabase, disconnectDatabase } from '../config/db';
+import { offsiteConfig, sendOffsite } from '../services/backup/offsite';
 
 /**
  * Sauvegarde complète de la base, sans outil externe (pas de mongodump à
@@ -15,13 +16,17 @@ import { connectDatabase, disconnectDatabase } from '../config/db';
  * conserve ObjectId et dates — une ligne par document, le tout compressé
  * en gzip. Restauration : src/scripts/restore.ts.
  *
- * Sur le VPS (cron de l'utilisateur deploy, voir backend/README.md) :
+ * Sur le VPS (application PM2 lahiyarouwa-backup, voir backend/README.md) :
  *   BACKUP_DIR=/var/www/api.lahiyarouwadayaro.com/shared/backups npm run backup
+ *
+ * Si BACKUP_S3_BUCKET est configuré, une copie chiffrée part ensuite hors du
+ * VPS (services/backup/offsite.ts). Un échec de cette copie fait sortir le
+ * script en erreur, mais la sauvegarde locale est gardée.
  */
 
-export const BACKUP_FORMAT = 'lahiyarouwa-backup';
-export const BACKUP_PREFIX = 'lahiyarouwa-';
-export const BACKUP_SUFFIX = '.ejson.gz';
+import { BACKUP_FORMAT, BACKUP_PREFIX, BACKUP_SUFFIX } from './lib/backupFormat';
+
+export { BACKUP_FORMAT, BACKUP_PREFIX, BACKUP_SUFFIX };
 
 const { EJSON } = mongoose.mongo.BSON;
 
@@ -106,6 +111,19 @@ if (require.main === module) {
         (removed.length ? ` ; ${removed.length} ancienne(s) supprimée(s)` : ''),
     );
     await disconnectDatabase();
+
+    // Lu avant tout envoi : une configuration incomplète est une erreur, jamais un envoi en clair.
+    const offsite = offsiteConfig();
+    if (!offsite) {
+      console.log(
+        'Copie hors site non configurée (BACKUP_S3_BUCKET absent) : sauvegarde gardée sur le VPS seulement.',
+      );
+      return;
+    }
+    const sent = await sendOffsite(file, offsite);
+    console.log(
+      `[${new Date().toISOString()}] Copie hors site OK : ${sent.objet} (${sent.octets} octets, chiffrée)`,
+    );
   })().catch(async (error: unknown) => {
     console.error(`[${new Date().toISOString()}] Échec de la sauvegarde :`, error);
     await disconnectDatabase();

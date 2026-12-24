@@ -418,7 +418,7 @@ Sans objet : Pas de WebRTC. (7 exigences, V17.1.1 à V17.3.2).
 
 Par ordre de priorité :
 1. **Décider de la politique de mots de passe** (V6.2.1, V6.2.4, V6.2.12, V6.1.2). Au minimum pour les admins et agents : 8 caractères ou plus, et un refus des mots de passe les plus courants (liste à intégrer au dépôt, sans dépendance externe).
-2. **Copie des sauvegardes hors du VPS, chiffrée** (NORMES.md étape 8). Il faut choisir une destination (stockage objet, autre serveur) et une clé de chiffrement que l'équipe garde à part.
+2. **Copie des sauvegardes hors du VPS, chiffrée** (NORMES.md étape 8). Le code est prêt depuis le 24/12/2026 : chiffrement AES-256-GCM, clé de chaque fichier protégée par RSA-OAEP 4096, envoi S3 signé en AWS V4. Il reste à choisir le fournisseur de stockage, puis à configurer le VPS (backend/README.md).
 3. **Procédure de gestion des incidents** : [docs/procedure-incident.md](procedure-incident.md), à compléter avec les noms et les contacts.
 4. **Journaliser les refus d'accès** (403, 404 sur une ressource d'autrui) et les dépassements de débit, sans donnée personnelle (V16.3.2, V16.3.3). Envoyer une copie des journaux hors du serveur (V16.4.3).
 5. **Politique de rotation des secrets** (`JWT_SECRET`, clé SMTP, mot de passe Atlas) : qui, quand, comment (V11.1.1). Aujourd'hui, `JWT_SECRET` sert aussi de clé HMAC aux codes, aux liens et aux URL audio : prévoir une clé par usage, pour qu'une rotation ou une fuite n'en touche qu'un.

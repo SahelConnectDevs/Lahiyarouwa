@@ -404,10 +404,21 @@ export interface SystemStatus {
         enRetard: boolean;
         disqueLibreOctets: number;
         disqueTotalOctets: number;
+        horsSite: OffsiteBackupStatus;
       };
   mail: { configure: boolean };
   dernieres24h: { echecsConnexion: number; exports: number };
 }
+
+/** Copie chiffrée des sauvegardes hors du VPS (backend/src/services/backup/offsite.ts). */
+export type OffsiteBackupStatus =
+  | { configure: true; erreurConfiguration: string; enRetard: true }
+  | {
+      configure: boolean;
+      dernierEnvoi: { date: string; objet: string; octets: number; cle: string; ageHeures: number | null } | null;
+      dernierEchec: { date: string; erreur: string } | null;
+      enRetard: boolean;
+    };
 
 // --- Zones (backend/src/services/zone.service.ts) ---------------------------
 
