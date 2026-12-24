@@ -16,7 +16,7 @@ class VaccinPage extends StatelessWidget {
 
   static Color get _green => Palette.c(0xFF278451);
   static Color get _darkGreen => Palette.c(0xFF174B32);
-  static Color get _muted => Palette.c(0xFF7C8981);
+  static Color get _muted => Palette.fg(0xFF5F6B64); // 4,5:1 (WCAG AA)
 
   Future<void> _recordDose(
     BuildContext context,
@@ -309,7 +309,7 @@ class _SummaryTile extends StatelessWidget {
 
 class _VaccinPageColors {
   static Color get dark => Palette.c(0xFF174B32);
-  static Color get muted => Palette.c(0xFF7C8981);
+  static Color get muted => Palette.fg(0xFF5F6B64);
 }
 
 class _VaccinCard extends StatelessWidget {

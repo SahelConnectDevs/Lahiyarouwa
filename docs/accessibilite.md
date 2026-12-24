@@ -21,13 +21,18 @@ Pour l'équipe technique. Ce document fait partie de l'étape 10 de [NORMES.md](
 - Admin web, hors connexion : connexion, mot de passe oublié, réinitialisation, définition du mot de passe.
 - Admin web, espace administrateur (20 pages) : tableau de bord, alertes, vocaux, indicateurs, zones, messages, assistant, explications, journal, système, utilisatrices, fiche d'une utilisatrice, agents, les six types de contenus, mon compte.
 - Admin web, espace agent (8 pages) : accueil, à relancer, bénéficiaires, nouvelle bénéficiaire, fiche, alertes, vocaux, mon compte.
-- Application (9 écrans) : bienvenue, connexion, inscription, date des dernières règles, accord aux données de santé, mot de passe, confidentialité, mes enfants, planification familiale.
+- Application (27 écrans, avec des données de test réalistes : grossesse en cours, un enfant, des rappels, une notification…) :
+  - avant la connexion : bienvenue, connexion, inscription, date des dernières règles, accord aux données de santé ;
+  - les 5 onglets : accueil, CPN, vaccin, contraction, plus ;
+  - infos bébé, infos maman, conseils, signes de danger, signalement depuis l'onglet Contraction, assistant, notifications, rappels, nutrition ;
+  - mes enfants, fiche d'un enfant, ajout d'un enfant, planification familiale, fiche d'une méthode ;
+  - profil, mot de passe, confidentialité.
 
 L'admin web a été audité avec l'API de démo (`npm run dev:memory`). Le script d'audit est dans [tools/a11y/](../tools/a11y/).
 
 ## 2. Résultat
 
-Après corrections : **aucune violation automatique** sur les 4 pages du site et les 32 pages de l'admin web (dans les deux thèmes), et les 27 contrôles de l'application passent.
+Après corrections : **aucune violation automatique** sur les 4 pages du site et les 32 pages de l'admin web (dans les deux thèmes), et les 81 contrôles de l'application passent (27 écrans : deux thèmes et texte à 200 %).
 
 ### Corrigé
 
@@ -57,6 +62,15 @@ Après corrections : **aucune violation automatique** sur les 4 pages du site et
   - les points de pagination sont annoncés « Page 1 sur 2 » au lieu d'un bouton sans nom.
 - Texte agrandi à 200 % : la page de bienvenue défile au lieu de déborder, et les boutons « Se connecter » et « S'inscrire » passent à la ligne.
 - Au passage : « Creer » devient « Créer », « a chaque étape » devient « à chaque étape ».
+- Deuxième passage, sur les 18 écrans ajoutés au test :
+  - **zones tactiles de 48 px** : le haut-parleur « Comment ça marche ? » de chaque onglet faisait 40 px, le choix de la langue 20 px de haut, et les suggestions de l'assistant 37 px ;
+  - l'interrupteur « Rappels sur le téléphone » (onglet Plus) n'avait pas de libellé pour TalkBack ;
+  - **contrastes** :
+    - le libellé de l'onglet actif dans la barre du bas était à 2,99:1, il passe en rose foncé ;
+    - les gris secondaires des onglets CPN, Vaccin, Contraction et Plus (environ 3,5 à 4,3:1) passent à 4,5:1 ou plus, et s'éclaircissent en thème sombre ;
+    - le rose des boutons « Renseigner la date » (CPN, accueil), « Vaccin reçu » (fiche d'un enfant) et du badge de semaine (infos bébé) est assombri ;
+    - en thème sombre, l'encadré « Prêt à commencer » restait blanc avec un texte clair (1,48:1) ;
+  - **texte à 200 %** : le centre de l'anneau de progression (infos maman) débordait. Il rétrécit maintenant pour tenir dans l'anneau.
 
 ### Exception notée
 - Le calendrier de l'écran « Date des dernières règles » est le composant standard de Flutter (`CalendarDatePicker`). Ses cases font 42 px de haut : au-dessus des 24 px de WCAG 2.2 (2.5.8, niveau AA), sous les 48 px recommandés par Android. Le critère 2.5.5 de WCAG 2.1 (44 px) est de niveau AAA. Laissé tel quel.
@@ -64,6 +78,6 @@ Après corrections : **aucune violation automatique** sur les 4 pages du site et
 ## 3. Reste à faire
 
 1. **Test avec des utilisatrices** : TalkBack sur un vrai téléphone Android, et un test d'usage avec des femmes peu alphabétisées (icônes, voix, parcours du signalement), avec l'équipe terrain.
-2. **Écrans de l'app non couverts par le test automatique**, à ajouter à `test/accessibility_test.dart` : accueil connectée et onglets, CPN, vaccins, contractions, conseils, nutrition, assistant, signalement, notifications. Ils demandent davantage de faux services dans le test.
+2. ~~Écrans de l'app non couverts par le test automatique~~ : fait. Tous les écrans de l'app sont couverts. Il reste des états qui ne sont vus que dans un seul cas (liste vide, erreur, conversation en cours avec l'assistant, minuteur de contractions lancé) et les fenêtres de dialogue (ajout d'une dose, arrêt d'une méthode…).
 3. **Fenêtres modales de l'admin web** (création de compte, contenus) : non auditées par axe, car il faut les ouvrir. Le composant est natif et accessible, mais il faut vérifier les formulaires qu'elles contiennent.
 4. Refaire l'audit à chaque changement visuel important (commandes dans `tools/a11y/README.md`).

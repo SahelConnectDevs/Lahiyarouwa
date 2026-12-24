@@ -65,7 +65,7 @@ class TabBebeWidget extends StatelessWidget {
                     child: Text(
                       '${pregnancy.semaine} SA + ${pregnancy.jour} j',
                       style: TextStyle(
-                        color: Palette.fg(0xFFD81B60),
+                        color: Palette.fg(0xFFAD1457), // 4,5:1 sur le rose pâle
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),

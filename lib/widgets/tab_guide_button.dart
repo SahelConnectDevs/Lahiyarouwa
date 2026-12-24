@@ -65,9 +65,10 @@ class TabGuideButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () => _toggle(context, id, guide),
+            // 48 px : zone tactile minimale d'Android (WCAG, test d'accessibilité).
             child: SizedBox(
-              width: 40,
-              height: 40,
+              width: 48,
+              height: 48,
               child: Icon(
                 speaking ? Icons.stop_rounded : Icons.volume_up_rounded,
                 size: 22,

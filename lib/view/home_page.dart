@@ -24,7 +24,8 @@ class _HomePageState extends State<HomePage> {
     const ContractionPage(),
     const PlusPage(),
   ];
-  static Color get _selectedColor => Palette.c(0xFFFF2B7A);
+  // Rose foncé : 4,5:1 sur le fond rose de l'onglet actif (WCAG AA).
+  static Color get _selectedColor => Palette.fg(0xFFC2185B);
   static Color get _unselectedColor => Palette.c(0xFF697382);
 
   // Dimensions de la barre : la hauteur du BottomAppBar interne au package

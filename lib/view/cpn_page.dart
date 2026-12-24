@@ -25,7 +25,7 @@ class _CpnPageState extends State<CpnPage> {
   static Color get _orange => Palette.c(0xFFE8833A);
   static Color get _purple => Palette.c(0xFFAF91BF);
   static Color get _ink => Palette.c(0xFF29252B);
-  static Color get _muted => Palette.c(0xFF817B84);
+  static Color get _muted => Palette.fg(0xFF6B6570); // 4,5:1 (WCAG AA)
 
   static Color colorFor(CpnVisitModel visit, {required bool isNext}) =>
       switch (visit.statut) {
@@ -183,7 +183,8 @@ class _NoPregnancy extends StatelessWidget {
               MaterialPageRoute<void>(builder: (_) => const DdrPage()),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: _CpnPageState._pink,
+              // Rose foncé : texte blanc à 4,5:1 (WCAG AA).
+              backgroundColor: Palette.c(0xFFD81B60),
               foregroundColor: Colors.white,
             ),
             child: const Text('Renseigner la date'),
@@ -572,7 +573,7 @@ class _CpnDetailPage extends StatelessWidget {
           Text(
             'Calendrier indicatif. Demandez conseil à votre professionnel de santé.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Palette.fg(0xFF817B84), fontSize: 11),
+            style: TextStyle(color: _CpnPageState._muted, fontSize: 11),
           ),
         ],
       ),

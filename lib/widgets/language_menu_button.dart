@@ -43,7 +43,9 @@ class LanguageMenuButton extends StatelessWidget {
             ),
           ),
       ],
-      child: Padding(
+      // Hauteur minimale de 48 px : zone tactile d'Android (accessibilité).
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,

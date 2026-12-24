@@ -63,41 +63,49 @@ class TabMamanWidget extends StatelessWidget {
                         ),
                       ),
 
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '2ᵉ trimestre',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Palette.fg(0xFF666670),
-                            ),
-                          ),
-                          Text(
-                            '24 SA + 3 j',
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                      // Centre de l'anneau (130 px) : le texte rétrécit au lieu
+                      // de déborder quand il est agrandi dans les réglages.
+                      SizedBox.square(
+                        dimension: 120,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '2ᵉ trimestre',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Palette.fg(0xFF666670),
+                                ),
+                              ),
+                              Text(
+                                '24 SA + 3 j',
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
 
-                          SizedBox(height: 3),
-                          Text(
-                            '60 %',
-                            style: TextStyle(
-                              fontSize: 23,
-                              fontWeight: FontWeight.bold,
-                              color: Palette.fg(0xFFD81B60),
-                            ),
+                              SizedBox(height: 3),
+                              Text(
+                                '60 %',
+                                style: TextStyle(
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.bold,
+                                  color: Palette.fg(0xFFD81B60),
+                                ),
+                              ),
+                              Text(
+                                'de parcours',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Palette.fg(0xFF666670),
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            'de parcours',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Palette.fg(0xFF666670),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),

@@ -425,7 +425,7 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
   - lien « Aller au contenu » et titre d'onglet par page dans l'admin web.
 
   Le script est dans [tools/a11y/](tools/a11y/).
-- **Application** : `test/accessibility_test.dart` vérifie 9 écrans à chaque `flutter test` (donc en CI) : zones tactiles, libellés TalkBack, contraste, thèmes clair et sombre, texte agrandi à 200 %. Corrigé :
+- **Application** : `test/accessibility_test.dart` vérifie 27 écrans à chaque `flutter test` (donc en CI) : zones tactiles, libellés TalkBack, contraste, thèmes clair et sombre, texte agrandi à 200 %. Corrigé :
   - libellés des boutons « œil » et retour ;
   - bouton « Écouter » à 48 px ;
   - gris de texte lisible ;
@@ -435,7 +435,7 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
 
 **Reste à faire**
 1. Test sur téléphone avec TalkBack, et test d'usage avec des femmes peu alphabétisées, avec l'équipe terrain.
-2. Étendre `test/accessibility_test.dart` aux autres écrans de l'app (onglets, CPN, vaccins, assistant, signalement…).
+2. ~~Étendre `test/accessibility_test.dart` aux autres écrans de l'app~~ : fait le 24/12/2026. Les 27 écrans sont couverts, et une quinzaine de nouveaux écarts ont été corrigés : zones tactiles, libellé de l'interrupteur des rappels, contrastes, débordement. Il reste à ajouter les états rares et les fenêtres de dialogue.
 3. Vérifier les formulaires des fenêtres modales de l'admin web.
 4. Refaire l'audit après chaque changement visuel important. Le site modifié (`website/assets/css/style.css`) est à remettre sur Hostinger.
 

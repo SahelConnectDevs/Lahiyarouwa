@@ -400,7 +400,7 @@ class _VaccineTile extends StatelessWidget {
                     icon: const Icon(Icons.check_circle_outline_rounded),
                     label: const Text('Vaccin reçu'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: AppColors.primaryText,
                     ),
                   ),
           ),

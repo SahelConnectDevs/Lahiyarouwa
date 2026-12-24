@@ -23,7 +23,7 @@ class ContractionPage extends StatefulWidget {
 class _ContractionPageState extends State<ContractionPage> {
   static Color get pink => Palette.c(0xFFF34D68);
   static Color get ink => Palette.c(0xFF25242A);
-  static Color get muted => Palette.c(0xFF777780);
+  static Color get muted => Palette.fg(0xFF666670); // 4,5:1 (WCAG AA)
 
   final Stopwatch _stopwatch = Stopwatch();
 
@@ -340,7 +340,7 @@ class _ContractionPageState extends State<ContractionPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: _running ? pink.withValues(alpha: 0.10) : Colors.white,
+              color: _running ? pink.withValues(alpha: 0.10) : Palette.surface,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: _running

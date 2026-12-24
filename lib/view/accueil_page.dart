@@ -636,7 +636,7 @@ class _NoPregnancyCard extends StatelessWidget {
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: Palette.surface,
-            foregroundColor: _pink,
+            foregroundColor: Palette.fg(0xFFAD1457), // 4,5:1 sur blanc
           ),
           child: const Text('Renseigner la date'),
         ),

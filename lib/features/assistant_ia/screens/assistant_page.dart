@@ -301,11 +301,19 @@ class _QuestionChip extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 13, color: AppColors.textDark),
+      // Au moins 48 px de haut : zone tactile d'Android (accessibilité).
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 13, color: AppColors.textDark),
+            ),
+          ),
         ),
       ),
     ),

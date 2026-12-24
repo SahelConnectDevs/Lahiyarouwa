@@ -85,7 +85,7 @@ class _PlusPageState extends State<PlusPage> {
   static Color get pink => Palette.c(0xFFF34D68);
   static Color get background => Palette.c(0xFFFFFBFC);
   static Color get textDark => Palette.c(0xFF25242A);
-  static Color get textMuted => Palette.c(0xFF777780);
+  static Color get textMuted => Palette.fg(0xFF666670); // 4,5:1 (WCAG AA)
 
   // ============================================================
   // DIALOG AIDE
@@ -262,10 +262,14 @@ class _PlusPageState extends State<PlusPage> {
                     subtitle: notificationsActives
                         ? 'CPN, vaccins et planification familiale'
                         : 'Rappels désactivés (les messages restent visibles)',
-                    trailing: Switch(
-                      value: notificationsActives,
-                      onChanged: _setNotifications,
-                      activeThumbColor: primary,
+                    // Libellé lu par TalkBack sur l'interrupteur lui-même.
+                    trailing: Semantics(
+                      label: 'Rappels sur le téléphone',
+                      child: Switch(
+                        value: notificationsActives,
+                        onChanged: _setNotifications,
+                        activeThumbColor: primary,
+                      ),
                     ),
                     onTap: () => _setNotifications(!notificationsActives),
                   ),
