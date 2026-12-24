@@ -107,11 +107,17 @@ describe('FHIR : dossier de la bénéficiaire', () => {
 
     const patients = ofType(bundle, 'Patient');
     expect(patients.map((p) => p.id).sort()).toEqual([userId, childId].sort());
+    const PATIENT_ID = 'https://lahiyarouwadayaro.com/fhir/sid/patient';
     expect(patients.find((p) => p.id === userId)).toMatchObject({
       gender: 'female',
       name: [{ text: 'Aïcha' }],
+      // Identifiant stable de la plateforme, distinct du téléphone (étape 7).
+      identifier: [{ use: 'secondary', system: PATIENT_ID, value: userId }],
     });
-    expect(patients.find((p) => p.id === childId)).toMatchObject({ gender: 'male' });
+    expect(patients.find((p) => p.id === childId)).toMatchObject({
+      gender: 'male',
+      identifier: [{ system: PATIENT_ID, value: childId }],
+    });
     expect(ofType(bundle, 'RelatedPerson')[0]).toMatchObject({
       patient: { reference: `Patient/${childId}` },
       relationship: [{ coding: [{ code: 'MTH' }] }],

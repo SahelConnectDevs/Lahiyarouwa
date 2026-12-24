@@ -48,12 +48,27 @@ const category = (code: string, display: string) => [
   { coding: [{ system: SYSTEMS.observationCategory, code, display }] },
 ];
 
+/**
+ * Identifiant de la plateforme, distinct du téléphone (qui peut changer ou se
+ * partager). `secondary` : il n'a de sens que dans la plateforme ; un
+ * identifiant national, s'il existe un jour, viendra en `official`.
+ */
+const platformIdentifier = (id: string) => [
+  {
+    use: 'secondary',
+    system: IDENTIFIER_SYSTEMS.patient,
+    value: id,
+    assigner: { display: 'Lahiyar Ouwa Da Yaro' },
+  },
+];
+
 /** La femme suivie. `relais` n'est renseigné que si le demandeur a le droit de le voir. */
 export function patientFromUser(user: UserDocument, relais?: UserDocument | null): FhirResource {
   return {
     resourceType: 'Patient',
     id: user._id.toString(),
     ...meta(user),
+    identifier: platformIdentifier(user._id.toString()),
     active: user.isActive,
     name: [{ text: user.name }],
     ...(user.phone ? { telecom: [{ system: 'phone', value: user.phone, use: 'mobile' }] } : {}),
@@ -72,6 +87,7 @@ export function patientFromChild(child: ChildDocument, mother: UserDocument): Fh
     resourceType: 'Patient',
     id: child._id.toString(),
     ...meta(child),
+    identifier: platformIdentifier(child._id.toString()),
     active: true,
     name: [{ given: [child.prenom], text: child.prenom }],
     gender: child.sexe ? CHILD_GENDER[child.sexe] : 'unknown',

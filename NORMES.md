@@ -4,7 +4,7 @@ Ce fichier suit l'alignement de la plateforme sur les normes des systèmes d'inf
 
 Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et **comment procéder**. Mettez-le à jour dans le même commit que tout changement qui touche à ces normes.
 
-> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; étape 5 **en partie faite** (annuaire IHE mCSD 4.0.0 : zones et structures de santé en `Location` + `Organization`, recherches ITI-90, validateur HL7 : 0 erreur), en attente de la liste officielle des structures ; étape 6 **en partie faite** (codes OMS IMMZ.Z sur les vaccins ; kits CPN et PF encore en brouillon) ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
+> Dernière mise à jour : 23 décembre 2026 — étapes 1 et 3 **déployées** sur https://api.lahiyarouwadayaro.com/api/fhir (validateur officiel HL7 : 0 erreur) ; étape 3 bis (codes locaux publiés, narratif) **déployée** ; étape 4 **préparée** (code DHIS2 des zones, table de correspondance vide, export ADX manuel), en attente des codes du Ministère ; étape 5 **en partie faite** (annuaire IHE mCSD 4.0.0 : zones et structures de santé en `Location` + `Organization`, recherches ITI-90, validateur HL7 : 0 erreur), en attente de la liste officielle des structures ; étape 6 **en partie faite** (codes OMS IMMZ.Z sur les vaccins ; kits CPN et PF encore en brouillon) ; étape 7 **préparée** (identifiant de la plateforme sur chaque `Patient`) ; reste à **téléverser** `website/.htaccess` sur Hostinger pour la redirection des adresses canoniques.
 
 ---
 
@@ -19,7 +19,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 4 | **DHIS2 / ADX** — remontée des indicateurs | 🟡 Préparé : export ADX prêt, codes du Ministère à saisir | [Étape 4](#étape-4--remonter-les-indicateurs-vers-dhis2-adx) |
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Annuaire mCSD fait ; liste officielle des structures à importer | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | 🟡 Codes vaccination OMS émis ; CPN/PF en attente de guides publiés | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
-| 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | ⏳ À faire (dépend du pays) | [Étape 7](#étape-7--identifiant-de-la-patiente) |
+| 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | 🟡 Identifiant de la plateforme publié ; identifiant national en attente du Ministère | [Étape 7](#étape-7--identifiant-de-la-patiente) |
 | 8 | **OWASP ASVS** niveau 2 | 🟡 Bonnes pratiques en place, audit à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
 | 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Mesures en place, formalités à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
 | 10 | **WCAG 2.1 AA** (accessibilité) | 🟡 Partiel, non audité | [Étape 10](#étape-10--accessibilité-wcag-21-aa) |
@@ -58,7 +58,7 @@ L'API expose les données existantes au format **HL7 FHIR R4 (4.0.1)**, sous `/a
 
 | Donnée de la plateforme | Ressource FHIR | Codes |
 |---|---|---|
-| Bénéficiaire (`User`, rôle `user`) | `Patient` (gender `female`) | téléphone en `telecom`, secteur en `address.text` |
+| Bénéficiaire (`User`, rôle `user`) | `Patient` (gender `female`) | identifiant de la plateforme en `identifier` (étape 7), téléphone en `telecom`, secteur en `address.text` |
 | Agent rattaché | `Practitioner` + `Patient.generalPractitioner` | nom et téléphone, jamais l'e-mail |
 | Enfant (`Child`) | `Patient` | `gender` male / female / unknown |
 | Lien mère-enfant | `RelatedPerson` | `v3-RoleCode` **MTH** |
@@ -326,9 +326,27 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
 
 ### Étape 7 — Identifiant de la patiente
 
-**Aujourd'hui** : une femme est identifiée par son numéro de téléphone (`+227…`). C'est pratique, mais ce n'est pas un identifiant de santé : un numéro change ou se partage.
+> 🟡 **Préparé le 24/12/2026** : chaque patiente a un identifiant de la plateforme. L'identifiant national attend une décision du Ministère.
 
-**Comment procéder** : se renseigner auprès du Ministère sur l'existence d'un identifiant national de santé ou d'un registre des patients (IHE **PIXm/PDQm**). S'il existe, l'ajouter en `Patient.identifier` avec son système officiel. Sinon, garder le téléphone et l'identifiant interne.
+**Aujourd'hui** : une femme se connecte avec son numéro de téléphone (`+227…`). C'est pratique, mais ce n'est pas un identifiant de santé : un numéro change ou se partage.
+
+**Ce qui a été fait**
+- Chaque `Patient` (femme et enfant) porte un `identifier` stable : l'identifiant interne de la plateforme, jamais réattribué, avec le système `https://lahiyarouwadayaro.com/fhir/sid/patient`, `use: secondary` (il n'a de sens que dans la plateforme) et l'émetteur « Lahiyar Ouwa Da Yaro ».
+- Un partenaire peut donc garder une référence à la patiente même si elle change de téléphone. Le téléphone reste en `telecom`, jamais en `identifier`.
+- Validateur HL7 : 0 erreur, 0 avertissement. Test : `tests/fhir.test.ts`.
+
+**Ce qu'on sait du Niger** (recherche du 24/12/2026, sources publiques) : un **Numéro d'Identité Unique (NIU)** est en discussion. Une présentation de la HAPDP (ID4Africa 2026) compare un identifiant national unique, avec un identifiant de santé **distinct** de l'identifiant fiscal, à une approche sans identifiant central. Aucune source publique trouvée ne décrit un identifiant de santé du patient déjà en service, ni un registre des patients (*client registry*).
+
+**Ce qu'il faut demander au Ministère**
+1. Existe-t-il, ou est-il prévu, un identifiant national de santé (ou le NIU) utilisable par une plateforme comme celle-ci ? Avec quel **système** (URI ou OID) et quel format ?
+2. Existe-t-il un **registre des patients** national (par exemple OpenCR) exposé selon IHE **PIXm** (rapprochement d'identifiants) ou **PDQm** (recherche démographique) ?
+3. Quelles conditions la HAPDP pose-t-elle à la collecte de cet identifiant ?
+
+**Comment procéder quand la réponse sera connue**
+1. **Ne pas collecter d'identifiant national sans base légale.** C'est une donnée sensible. Il faut d'abord l'accord de la HAPDP, le consentement de la femme, la mise à jour de `website/confidentialite.html` et son ajout à `deleteUserAndData` s'il est stocké à part.
+2. Ajouter un champ au modèle `User` (et `Child` si les enfants en ont un), saisi par la femme ou par son agent avec son consentement, jamais obligatoire pour utiliser l'application.
+3. L'exposer en `Patient.identifier` avec `use: official` et le système officiel, à côté de l'identifiant de la plateforme.
+4. S'il existe un registre PIXm/PDQm : interroger le registre pour rapprocher les identifiants plutôt que de demander le numéro à la femme. Il faudra alors une recherche `Patient?identifier=` dans la façade FHIR.
 
 ### Étape 8 — Sécurité (OWASP ASVS et pratiques ISO 27001)
 

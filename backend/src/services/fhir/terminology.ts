@@ -44,11 +44,16 @@ export const MCSD_PROFILES = {
 } as const;
 
 /**
- * Systèmes d'identifiants. `dhis2OrgUnit` porte le code DHIS2 saisi dans
- * l'admin (Zone.codeDhis2). À remplacer par le système officiel du Ministère
- * s'il en publie un (NORMES.md, étape 5).
+ * Systèmes d'identifiants.
+ * - `patient` : identifiant de la plateforme pour une femme ou un enfant
+ *   (l'identifiant interne, stable, jamais réattribué). Ce n'est pas un
+ *   identifiant national (NORMES.md, étape 7).
+ * - `dhis2OrgUnit` : code DHIS2 saisi dans l'admin (Zone.codeDhis2). À
+ *   remplacer par le système officiel du Ministère s'il en publie un
+ *   (NORMES.md, étape 5).
  */
 export const IDENTIFIER_SYSTEMS = {
+  patient: 'https://lahiyarouwadayaro.com/fhir/sid/patient',
   dhis2OrgUnit: 'https://lahiyarouwadayaro.com/fhir/sid/dhis2-orgunit',
 } as const;
 
