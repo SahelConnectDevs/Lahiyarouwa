@@ -31,7 +31,7 @@ class MatherInfoPage extends StatelessWidget {
           ),
           bottom: TabBar(
             labelColor: Palette.fg(0xFFD81B60),
-            unselectedLabelColor: Colors.grey,
+            unselectedLabelColor: Palette.fg(0xFF666670),
             indicatorColor: Palette.c(0xFFFF2D6F),
             tabs: [
               Tab(text: 'Bébé'),

@@ -32,7 +32,37 @@ class Palette {
   static Color bg(int argb) => adapt(Color(argb), ink: false);
 
   /// Couleur de texte ou d'icône : seuls les tons sombres sont éclaircis.
-  static Color fg(int argb) => adapt(Color(argb), light: false);
+  /// En sombre, une couleur d'accent trop peu contrastée (rose sur fond
+  /// sombre…) est aussi éclaircie jusqu'à 4,5:1 (WCAG AA), voir [readable].
+  static Color fg(int argb) {
+    final color = adapt(Color(argb), light: false);
+    return dark ? readable(color, _lightestDarkTint) : color;
+  }
+
+  /// Fond sombre le plus clair produit par [darkVariant] (teinte pâle
+  /// assombrie, lightness ≈ 0,24) : un texte lisible dessus l'est partout.
+  static const _lightestDarkTint = Color(0xFF3D3539);
+
+  /// [color] éclairci (même teinte) jusqu'à un contraste de [ratio] avec
+  /// [background], s'il ne l'atteint pas déjà. Les couleurs translucides
+  /// (voiles, ombres) sont gardées telles quelles.
+  static Color readable(Color color, Color background, {double ratio = 4.5}) {
+    if (color.a < 0.5 || contrast(color, background) >= ratio) return color;
+    var hsl = HSLColor.fromColor(color);
+    while (hsl.lightness < 1 && contrast(hsl.toColor(), background) < ratio) {
+      hsl = hsl.withLightness((hsl.lightness + 0.02).clamp(0, 1));
+    }
+    return hsl.toColor();
+  }
+
+  /// Rapport de contraste WCAG entre deux couleurs opaques (1 à 21).
+  static double contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
 
   /// Version sombre de [color] (inchangée en thème clair).
   ///

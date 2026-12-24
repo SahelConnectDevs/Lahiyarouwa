@@ -56,10 +56,10 @@ class ListenButton extends StatelessWidget {
     );
     final label = speaking ? 'Arrêter' : 'Écouter';
     if (compact) {
+      // Pas de densité compacte : zone tactile de 48 × 48 (accessibilité).
       return IconButton(
         tooltip: label,
-        color: AppColors.primary,
-        visualDensity: VisualDensity.compact,
+        color: AppColors.primaryText,
         onPressed: () => _toggle(context),
         icon: icon,
       );
@@ -67,9 +67,10 @@ class ListenButton extends StatelessWidget {
     return TextButton.icon(
       onPressed: () => _toggle(context),
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        visualDensity: VisualDensity.compact,
+        foregroundColor: AppColors.primaryText,
         padding: const EdgeInsets.symmetric(horizontal: 8),
+        // Zone tactile de 48 px de haut au moins (accessibilité).
+        minimumSize: const Size(48, 48),
       ),
       icon: icon,
       label: Text(label),

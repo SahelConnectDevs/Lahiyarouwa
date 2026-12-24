@@ -119,9 +119,12 @@ class _DatePickerWidgetState extends State<DatePickerWidget> {
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text(
+                    child: Text(
                       'Annuler',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Palette.fg(0xFF666670),
+                      ),
                     ),
                   ),
 

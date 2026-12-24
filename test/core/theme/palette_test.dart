@@ -38,5 +38,19 @@ void main() {
       expect(Palette.bg(0xFF25242A), const Color(0xFF25242A));
       expect(Palette.fg(0xFFFFFFFF), const Color(0xFFFFFFFF));
     });
+
+    test('un accent en texte est éclairci jusqu’à 4,5:1 (WCAG AA)', () {
+      final pink = Palette.fg(0xFFD81B60);
+      expect(pink, isNot(const Color(0xFFD81B60)));
+      expect(
+        Palette.contrast(pink, const Color(0xFF3D3539)),
+        greaterThanOrEqualTo(4.5),
+      );
+      // Même teinte : toujours un rose.
+      expect(
+        HSLColor.fromColor(pink).hue,
+        closeTo(HSLColor.fromColor(const Color(0xFFD81B60)).hue, 1),
+      );
+    });
   });
 }

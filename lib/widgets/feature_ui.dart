@@ -8,11 +8,16 @@ class AppColors {
   AppColors._();
 
   static Color get primary => Palette.c(0xFFD81B60);
+
+  /// Rose de la marque employé comme texte ou icône (éclairci en sombre
+  /// pour rester lisible, voir `Palette.fg`).
+  static Color get primaryText => Palette.fg(0xFFD81B60);
   static Color get pink => Palette.c(0xFFF34D68);
   static Color get background => Palette.c(0xFFFFFBFC);
   static Color get border => Palette.c(0xFFF1E7EA);
   static Color get textDark => Palette.c(0xFF25242A);
-  static Color get textMuted => Palette.c(0xFF777780);
+  // 4,7:1 au moins sur les fonds clairs et rosés (WCAG AA) ; était 0xFF777780.
+  static Color get textMuted => Palette.c(0xFF666670);
   static Color get success => Palette.c(0xFF278451);
   static Color get warning => Palette.c(0xFFE58A2B);
   static Color get danger => Palette.c(0xFFC62828);

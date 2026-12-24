@@ -116,10 +116,13 @@ class _SignInPageState extends State<SignInPage> {
 
                           const SizedBox(height: 8),
 
-                          const Text(
+                          Text(
                             'Connectez-vous à votre compte',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, color: Colors.grey),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Palette.fg(0xFF666670),
+                            ),
                           ),
 
                           const SizedBox(height: 25),
@@ -155,6 +158,9 @@ class _SignInPageState extends State<SignInPage> {
                               prefixIcon: const Icon(Icons.lock_outline),
 
                               suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Afficher le mot de passe'
+                                    : 'Masquer le mot de passe',
                                 onPressed: () {
                                   setState(() {
                                     _obscurePassword = !_obscurePassword;
@@ -241,14 +247,16 @@ class _SignInPageState extends State<SignInPage> {
                                 mainAxisAlignment: MainAxisAlignment.center,
 
                                 children: [
-                                  Text(
-                                    'Se connecter',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: Text(
+                                      'Se connecter',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
-
                                   SizedBox(width: 10),
 
                                   Icon(Icons.arrow_forward, size: 18),
@@ -267,9 +275,12 @@ class _SignInPageState extends State<SignInPage> {
                       crossAxisAlignment: WrapCrossAlignment.center,
 
                       children: [
-                        const Text(
+                        Text(
                           "Vous n'avez pas de compte ?",
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Palette.fg(0xFF666670),
+                          ),
                         ),
 
                         TextButton(

@@ -68,7 +68,10 @@ class TabMamanWidget extends StatelessWidget {
                         children: [
                           Text(
                             '2ᵉ trimestre',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Palette.fg(0xFF666670),
+                            ),
                           ),
                           Text(
                             '24 SA + 3 j',
@@ -89,7 +92,10 @@ class TabMamanWidget extends StatelessWidget {
                           ),
                           Text(
                             'de parcours',
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Palette.fg(0xFF666670),
+                            ),
                           ),
                         ],
                       ),

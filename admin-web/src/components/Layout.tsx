@@ -77,6 +77,9 @@ export function Layout() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#contenu">
+        Aller au contenu
+      </a>
       <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
         <div className="brand">
           <img src="/logo.png" alt="" width="40" height="40" />
@@ -130,7 +133,7 @@ export function Layout() {
           </button>
           <strong>Lahiyar Ouwa · {isAgent ? 'Agent' : 'Admin'}</strong>
         </div>
-        <main className="content">
+        <main className="content" id="contenu" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

@@ -22,7 +22,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | 🟡 Identifiant de la plateforme publié ; identifiant national en attente du Ministère | [Étape 7](#étape-7--identifiant-de-la-patiente) |
 | 8 | **OWASP ASVS** niveau 2 | 🟡 Vérification ASVS L2 faite et premiers écarts corrigés ; test d'intrusion et sauvegarde hors VPS à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
 | 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Registre, analyse d'impact et consentement enregistré faits ; formalités HAPDP à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
-| 10 | **WCAG 2.1 AA** (accessibilité) | 🟡 Partiel, non audité | [Étape 10](#étape-10--accessibilité-wcag-21-aa) |
+| 10 | **WCAG 2.1 AA** (accessibilité) | 🟡 Audit automatique fait et écarts corrigés ; test avec des utilisatrices à faire | [Étape 10](#étape-10--accessibilité-wcag-21-aa) |
 | 11 | FHIR en écriture (recevoir des données d'un centre de santé) | ⏳ Plus tard | [Étape 11](#étape-11--fhir-en-écriture) |
 
 Légende : ✅ fait · 🟡 partiel · ⏳ à faire.
@@ -412,7 +412,26 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
 - voix enregistrées en haoussa et en zarma ;
 - thème sombre.
 
-**Comment procéder** : auditer l'admin web et le site avec un outil automatique et au clavier, en vérifiant les contrastes, les libellés de formulaires et la navigation. Dans l'application, vérifier les tailles de texte et les libellés de lecteur d'écran (`Semantics`). Corriger les écarts par ordre de gravité.
+**Fait (24/12/2026)** — détail dans [docs/accessibilite.md](docs/accessibilite.md) :
+- **Site et admin web** : audit axe-core (WCAG 2.1 A et AA) de 4 pages du site et de 32 pages de l'admin web, dans les thèmes clair et sombre, plus un parcours au clavier. Il ne reste aucune violation automatique. Corrigé :
+  - contrastes : bouton rose du site, gris secondaire, boutons en thème sombre de l'admin, orange des badges, liens dans les encadrés ;
+  - contour de focus plein ;
+  - lien « Aller au contenu » et titre d'onglet par page dans l'admin web.
+
+  Le script est dans [tools/a11y/](tools/a11y/).
+- **Application** : `test/accessibility_test.dart` vérifie 9 écrans à chaque `flutter test` (donc en CI) : zones tactiles, libellés TalkBack, contraste, thèmes clair et sombre, texte agrandi à 200 %. Corrigé :
+  - libellés des boutons « œil » et retour ;
+  - bouton « Écouter » à 48 px ;
+  - gris de texte lisible ;
+  - rose éclairci automatiquement en thème sombre (`Palette.fg`) ;
+  - écran de bienvenue (contrastes, défilement, points de pagination) ;
+  - boutons qui ne débordent plus quand le texte est agrandi.
+
+**Reste à faire**
+1. Test sur téléphone avec TalkBack, et test d'usage avec des femmes peu alphabétisées, avec l'équipe terrain.
+2. Étendre `test/accessibility_test.dart` aux autres écrans de l'app (onglets, CPN, vaccins, assistant, signalement…).
+3. Vérifier les formulaires des fenêtres modales de l'admin web.
+4. Refaire l'audit après chaque changement visuel important. Le site modifié (`website/assets/css/style.css`) est à remettre sur Hostinger.
 
 ### Étape 11 — FHIR en écriture
 

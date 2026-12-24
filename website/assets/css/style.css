@@ -7,13 +7,13 @@
 
 :root {
   --pink-600: #d81b60;
-  --pink-500: #ff2b7a;
+  --pink-500: #e21f66; /* blanc dessus : 4,5:1 (WCAG AA) ; était #ff2b7a */
   --pink-400: #ff5c97;
   --pink-100: #ffe4ee;
   --pink-50: #fff5f8;
   --ink-900: #252333;
   --ink-700: #4a4759;
-  --ink-500: #697382;
+  --ink-500: #616a78; /* 4,5:1 sur le fond rosé du hero ; était #697382 */
   --line: #f1dde5;
   --white: #ffffff;
   --green: #2e9e6a;

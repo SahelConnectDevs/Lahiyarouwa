@@ -70,7 +70,10 @@ class _DdrPageState extends State<DdrPage> {
           if (!pushed)
             TextButton(
               onPressed: grossesse.isSaving ? null : grossesse.skipDdr,
-              child: Text('Plus tard', style: TextStyle(color: _pink)),
+              child: Text(
+                'Plus tard',
+                style: TextStyle(color: Palette.fg(0xFFD81B60)),
+              ),
             ),
         ],
       ),

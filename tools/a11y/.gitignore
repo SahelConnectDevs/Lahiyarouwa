@@ -1,0 +1,3 @@
+# Dépendances et résultats de l’audit : locaux, jamais commités.
+node_modules/
+*.json

@@ -71,7 +71,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           borderSide: BorderSide(color: AppColors.border),
         ),
         suffixIcon: IconButton(
-          tooltip: _obscure ? 'Afficher' : 'Masquer',
+          tooltip: _obscure
+              ? 'Afficher le mot de passe'
+              : 'Masquer le mot de passe',
           icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),

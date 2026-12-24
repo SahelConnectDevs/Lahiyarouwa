@@ -8,6 +8,9 @@ import { useApi } from '../hooks/useApi';
 import { CONTENT_CONFIGS, type ContentConfig } from './configs';
 import { toFormValues, toPayload, type Field, type FormValues } from './contentForm';
 
+/** Noms féminins des types de contenu (« Ajouter une fiche »). */
+const FEMININE = new Set(['étape', 'méthode', 'fiche', 'question']);
+
 /** Liste + création/modification/suppression d'un type de contenu de l'app. */
 export function ContentPage() {
   const { type = '' } = useParams();
@@ -63,7 +66,7 @@ function ContentList({ config }: { config: ContentConfig }) {
         subtitle={config.subtitle}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setEditing({ mode: 'create' })}>
-            + Ajouter {config.singular === 'étape' || config.singular === 'méthode' ? 'une' : 'un'} {config.singular}
+            + Ajouter {FEMININE.has(config.singular) ? 'une' : 'un'} {config.singular}
           </button>
         }
       />

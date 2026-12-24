@@ -302,7 +302,7 @@ class _InfoCard extends StatelessWidget {
               children: [
                 Text(
                   titre,
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: TextStyle(fontSize: 11, color: Palette.fg(0xFF666670)),
                 ),
 
                 const SizedBox(height: 3),

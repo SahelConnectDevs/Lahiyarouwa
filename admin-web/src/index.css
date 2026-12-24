@@ -6,10 +6,13 @@
   --pink-soft: #fce4ec;
   --green: #2e7d32;
   --green-soft: #e8f5e9;
-  --orange: #e65100;
+  --orange: #bf360c; /* 5:1 sur --orange-soft (WCAG AA) ; était #e65100 */
   --orange-soft: #fff3e0;
   --red: #c62828;
   --red-soft: #ffebee;
+  --red-dark: #a31515;
+  /* Texte posé sur une couleur d'accent (boutons, avatar) : 4,5:1 au moins. */
+  --on-accent: #ffffff;
   --blue: #1565c0;
   --blue-soft: #e3f2fd;
 
@@ -46,6 +49,8 @@
   --orange-soft: #3a2b17;
   --red: #ef7a78;
   --red-soft: #3d2020;
+  --red-dark: #f4a09e;
+  --on-accent: #141215;
   --blue: #7fb8f0;
   --blue-soft: #1b2a3d;
   --blue-text: #a9cff7;
@@ -73,6 +78,8 @@
     --orange-soft: #3a2b17;
     --red: #ef7a78;
     --red-soft: #3d2020;
+    --red-dark: #f4a09e;
+    --on-accent: #141215;
     --blue: #7fb8f0;
     --blue-soft: #1b2a3d;
     --blue-text: #a9cff7;
@@ -114,8 +121,28 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  /* Couleur pleine : un contour translucide n'atteint pas 3:1 (WCAG 1.4.11). */
+  outline: 3px solid var(--pink);
   outline-offset: 2px;
+}
+
+/* « Aller au contenu » : visible seulement au clavier (WCAG 2.4.1). */
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--surface);
+}
+.skip-link:focus {
+  left: 8px;
+}
+/* Cible du lien d'évitement : focalisable, sans cadre autour de toute la page. */
+.content:focus {
+  outline: none;
 }
 
 .sr-only {
@@ -264,7 +291,7 @@ a {
   height: 36px;
   border-radius: 50%;
   background: var(--pink);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -853,7 +880,7 @@ textarea {
 .btn-primary {
   background: var(--pink);
   border-color: var(--pink);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--pink-dark);
@@ -861,10 +888,10 @@ textarea {
 .btn-danger {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-danger:hover:not(:disabled) {
-  background: #a31515;
+  background: var(--red-dark);
 }
 .btn-ghost {
   background: transparent;
@@ -945,6 +972,13 @@ textarea {
   display: block;
   background: var(--blue-soft);
   color: var(--blue-text);
+}
+/* Liens dans un encadré coloré : couleur du texte de l'encadré, soulignés
+   (le rose sur fond bleu clair n'atteint pas 4,5:1). */
+.notice a,
+.callout a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .quote {

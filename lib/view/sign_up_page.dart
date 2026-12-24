@@ -106,10 +106,13 @@ class _SignUpPageState extends State<SignUpPage> {
 
                           const SizedBox(height: 2),
 
-                          const Text(
-                            'Creer votre compte',
+                          Text(
+                            'Créer votre compte',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, color: Colors.grey),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Palette.fg(0xFF666670),
+                            ),
                           ),
 
                           const SizedBox(height: 25),
@@ -232,6 +235,9 @@ class _SignUpPageState extends State<SignUpPage> {
                                 Icons.lock_outline_rounded,
                               ),
                               suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Afficher le mot de passe'
+                                    : 'Masquer le mot de passe',
                                 onPressed: () {
                                   setState(() {
                                     _obscurePassword = !_obscurePassword;
@@ -273,6 +279,9 @@ class _SignUpPageState extends State<SignUpPage> {
                                 Icons.lock_outline_rounded,
                               ),
                               suffixIcon: IconButton(
+                                tooltip: _obscureConfirmPassword
+                                    ? 'Afficher le mot de passe'
+                                    : 'Masquer le mot de passe',
                                 onPressed: () {
                                   setState(() {
                                     _obscureConfirmPassword =
@@ -356,11 +365,14 @@ class _SignUpPageState extends State<SignUpPage> {
                             : const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(
-                                    "S'inscrire",
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: Text(
+                                      "S'inscrire",
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                   SizedBox(width: 10),

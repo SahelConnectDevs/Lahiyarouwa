@@ -412,6 +412,7 @@ class _CpnDetailPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: 'Retour',
           onPressed: () => Navigator.pop(context),
           icon: Icon(Icons.arrow_back_ios_new, color: Palette.fg(0xFF29252B)),
         ),

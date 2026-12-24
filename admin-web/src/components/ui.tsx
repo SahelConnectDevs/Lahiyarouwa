@@ -3,6 +3,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 /** Petits composants d'interface partagés par toutes les pages. */
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  // Titre de l'onglet propre à chaque page (WCAG 2.4.2).
+  useEffect(() => {
+    document.title = `${title} · Administration · Lahiyar Ouwa`;
+  }, [title]);
   return (
     <header className="page-header">
       <div>
