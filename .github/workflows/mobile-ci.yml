@@ -38,7 +38,11 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # Version figée = celle des postes de dev. « stable » tout court a
+          # cassé l'analyse quand Flutter a déprécié material.dart.
+          # À monter en même temps que le Flutter local.
           channel: stable
+          flutter-version: 3.47.8
 
       - run: flutter pub get
 
