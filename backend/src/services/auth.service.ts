@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 
 import { User, type UserDocument } from '../models/User';
+import { env } from '../config/env';
 import { AppError } from '../utils/AppError';
 import * as auditService from './audit.service';
 import { signToken } from '../utils/jwt';
@@ -61,7 +62,11 @@ export function toPublicUser(user: UserDocument): PublicUser {
 }
 
 function issueToken(user: UserDocument): string {
-  return signToken({ sub: user._id.toString(), v: user.tokenVersion });
+  const staff = user.role === 'admin' || user.role === 'relais';
+  return signToken(
+    { sub: user._id.toString(), v: user.tokenVersion },
+    staff ? env.jwtStaffExpiresIn : env.jwtExpiresIn,
+  );
 }
 
 /** Les champs `phone` et `email` reçus ici sont déjà normalisés par auth.validator.ts. */
@@ -150,8 +155,31 @@ export async function updateProfile(
     birthDate?: Date | null;
     partageRelais?: boolean;
     notificationsActives?: boolean;
+    currentPassword?: string;
   },
 ): Promise<PublicUser> {
+  // L'e-mail sert à réinitialiser le mot de passe et, pour les agents et les
+  // admins, à la double authentification : le changer exige de redonner son
+  // mot de passe (OWASP ASVS V7.5.1), et un agent ou un admin passe par un
+  // administrateur (action journalisée dans le back-office).
+  const emailChanged = input.email !== undefined && (input.email || null) !== (user.email ?? null);
+  if (emailChanged) {
+    if (user.role === 'admin' || user.role === 'relais') {
+      throw AppError.validation('Données invalides.', {
+        email: 'Cet e-mail sert à la double authentification : demandez à un administrateur de le modifier.',
+      });
+    }
+    if (!input.currentPassword) {
+      throw AppError.validation('Données invalides.', {
+        currentPassword: 'Confirmez avec votre mot de passe pour changer d’e-mail.',
+      });
+    }
+    const withHash = await User.findById(user._id).select('+passwordHash');
+    if (!withHash || !(await bcrypt.compare(input.currentPassword, withHash.passwordHash))) {
+      throw AppError.validation('Données invalides.', { currentPassword: 'Mot de passe incorrect.' });
+    }
+  }
+
   if (input.email && input.email !== user.email && (await User.exists({ email: input.email }))) {
     throw AppError.conflict('Un compte existe déjà avec cet e-mail.');
   }

@@ -20,7 +20,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 5 | **IHE mCSD** — zones et structures de santé officielles | 🟡 Annuaire mCSD fait ; liste officielle des structures à importer | [Étape 5](#étape-5--relier-les-zones-aux-référentiels-officiels-ihe-mcsd) |
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | 🟡 Codes vaccination OMS émis ; CPN/PF en attente de guides publiés | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | 🟡 Identifiant de la plateforme publié ; identifiant national en attente du Ministère | [Étape 7](#étape-7--identifiant-de-la-patiente) |
-| 8 | **OWASP ASVS** niveau 2 | 🟡 Bonnes pratiques en place, audit à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
+| 8 | **OWASP ASVS** niveau 2 | 🟡 Vérification ASVS L2 faite et premiers écarts corrigés ; test d'intrusion et sauvegarde hors VPS à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
 | 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Mesures en place, formalités à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
 | 10 | **WCAG 2.1 AA** (accessibilité) | 🟡 Partiel, non audité | [Étape 10](#étape-10--accessibilité-wcag-21-aa) |
 | 11 | FHIR en écriture (recevoir des données d'un centre de santé) | ⏳ Plus tard | [Étape 11](#étape-11--fhir-en-écriture) |
@@ -362,11 +362,21 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
 - sauvegardes quotidiennes ;
 - accès à MongoDB Atlas limité à l'IP du VPS.
 
-**Comment procéder**
-1. Dérouler la liste de contrôle **OWASP ASVS niveau 2** et noter chaque point (conforme, non conforme, sans objet) dans un fichier `docs/securite-asvs.md`.
-2. Faire réaliser un **test d'intrusion** par un tiers indépendant, avec un accord écrit, sur un environnement de test.
-3. Ajouter une copie des sauvegardes **hors du VPS** (aujourd'hui, elles restent sur le serveur), chiffrée.
-4. Rédiger une procédure de gestion des incidents (qui prévenir, en combien de temps).
+**Fait (24/12/2026)**
+- **Vérification ASVS 5.0.0, niveaux 1 et 2** : les 253 exigences sont notées une par une dans [docs/securite-asvs.md](docs/securite-asvs.md). Résultat : 136 conformes, 29 partielles, 12 non conformes, 76 sans objet (OAuth, WebRTC…). Le document contient aussi ce que l'ASVS demande d'écrire : protection contre le brute force, voies d'authentification, sessions, inventaire cryptographique, classification des données.
+- Corrigé pendant la vérification :
+  - **changement d'e-mail** : une bénéficiaire doit redonner son mot de passe (`currentPassword` sur `PATCH /auth/me`, demandé par l'application seulement quand l'e-mail change). Un agent ou un admin ne peut plus changer son e-mail seul : c'est l'adresse de sa double authentification, il passe par un administrateur ;
+  - effacement de l'e-mail et de la date de naissance, qui n'avait jamais lieu ;
+  - jetons : algorithme imposé `HS256`, émetteur et destinataire vérifiés. Les anciens jetons sans ces champs restent acceptés jusqu'au 1er janvier 2027, pour ne pas déconnecter les téléphones ;
+  - sessions de **12 heures** pour les admins et les agents (`JWT_STAFF_EXPIRES_IN`) ;
+  - en-têtes de l'API : CSP `default-src 'none'`, `frame-ancestors 'none'`, et `Cache-Control: no-store` par défaut.
+- **Procédure de gestion des incidents** : [docs/procedure-incident.md](docs/procedure-incident.md). Les noms et les contacts sont à compléter par l'ONG. Le délai de notification à la HAPDP est à confirmer avec un juriste.
+
+**Reste à faire**
+1. Traiter les écarts listés dans [docs/securite-asvs.md](docs/securite-asvs.md) (« Reste à faire »). Le premier est une décision d'équipe : longueur minimale et liste de mots de passe interdits.
+2. Faire réaliser un **test d'intrusion** par un tiers indépendant, avec un accord écrit, sur un environnement de test (`npm run dev:memory` ou une copie sans données réelles).
+3. Ajouter une copie des sauvegardes **hors du VPS**, chiffrée (aujourd'hui, elles restent sur le serveur). Il faut choisir un stockage et un hébergeur acceptables pour des données de santé : c'est une décision de l'ONG, à vérifier avec la HAPDP.
+4. Compléter et faire valider la procédure d'incident.
 5. ISO 27001 est une **certification d'organisation** : elle concerne l'ONG, pas seulement le code. On peut appliquer ses pratiques sans viser la certification.
 
 ### Étape 9 — Protection des données (HAPDP)

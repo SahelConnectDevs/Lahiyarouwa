@@ -67,16 +67,21 @@ export const updateProfileValidator = [
     .notEmpty()
     .withMessage('Le nom ne peut pas être vide.')
     .isLength({ max: 100 }),
+  // null ou "" efface. Pas de optional({ values: 'null' }) : un null serait
+  // alors ignoré par bodyData et l'effacement n'aurait jamais lieu.
   body('email')
-    .optional({ values: 'null' })
+    .optional()
     .custom(
-      (value) => value === '' || (typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)),
+      (value) =>
+        value === null ||
+        value === '' ||
+        (typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)),
     )
     .withMessage('E-mail invalide.')
     .customSanitizer((value: string | null) => (value ? value.trim().toLowerCase() : null)),
   body('birthDate')
-    .optional({ values: 'null' })
-    .custom((value) => value === '' || !Number.isNaN(Date.parse(String(value))))
+    .optional()
+    .custom((value) => value === null || value === '' || !Number.isNaN(Date.parse(String(value))))
     .withMessage('Date de naissance invalide.')
     .customSanitizer((value: string | null) => (value ? new Date(value) : null)),
   body('partageRelais')
@@ -87,6 +92,8 @@ export const updateProfileValidator = [
     .optional()
     .isBoolean({ strict: true })
     .withMessage('notificationsActives doit valoir true ou false.'),
+  // Exigé seulement pour changer d'e-mail (vérifié par le service).
+  body('currentPassword').optional().isString().isLength({ max: 128 }),
 ];
 
 export const changePasswordValidator = [

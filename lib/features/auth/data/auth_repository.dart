@@ -76,7 +76,8 @@ class AuthRepository {
 
   /// Modifie le profil. Un champ absent (null) n'est pas touché ; pour
   /// effacer l'e-mail ou la date de naissance, passer [clearEmail] /
-  /// [clearBirthDate].
+  /// [clearBirthDate]. Changer ou effacer l'e-mail exige
+  /// [currentPassword] (l'API répond sinon 422 sur ce champ).
   Future<UserModel> updateProfile({
     String? name,
     String? email,
@@ -85,6 +86,7 @@ class AuthRepository {
     bool clearBirthDate = false,
     bool? partageRelais,
     bool? notificationsActives,
+    String? currentPassword,
   }) async {
     final response = await _apiClient.patch(
       ApiEndpoints.auth.me,
@@ -97,6 +99,7 @@ class AuthRepository {
           'birthDate': Dates.toApiDate(birthDate),
         'partageRelais': ?partageRelais,
         'notificationsActives': ?notificationsActives,
+        'currentPassword': ?currentPassword,
       },
     );
     return UserModel.fromJson(response.data as Map<String, dynamic>);

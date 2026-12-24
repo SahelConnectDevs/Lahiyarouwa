@@ -11,6 +11,7 @@ import 'package:lahiyarouwa/features/auth/data/models/user_model.dart';
 import 'package:lahiyarouwa/features/auth/providers/auth_provider.dart';
 import 'package:lahiyarouwa/features/auth/screens/change_password_page.dart';
 import 'package:lahiyarouwa/features/auth/screens/privacy_page.dart';
+import 'package:lahiyarouwa/features/auth/screens/profile_page.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -74,6 +75,27 @@ void main() {
         ).called(1);
         verify(
           () => api.patch('/auth/me', data: {'partageRelais': false}),
+        ).called(1);
+      },
+    );
+
+    test(
+      'updateProfile : envoie le mot de passe actuel pour changer d’e-mail',
+      () async {
+        when(
+          () => api.patch('/auth/me', data: any(named: 'data')),
+        ).thenAnswer((_) async => ok(userJson));
+
+        await repository.updateProfile(
+          email: 'awa@example.com',
+          currentPassword: 'secret1',
+        );
+
+        verify(
+          () => api.patch(
+            '/auth/me',
+            data: {'email': 'awa@example.com', 'currentPassword': 'secret1'},
+          ),
         ).called(1);
       },
     );
@@ -243,5 +265,27 @@ void main() {
         );
       },
     );
+
+    testWidgets('profil : mot de passe demandé seulement si l’e-mail change', (
+      tester,
+    ) async {
+      final auth = await signedIn(const UserModel(id: 'u1', name: 'Awa'));
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: auth,
+          child: const MaterialApp(home: ProfilePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final password = find.byKey(const Key('profile-current-password'));
+      expect(password, findsNothing);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'E-mail (facultatif)'),
+        'awa@example.com',
+      );
+      await tester.pump();
+      expect(password, findsOneWidget);
+    });
   });
 }

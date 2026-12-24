@@ -112,6 +112,7 @@ class AuthProvider extends ChangeNotifier {
     bool clearEmail = false,
     DateTime? birthDate,
     bool clearBirthDate = false,
+    String? currentPassword,
   }) => _saveAccount(() async {
     currentUser = await _authRepository.updateProfile(
       name: name,
@@ -119,6 +120,7 @@ class AuthProvider extends ChangeNotifier {
       clearEmail: clearEmail,
       birthDate: birthDate,
       clearBirthDate: clearBirthDate,
+      currentPassword: currentPassword,
     );
   });
 

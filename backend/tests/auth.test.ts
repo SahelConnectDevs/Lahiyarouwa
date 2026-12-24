@@ -113,7 +113,7 @@ describe('Gestion du compte', () => {
     const response = await request(app)
       .patch('/api/auth/me')
       .set(bearer(token))
-      .send({ name: 'Awa Moussa', email: 'Awa@Example.com' });
+      .send({ name: 'Awa Moussa', email: 'Awa@Example.com', currentPassword: 'secret1' });
 
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ name: 'Awa Moussa', email: 'awa@example.com' });

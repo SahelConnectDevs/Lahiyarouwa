@@ -32,6 +32,12 @@ export const env = {
   mongodbUri: required('MONGODB_URI'),
   jwtSecret: required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+  /**
+   * Durée des sessions des administrateurs et des agents, plus courte que
+   * celle des bénéficiaires : ils accèdent aux données de plusieurs femmes
+   * (OWASP ASVS V7.3, NORMES.md étape 8).
+   */
+  jwtStaffExpiresIn: process.env.JWT_STAFF_EXPIRES_IN ?? '12h',
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN),
   /**
    * Nombre de proxies de confiance devant l'API (1 derrière nginx sur le VPS).

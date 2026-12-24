@@ -22,6 +22,9 @@ class _ProfilePageState extends State<ProfilePage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _email;
+
+  /// Demandé seulement quand l'e-mail change (il sert à retrouver le compte).
+  final _currentPassword = TextEditingController();
   DateTime? _birthDate;
   bool _birthDateCleared = false;
 
@@ -32,6 +35,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = auth.currentUser;
     _name = TextEditingController(text: user?.name);
     _email = TextEditingController(text: user?.email);
+    _email.addListener(() => setState(() {}));
     _birthDate = user?.birthDate;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       auth.clearError();
@@ -43,6 +47,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _currentPassword.dispose();
     super.dispose();
   }
 
@@ -62,6 +67,12 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  /// Vrai quand le champ e-mail diffère de l'e-mail enregistré.
+  bool _emailChanged(String? saved) {
+    final email = _email.text.trim();
+    return email != (saved ?? '');
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
@@ -74,8 +85,14 @@ class _ProfilePageState extends State<ProfilePage> {
       clearEmail: email.isEmpty && user?.email != null,
       birthDate: _birthDate != user?.birthDate ? _birthDate : null,
       clearBirthDate: _birthDateCleared,
+      currentPassword: _emailChanged(user?.email)
+          ? _currentPassword.text
+          : null,
     );
-    if (ok) showFeatureSnack(messenger, 'Informations enregistrées.');
+    if (ok) {
+      _currentPassword.clear();
+      showFeatureSnack(messenger, 'Informations enregistrées.');
+    }
   }
 
   InputDecoration _decoration(String label, {String? error, String? hint}) =>
@@ -143,6 +160,22 @@ class _ProfilePageState extends State<ProfilePage> {
                       : 'E-mail invalide.';
                 },
               ),
+              if (_emailChanged(auth.currentUser?.email)) ...[
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const Key('profile-current-password'),
+                  controller: _currentPassword,
+                  obscureText: true,
+                  decoration: _decoration(
+                    'Mot de passe actuel',
+                    hint: 'Pour changer d’e-mail',
+                    error: errors['currentPassword'],
+                  ),
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? 'Confirmez avec votre mot de passe.'
+                      : null,
+                ),
+              ],
               const SizedBox(height: 14),
               InkWell(
                 onTap: _pickBirthDate,

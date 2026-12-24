@@ -49,7 +49,7 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 | POST | `/auth/register` | `{ name, phone, password, email?, birthDate? }` | 201 `{ token, user }` | ✅ |
 | POST | `/auth/login` | `{ phone, password }` | 200 `{ token, user }` | ✅ |
 | GET 🔒 | `/auth/me` | — | `user` | ✅ |
-| PATCH 🔒 | `/auth/me` | `{ name?, email?, birthDate?, partageRelais? }` (`null` ou `""` efface `email` et `birthDate`) | `user` | ✅ |
+| PATCH 🔒 | `/auth/me` | `{ name?, email?, birthDate?, partageRelais?, currentPassword? }` (`null` ou `""` efface `email` et `birthDate` ; `currentPassword` obligatoire si l'e-mail change, sinon 422 sur `currentPassword`) | `user` | ✅ |
 | GET 🔒 | `/auth/me/agent` | — | `{ name, phone }` ou `null` | ✅ |
 | POST 🔒 | `/auth/me/password` | `{ currentPassword, newPassword }` | `{ token, user }` (nouveau token à enregistrer) | ✅ |
 | DELETE 🔒 | `/auth/me` | `{ password }` | 204 | ✅ |
@@ -57,7 +57,8 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 Règles de saisie :
 - **Téléphone** : numéro nigérien. L'API le normalise en `+227XXXXXXXX` et accepte `91 00 00 01`, `+227 91000001`, etc.
 - **Mot de passe** : au moins 6 caractères.
-- **Limitation de débit** : `/auth/login`, `/auth/me/password` et `DELETE /auth/me` acceptent 10 tentatives par 15 minutes.
+- **Limitation de débit** : `/auth/login`, `/auth/me/password` et `DELETE /auth/me` acceptent 10 tentatives par 15 minutes ; de même `PATCH /auth/me` quand il contient `currentPassword`.
+- **Changement d'e-mail** : l'écran Profil affiche le champ « Mot de passe actuel » seulement quand l'e-mail diffère de celui enregistré. ✅
 
 Objet `user` :
 

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 
 import * as authController from '../controllers/auth.controller';
 import * as pfController from '../controllers/pf.controller';
@@ -60,7 +60,17 @@ router.post(
 );
 
 router.get('/me', requireAuth(), authController.me);
-router.patch('/me', requireAuth(), updateProfileValidator, validate, authController.updateMe);
+// Avec un mot de passe (changement d'e-mail) : même anti brute-force que /login.
+const limitWhenPassword: RequestHandler = (req, res, next) =>
+  typeof req.body?.currentPassword === 'string' ? loginRateLimit(req, res, next) : next();
+router.patch(
+  '/me',
+  requireAuth(),
+  limitWhenPassword,
+  updateProfileValidator,
+  validate,
+  authController.updateMe,
+);
 // Agent communautaire de l'utilisatrice (nom, téléphone) pour pouvoir le joindre.
 router.get('/me/agent', requireAuth(), pfController.myAgent);
 // Ces deux routes vérifient le mot de passe : même anti brute-force que /login.
