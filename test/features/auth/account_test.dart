@@ -10,8 +10,12 @@ import 'package:lahiyarouwa/features/auth/data/auth_repository.dart';
 import 'package:lahiyarouwa/features/auth/data/models/user_model.dart';
 import 'package:lahiyarouwa/features/auth/providers/auth_provider.dart';
 import 'package:lahiyarouwa/features/auth/screens/change_password_page.dart';
+import 'package:lahiyarouwa/features/auth/screens/consent_page.dart';
 import 'package:lahiyarouwa/features/auth/screens/privacy_page.dart';
 import 'package:lahiyarouwa/features/auth/screens/profile_page.dart';
+import 'package:lahiyarouwa/view/sign_up_page.dart';
+
+import '../../support/app_services.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -48,6 +52,14 @@ void main() {
       expect(user.partageRelais, isTrue);
       expect(user.mustChangePassword, isTrue);
       expect(user.birthDate?.year, 1998);
+      expect(user.consentementRequis, isFalse);
+      expect(
+        UserModel.fromJson({
+          ...userJson,
+          'consentementRequis': true,
+        }).consentementRequis,
+        isTrue,
+      );
     });
   });
 
@@ -128,6 +140,19 @@ void main() {
       verify(() => api.clearToken()).called(1);
     });
 
+    test('giveConsent envoie l’accord et renvoie le profil', () async {
+      when(
+        () => api.post('/auth/me/consentement', data: any(named: 'data')),
+      ).thenAnswer((_) async => ok(userJson));
+
+      final user = await repository.giveConsent();
+
+      expect(user.id, 'u1');
+      verify(
+        () => api.post('/auth/me/consentement', data: {'consentement': true}),
+      ).called(1);
+    });
+
     test('fetchAgent : null sans agent', () async {
       when(() => api.get('/auth/me/agent')).thenAnswer((_) async => ok(null));
       expect(await repository.fetchAgent(), isNull);
@@ -198,6 +223,19 @@ void main() {
       expect(provider.currentUser, isNull);
     });
 
+    test('accord aux données de santé : demandé puis levé', () async {
+      when(() => repository.fetchCurrentUser()).thenAnswer(
+        (_) async =>
+            const UserModel(id: 'u1', name: 'Awa', consentementRequis: true),
+      );
+      await provider.restoreSession();
+      expect(provider.consentRequired, isTrue);
+      when(() => repository.giveConsent()).thenAnswer((_) async => awa);
+
+      expect(await provider.giveConsent(), isTrue);
+      expect(provider.consentRequired, isFalse);
+    });
+
     test('consentement au partage mis à jour', () async {
       when(() => repository.updateProfile(partageRelais: true)).thenAnswer(
         (_) async =>
@@ -242,6 +280,76 @@ void main() {
       await tester.tap(find.text('Changer le mot de passe'));
       await tester.pumpAndSettle();
       expect(find.text('Requis.'), findsOneWidget);
+    });
+
+    testWidgets('accord aux données de santé : écran racine, accepter', (
+      tester,
+    ) async {
+      final auth = await signedIn(
+        const UserModel(id: 'u1', name: 'Awa', consentementRequis: true),
+      );
+      when(() => repository.giveConsent()).thenAnswer((_) async => awa);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ...appServices(),
+            ChangeNotifierProvider.value(value: auth),
+          ],
+          child: const MaterialApp(home: ConsentPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(consentText), findsOneWidget);
+      expect(find.text('Se déconnecter'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+
+      await tester.tap(find.byKey(const Key('consent-accept')));
+      await tester.pumpAndSettle();
+      verify(() => repository.giveConsent()).called(1);
+      expect(auth.consentRequired, isFalse);
+    });
+
+    testWidgets('inscription : la case d’accord est obligatoire', (
+      tester,
+    ) async {
+      repository = MockAuthRepository();
+      final auth = AuthProvider(repository);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: auth,
+          child: const MaterialApp(home: SignUpPage()),
+        ),
+      );
+      expect(find.text(consentText), findsOneWidget);
+
+      Future<void> submit() async {
+        await tester.ensureVisible(find.text("S'inscrire"));
+        await tester.tap(find.text("S'inscrire"));
+      }
+
+      await submit();
+      await tester.pump();
+      expect(
+        find.text('Votre accord est nécessaire pour créer le compte.'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await submit();
+      await tester.pump();
+      expect(
+        find.text('Votre accord est nécessaire pour créer le compte.'),
+        findsNothing,
+      );
+      verifyNever(
+        () => repository.register(
+          name: any(named: 'name'),
+          phone: any(named: 'phone'),
+          password: any(named: 'password'),
+          birthDate: any(named: 'birthDate'),
+        ),
+      );
     });
 
     testWidgets(

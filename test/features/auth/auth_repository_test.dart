@@ -88,6 +88,7 @@ void main() {
             as Map<String, dynamic>;
     expect(data['birthDate'], '1998-04-02');
     expect(data['name'], 'Awa');
+    expect(data['consentement'], isTrue);
     verify(() => api.saveToken('jwt')).called(1);
   });
 

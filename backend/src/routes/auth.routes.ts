@@ -12,6 +12,7 @@ import {
 import { validate } from '../middlewares/validate.middleware';
 import {
   changePasswordValidator,
+  consentValidator,
   deleteAccountValidator,
   forgotPasswordValidator,
   loginValidator,
@@ -71,6 +72,8 @@ router.patch(
   validate,
   authController.updateMe,
 );
+// Accord au traitement des données de santé (comptes créés avant qu'on le demande).
+router.post('/me/consentement', requireAuth(), consentValidator, validate, authController.giveConsent);
 // Agent communautaire de l'utilisatrice (nom, téléphone) pour pouvoir le joindre.
 router.get('/me/agent', requireAuth(), pfController.myAgent);
 // Ces deux routes vérifient le mot de passe : même anti brute-force que /login.

@@ -11,9 +11,13 @@ useTestDatabase();
 
 describe('POST /api/auth/register', () => {
   it('crée un compte par téléphone et renvoie { token, user } comme attendu par le client mobile', async () => {
-    const response = await request(app)
-      .post('/api/auth/register')
-      .send({ name: 'Awa', phone: '90 12 34 56', password: 'secret1', birthDate: '1998-04-02' });
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Awa',
+      phone: '90 12 34 56',
+      password: 'secret1',
+      birthDate: '1998-04-02',
+      consentement: true,
+    });
 
     expect(response.status).toBe(201);
     expect(response.body.token).toEqual(expect.any(String));
@@ -31,7 +35,7 @@ describe('POST /api/auth/register', () => {
 
     const response = await request(app)
       .post('/api/auth/register')
-      .send({ name: 'Awa 2', phone: '+227 90 12 34 56', password: 'secret1' });
+      .send({ name: 'Awa 2', phone: '+227 90 12 34 56', password: 'secret1', consentement: true });
 
     expect(response.status).toBe(409);
     expect(response.body.message).toEqual(expect.any(String));
@@ -49,7 +53,7 @@ describe('POST /api/auth/register', () => {
   it("ignore un champ non prévu comme role: 'admin' (pas d'élévation de privilège)", async () => {
     const response = await request(app)
       .post('/api/auth/register')
-      .send({ name: 'Awa', phone: '90000001', password: 'secret1', role: 'admin' });
+      .send({ name: 'Awa', phone: '90000001', password: 'secret1', role: 'admin', consentement: true });
 
     expect(response.status).toBe(201);
     expect(response.body.user.role).toBe('user');

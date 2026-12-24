@@ -16,6 +16,7 @@ import 'features/assistant_ia/providers/assistant_provider.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/change_password_page.dart';
+import 'features/auth/screens/consent_page.dart';
 import 'features/conseils/data/conseil_repository.dart';
 import 'features/conseils/providers/conseil_provider.dart';
 import 'features/contractions/data/contraction_repository.dart';
@@ -434,6 +435,8 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
       // Mot de passe provisoire (compte créé par un agent) : à changer d'abord.
       AuthStatus.authenticated when auth.mustChangePassword =>
         const ChangePasswordPage(forced: true),
+      // Compte sans accord enregistré au traitement de ses données de santé.
+      AuthStatus.authenticated when auth.consentRequired => const ConsentPage(),
       AuthStatus.authenticated => _SignedIn(onRetry: _loadUserData),
     };
   }

@@ -31,6 +31,22 @@ npm install -g pm2@6
 # Démarre PM2 (et donc l'API) au boot, sous l'utilisateur de déploiement.
 env PATH="$PATH:/usr/bin" pm2 startup systemd -u "$DEPLOY_USER" --hp "$(getent passwd "$DEPLOY_USER" | cut -d: -f6)"
 
+# Journaux PM2 : rotation chaque semaine, 26 gardées (6 mois, durée annoncée
+# par la politique de confidentialité). Sans elle, ils grossissent sans fin.
+DEPLOY_HOME="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)"
+cat > /etc/logrotate.d/pm2-lahiyarouwa <<EOF
+$DEPLOY_HOME/.pm2/logs/*.log {
+	weekly
+	rotate 26
+	compress
+	delaycompress
+	missingok
+	notifempty
+	copytruncate
+	su $DEPLOY_USER $DEPLOY_USER
+}
+EOF
+
 echo "→ Pare-feu : SSH, HTTP, HTTPS (le port 3000 de l'API reste fermé)"
 # Par numéro de port plutôt que par profil applicatif ('OpenSSH', 'Nginx Full') :
 # les noms de profils varient selon les distributions, et une erreur ici

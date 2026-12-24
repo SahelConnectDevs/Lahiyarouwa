@@ -48,7 +48,7 @@ async function main(): Promise<void> {
   await seedContent();
 
   const account = async (name: string, phone: string, extra: Record<string, unknown> = {}) => {
-    const { user } = await auth.register({ name, phone, password: PASSWORD });
+    const { user } = await auth.register({ name, phone, password: PASSWORD, consentement: true });
     const doc = (await User.findById(user.id))!;
     doc.set(extra);
     await doc.save();

@@ -44,7 +44,12 @@ export async function registerUser(
   const phone = overrides.phone ?? `9${String(phoneCounter).padStart(7, '0')}`;
   const response = await request(app)
     .post('/api/auth/register')
-    .send({ name: overrides.name ?? 'Awa', phone, password: overrides.password ?? 'secret1' });
+    .send({
+      name: overrides.name ?? 'Awa',
+      phone,
+      password: overrides.password ?? 'secret1',
+      consentement: true,
+    });
   if (response.status !== 201) {
     throw new Error(`Inscription échouée (${response.status}) : ${JSON.stringify(response.body)}`);
   }

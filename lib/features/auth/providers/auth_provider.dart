@@ -106,6 +106,14 @@ class AuthProvider extends ChangeNotifier {
   /// Mot de passe provisoire à remplacer avant d'utiliser l'app.
   bool get mustChangePassword => currentUser?.mustChangePassword ?? false;
 
+  /// Accord au traitement des données de santé à demander avant tout le reste.
+  bool get consentRequired => currentUser?.consentementRequis ?? false;
+
+  /// « J'accepte » sur `ConsentPage`.
+  Future<bool> giveConsent() => _saveAccount(() async {
+    currentUser = await _authRepository.giveConsent();
+  });
+
   Future<bool> updateProfile({
     String? name,
     String? email,

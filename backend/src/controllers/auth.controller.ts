@@ -53,6 +53,10 @@ export const updateMe = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(user);
 });
 
+export const giveConsent = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await authService.giveConsent(currentUser(req)));
+});
+
 /** Renvoie { token, user } : le nouveau token remplace l'ancien, invalidé avec toutes les autres sessions. */
 export const changePassword = asyncHandler(async (req: Request, res: Response) => {
   const result = await authService.changePassword(

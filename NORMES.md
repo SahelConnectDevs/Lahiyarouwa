@@ -21,7 +21,7 @@ Pour chaque norme, il indique **ce qui est fait**, **ce qui reste à faire** et 
 | 6 | **OMS SMART Guidelines** (kits CPN, vaccination, PF) | 🟡 Codes vaccination OMS émis ; CPN/PF en attente de guides publiés | [Étape 6](#étape-6--aligner-les-données-sur-les-kits-smart-de-loms) |
 | 7 | **Identité** (registre des patients, IHE PIXm/PDQm) | 🟡 Identifiant de la plateforme publié ; identifiant national en attente du Ministère | [Étape 7](#étape-7--identifiant-de-la-patiente) |
 | 8 | **OWASP ASVS** niveau 2 | 🟡 Vérification ASVS L2 faite et premiers écarts corrigés ; test d'intrusion et sauvegarde hors VPS à faire | [Étape 8](#étape-8--sécurité-owasp-asvs-et-pratiques-iso-27001) |
-| 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Mesures en place, formalités à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
+| 9 | **Loi n° 2017-28** modifiée (HAPDP) | 🟡 Registre, analyse d'impact et consentement enregistré faits ; formalités HAPDP à faire | [Étape 9](#étape-9--protection-des-données-hapdp) |
 | 10 | **WCAG 2.1 AA** (accessibilité) | 🟡 Partiel, non audité | [Étape 10](#étape-10--accessibilité-wcag-21-aa) |
 | 11 | FHIR en écriture (recevoir des données d'un centre de santé) | ⏳ Plus tard | [Étape 11](#étape-11--fhir-en-écriture) |
 
@@ -388,12 +388,22 @@ Signes du kit absents de la plateforme : accouchement imminent, travail, a l'air
 - questions à l'assistant non reliées au compte ;
 - politique de confidentialité publiée.
 
-**Comment procéder** (avec l'ONG et, si possible, un juriste)
-1. Vérifier auprès de la **HAPDP** les formalités qui s'appliquent à un traitement de données de santé (déclaration ou autorisation) et les accomplir.
-2. Tenir un **registre des traitements**.
-3. Rédiger une **analyse d'impact** (finalités, données, durées de conservation, risques, mesures).
-4. Vérifier le cadre du **transfert hors du Niger** : la base MongoDB Atlas est hébergée à l'étranger.
-5. Toute nouvelle donnée collectée doit être ajoutée à `website/confidentialite.html` dans la même modification (règle déjà dans CLAUDE.md).
+**Fait (24/12/2026)**
+- **[Registre des traitements](docs/registre-traitements.md)** : 13 traitements avec finalité, données, base légale, destinataires et durée, tirés du code. Il contient aussi la liste des sous-traitants (Atlas, hébergeur du VPS, Brevo, Hostinger) et la façon de répondre à chaque droit.
+- **[Analyse d'impact](docs/analyse-impact.md)** (projet) : 11 risques pour les femmes, les mesures en place et un plan d'action.
+- Ce que la politique de confidentialité promettait sans que le code le fasse :
+  - **consentement aux données de santé** : il n'était demandé ni enregistré à l'inscription dans l'app. Il y a maintenant une case obligatoire (`consentement: true` sur `POST /auth/register`) et un écran d'accord pour les comptes qui n'en ont pas (`user.consentementRequis`, `POST /auth/me/consentement`). Tout est noté dans le journal `User.consentements` ;
+  - **comptes inactifs** : après 3 ans sans connexion, la femme est prévenue (notification, e-mail si elle en a un, son agent), puis son compte est supprimé 30 jours après. C'est fait par la tâche des notifications (`services/inactivity.service.ts`), et une connexion annule l'avertissement ;
+  - **journaux techniques (6 mois)** : ceux de l'API (PM2) n'étaient jamais purgés. La rotation est ajoutée à `backend/deploy/setup-vps.sh`.
+- Politique de confidentialité mise à jour : comment le consentement est recueilli, prestataire d'e-mails (Brevo), avertissement d'inactivité.
+
+**Reste à faire** (avec l'ONG et un juriste)
+1. **Lire le texte de la loi n° 2017-28 modifiée** (il n'a pas pu être consulté en ligne) et faire valider le registre et l'analyse d'impact.
+2. Vérifier auprès de la **HAPDP** les formalités qui s'appliquent à un traitement de données de santé (déclaration ou autorisation) et les accomplir.
+3. **Transferts hors du Niger** : compléter le tableau des sous-traitants (région Atlas, pays du VPS, Brevo) et établir le cadre avec la HAPDP.
+4. Installer la rotation des journaux PM2 sur le VPS actuel (une fois, en root : le bloc « Journaux PM2 » de `backend/deploy/setup-vps.sh`).
+5. Mettre en œuvre le plan d'action de l'analyse d'impact, en commençant par le bouton « Télécharger mes données » dans l'app (droit d'accès et portabilité).
+6. Toute nouvelle donnée collectée doit être ajoutée à `website/confidentialite.html` **et au registre** dans la même modification.
 
 ### Étape 10 — Accessibilité (WCAG 2.1 AA)
 

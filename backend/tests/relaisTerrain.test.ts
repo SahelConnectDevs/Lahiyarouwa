@@ -126,6 +126,7 @@ describe('Consentement donné ou retiré dans l’app', () => {
     await request(app).patch('/api/auth/me').set(bearer(aicha.token)).send({ partageRelais: false });
     const user = await User.findById(aicha.userId);
     expect(user?.consentements.map((c) => [c.type, c.mode])).toEqual([
+      ['inscription', 'application'],
       ['partage', 'application'],
       ['retrait_partage', 'application'],
     ]);

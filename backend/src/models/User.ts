@@ -37,6 +37,10 @@ const userSchema = new Schema(
     // invalider tous les JWT déjà émis (voir utils/jwt.ts).
     tokenVersion: { type: Number, default: 0 },
     lastLoginAt: { type: Date },
+    // Compte de bénéficiaire sans connexion depuis 3 ans : date à laquelle
+    // elle a été prévenue de la suppression prochaine (services/inactivity.service.ts).
+    // Effacé à la connexion suivante.
+    inactiviteAvertieLe: { type: Date },
     // Mot de passe provisoire donné par un admin (création du compte ou
     // réinitialisation) : l'utilisateur doit le changer à sa prochaine
     // connexion. Remis à false par POST /auth/me/password.

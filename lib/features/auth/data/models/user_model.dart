@@ -15,6 +15,7 @@ class UserModel {
     this.partageRelais = false,
     this.mustChangePassword = false,
     this.notificationsActives = true,
+    this.consentementRequis = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -27,6 +28,7 @@ class UserModel {
     partageRelais: json['partageRelais'] == true,
     mustChangePassword: json['mustChangePassword'] == true,
     notificationsActives: json['notificationsActives'] != false,
+    consentementRequis: json['consentementRequis'] == true,
   );
 
   final String id;
@@ -50,6 +52,10 @@ class UserModel {
 
   /// Rappels envoyés sur le téléphone (CPN, vaccins, PF).
   final bool notificationsActives;
+
+  /// Accord au traitement des données de santé pas encore enregistré
+  /// (compte créé avant que l'app ne le demande) : `ConsentPage` d'abord.
+  final bool consentementRequis;
 }
 
 /// Agent communautaire qui suit l'utilisatrice (`GET /auth/me/agent`).

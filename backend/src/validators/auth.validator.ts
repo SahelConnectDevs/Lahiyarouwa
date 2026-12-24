@@ -11,12 +11,23 @@ const passwordRule = (field: string) =>
     .withMessage(`Le mot de passe doit contenir au moins ${PASSWORD_MIN} caractères.`);
 
 /** Inscription depuis l'app : nom, téléphone et mot de passe obligatoires ; e-mail et date de naissance facultatifs. */
+/**
+ * Accord explicite au traitement des données de santé (case à cocher de
+ * l'inscription, écran de consentement) : `true` exactement, rien d'autre.
+ */
+const consentRule = body('consentement')
+  .custom((value) => value === true)
+  .withMessage('Votre accord est nécessaire pour utiliser l’application.');
+
+export const consentValidator = [consentRule];
+
 export const registerValidator = [
   body('name').isString().trim().notEmpty().withMessage('Le nom est requis.').isLength({ max: 100 }),
   phoneField('phone'),
   body('email').optional({ values: 'falsy' }).isEmail().withMessage('E-mail invalide.').trim().toLowerCase(),
   notInFuture(dateField('birthDate', 'Date de naissance').optional({ values: 'falsy' })),
   passwordRule('password'),
+  consentRule,
 ];
 
 /** Connexion par téléphone (app mobile) ou par e-mail (admin-web) : l'un des deux est requis. */

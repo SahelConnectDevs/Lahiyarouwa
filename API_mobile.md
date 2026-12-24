@@ -46,10 +46,11 @@ Toute erreur renvoie `{ "message": "...", "errors"?: { "champ": "raison" } }`. `
 
 | Méthode | Route | Corps | Réponse | Mobile |
 |---|---|---|---|---|
-| POST | `/auth/register` | `{ name, phone, password, email?, birthDate? }` | 201 `{ token, user }` | ✅ |
+| POST | `/auth/register` | `{ name, phone, password, consentement: true, email?, birthDate? }` (sans `consentement: true` : 422 sur `consentement`) | 201 `{ token, user }` | ✅ |
 | POST | `/auth/login` | `{ phone, password }` | 200 `{ token, user }` | ✅ |
 | GET 🔒 | `/auth/me` | — | `user` | ✅ |
 | PATCH 🔒 | `/auth/me` | `{ name?, email?, birthDate?, partageRelais?, currentPassword? }` (`null` ou `""` efface `email` et `birthDate` ; `currentPassword` obligatoire si l'e-mail change, sinon 422 sur `currentPassword`) | `user` | ✅ |
+| POST 🔒 | `/auth/me/consentement` | `{ consentement: true }` | `user` | ✅ |
 | GET 🔒 | `/auth/me/agent` | — | `{ name, phone }` ou `null` | ✅ |
 | POST 🔒 | `/auth/me/password` | `{ currentPassword, newPassword }` | `{ token, user }` (nouveau token à enregistrer) | ✅ |
 | DELETE 🔒 | `/auth/me` | `{ password }` | 204 | ✅ |
@@ -64,11 +65,13 @@ Objet `user` :
 
 ```json
 { "id": "…", "name": "Fatouma Issa", "phone": "+22791000001", "email": null,
-  "birthDate": null, "role": "user", "partageRelais": true, "mustChangePassword": false }
+  "birthDate": null, "role": "user", "partageRelais": true, "mustChangePassword": false,
+  "consentementRequis": false }
 ```
 
 Cas particuliers :
 - **Mot de passe provisoire** (`mustChangePassword: true`) : le compte a été créé, ou son mot de passe réinitialisé, par un admin ou un agent. L'app affiche alors `ChangePasswordPage(forced: true)` à la place de tout le reste (`main.dart`), jusqu'au changement. ✅
+- **Accord aux données de santé** (`consentementRequis: true`) : compte créé avant que l'app ne le demande, ou par un admin. Après l'éventuel changement de mot de passe, `main.dart` affiche `ConsentPage` (« J'accepte » → `POST /auth/me/consentement`, ou « Se déconnecter »). À l'inscription, la case d'accord est obligatoire. ✅
 - **Compte admin ou agent** : `/auth/login` renvoie `{ mfaRequired: true, ... }` au lieu de `{ token, user }`. Ces comptes se connectent sur le site d'administration : l'app affiche un message, sans gérer la double authentification.
 - **Consentement au partage** (`partageRelais`) : quand il vaut `true`, l'agent communautaire de la bénéficiaire voit son suivi (grossesse, méthode PF, rappels). Il s'active et se retire dans l'écran « Confidentialité » (`PATCH /auth/me`), avec confirmation au retrait. ✅
 

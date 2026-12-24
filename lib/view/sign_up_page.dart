@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/auth/providers/auth_provider.dart';
+import '../features/auth/screens/consent_page.dart';
 import '../widgets/date_picker_widget.dart';
 import '../widgets/error_banner_widget.dart';
 import '../widgets/phone_field_widget.dart';
@@ -291,6 +292,46 @@ class _SignUpPageState extends State<SignUpPage> {
                           ),
 
                           sized,
+
+                          // ACCORD AU TRAITEMENT DES DONNÉES DE SANTÉ
+                          FormField<bool>(
+                            key: const Key('signup-consent'),
+                            initialValue: false,
+                            validator: (value) => value == true
+                                ? null
+                                : 'Votre accord est nécessaire pour créer le compte.',
+                            builder: (field) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Material propre : la carte blanche masquerait l'effet au toucher.
+                                Material(
+                                  type: MaterialType.transparency,
+                                  child: CheckboxListTile(
+                                    value: field.value ?? false,
+                                    onChanged: field.didChange,
+                                    contentPadding: EdgeInsets.zero,
+                                    controlAffinity:
+                                        ListTileControlAffinity.leading,
+                                    activeColor: Palette.fg(0xFFD81B60),
+                                    title: const Text(
+                                      consentText,
+                                      style: TextStyle(fontSize: 12.5),
+                                    ),
+                                  ),
+                                ),
+                                if (field.errorText != null ||
+                                    auth.fieldErrors['consentement'] != null)
+                                  Text(
+                                    field.errorText ??
+                                        auth.fieldErrors['consentement']!,
+                                    style: TextStyle(
+                                      color: Palette.fg(0xFFC62828),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

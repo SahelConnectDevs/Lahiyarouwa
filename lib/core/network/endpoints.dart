@@ -31,6 +31,9 @@ class AuthEndpoints {
   /// POST `{ currentPassword, newPassword }` → nouveau `{ token, user }`.
   String get password => '/auth/me/password';
 
+  /// POST `{ consentement: true }` : accord au traitement des données de santé.
+  String get consent => '/auth/me/consentement';
+
   /// Agent communautaire de l'utilisatrice (`{ name, phone }` ou `null`).
   String get agent => '/auth/me/agent';
 }

@@ -43,6 +43,8 @@ class AuthRepository {
         'phone': phone,
         'password': password,
         if (birthDate != null) 'birthDate': Dates.toApiDate(birthDate),
+        // Case cochée sur l'écran d'inscription : l'API refuse le compte sans.
+        'consentement': true,
       },
     );
     return _storeSession(response.data);
@@ -78,6 +80,16 @@ class AuthRepository {
   /// effacer l'e-mail ou la date de naissance, passer [clearEmail] /
   /// [clearBirthDate]. Changer ou effacer l'e-mail exige
   /// [currentPassword] (l'API répond sinon 422 sur ce champ).
+  /// Enregistre l'accord au traitement des données de santé (comptes qui
+  /// n'en avaient pas) et renvoie le profil à jour.
+  Future<UserModel> giveConsent() async {
+    final response = await _apiClient.post(
+      ApiEndpoints.auth.consent,
+      data: {'consentement': true},
+    );
+    return UserModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
   Future<UserModel> updateProfile({
     String? name,
     String? email,

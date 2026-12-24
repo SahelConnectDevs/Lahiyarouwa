@@ -40,6 +40,12 @@ export interface PublicUser {
   mustChangePassword: boolean;
   /** Rappels envoyés sur le téléphone. */
   notificationsActives: boolean;
+  /**
+   * Bénéficiaire dont l'accord au traitement de ses données de santé n'est pas
+   * enregistré (compte créé avant que l'app ne le demande) : l'app le demande
+   * avant tout le reste, puis appelle POST /auth/me/consentement.
+   */
+  consentementRequis: boolean;
 }
 
 export interface AuthResult {
@@ -58,7 +64,13 @@ export function toPublicUser(user: UserDocument): PublicUser {
     partageRelais: user.partageRelais,
     mustChangePassword: user.mustChangePassword,
     notificationsActives: user.notificationsActives,
+    consentementRequis: user.role === 'user' && !hasConsent(user),
   };
+}
+
+/** Accord au traitement des données de santé (dans l'app, ou recueilli par un agent). */
+function hasConsent(user: UserDocument): boolean {
+  return (user.consentements ?? []).some((c) => c.type === 'inscription');
 }
 
 function issueToken(user: UserDocument): string {
@@ -76,6 +88,8 @@ export async function register(input: {
   email?: string;
   birthDate?: Date;
   password: string;
+  /** Accord explicite au traitement des données de santé : refusé par le validateur s'il manque. */
+  consentement: true;
 }): Promise<AuthResult> {
   if (await User.exists({ phone: input.phone })) {
     throw AppError.conflict('Un compte existe déjà avec ce numéro de téléphone.');
@@ -92,6 +106,7 @@ export async function register(input: {
     birthDate: input.birthDate,
     passwordHash,
     lastLoginAt: new Date(),
+    consentements: [{ type: 'inscription', mode: 'application', date: new Date() }],
   });
 
   return { token: issueToken(user), user: toPublicUser(user) };
@@ -135,6 +150,7 @@ export async function login(input: {
 
 async function completeLogin(user: UserDocument): Promise<AuthResult> {
   user.lastLoginAt = new Date();
+  user.inactiviteAvertieLe = undefined;
   await user.save();
   if (user.role !== 'user') {
     await auditService.record({ acteur: user._id.toString(), role: user.role, action: 'auth.login' });
@@ -145,6 +161,19 @@ async function completeLogin(user: UserDocument): Promise<AuthResult> {
 /** Deuxième étape de la connexion : code reçu par e-mail → { token, user }. */
 export async function verifyLoginCode(input: { challengeToken: string; code: string }): Promise<AuthResult> {
   return completeLogin(await verifyChallenge(input.challengeToken, input.code));
+}
+
+/**
+ * Accord au traitement des données de santé donné dans l'app par une
+ * bénéficiaire dont le compte n'en avait pas (créé avant que l'app ne le
+ * demande). Ajouté au journal des consentements, une seule fois.
+ */
+export async function giveConsent(user: UserDocument): Promise<PublicUser> {
+  if (!hasConsent(user)) {
+    user.consentements.push({ type: 'inscription', mode: 'application', date: new Date() });
+    await user.save();
+  }
+  return toPublicUser(user);
 }
 
 export async function updateProfile(
