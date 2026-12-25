@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/network/api_client.dart';
@@ -267,6 +268,11 @@ class LahiyarouwaApp extends StatelessWidget {
           // Palette.dark (déjà réglé par ThemeProvider) décide, pour que les
           // couleurs écrites dans les écrans et le thème Material concordent.
           themeMode: themes.isDark ? ThemeMode.dark : ThemeMode.light,
+          // L'interface est en français : sans ces délégués, les widgets
+          // Material (calendriers, sélecteurs de date) s'affichent en anglais.
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) =>
               _ThemeRebuilder(dark: themes.isDark, child: child!),
           home: const _AppRoot(),
