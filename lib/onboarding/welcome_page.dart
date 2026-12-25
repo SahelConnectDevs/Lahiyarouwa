@@ -118,17 +118,15 @@ class _WelcomePageState extends State<WelcomePage> {
                                   style: TextStyle(
                                     fontSize: 21,
                                     fontWeight: FontWeight.w700,
-                                    fontFamily: 'Nunito',
                                     color: Palette.fg(0xFFAD1457),
                                   ),
                                 ),
 
                                 Text(
-                                  'Sante maternelle et infantile',
+                                  'Santé maternelle et infantile',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w400,
-                                    fontFamily: 'Nunito',
                                     color: Palette.fg(0xFF000000),
                                   ),
                                 ),
@@ -151,7 +149,6 @@ class _WelcomePageState extends State<WelcomePage> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    fontFamily: 'Nunito',
                                     color: Palette.fg(0xFF000000),
                                   ),
                                 ),
@@ -159,13 +156,12 @@ class _WelcomePageState extends State<WelcomePage> {
                                 const SizedBox(height: 10),
 
                                 Text(
-                                  'Suivi de grossesse, conseil santé,\n'
+                                  'Suivi de grossesse, conseils santé,\n'
                                   'nutrition, vaccins et bien plus encore.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    fontFamily: 'Nunito',
                                     color: Palette.fg(0xFF666670),
                                   ),
                                 ),
@@ -310,7 +306,6 @@ class _WelcomePageState extends State<WelcomePage> {
                       style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w700,
-                        fontFamily: 'Nunito',
                         color: Palette.fg(0xFFD81B60),
                       ),
                     ),
@@ -318,13 +313,12 @@ class _WelcomePageState extends State<WelcomePage> {
                     const SizedBox(height: 10),
 
                     Text(
-                      'Nous sommes la pour vous accompagner '
+                      'Nous sommes là pour vous accompagner '
                       'tout au long de votre grossesse.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Nunito',
                         color: Palette.fg(0xFF000000),
                       ),
                     ),
